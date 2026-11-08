@@ -8,7 +8,7 @@ from .broker import request
 
 def capture_portfolio() -> None:
     latest=supabase.table("portfolio_snapshots").select("captured_at").order("captured_at",desc=True).limit(1).execute().data
-    if latest and (datetime.now(timezone.utc)-datetime.fromisoformat(latest[0]["captured_at"])).total_seconds()<60:
+    if latest and (datetime.now(timezone.utc)-datetime.fromisoformat(latest[0]["captured_at"])).total_seconds()<settings.portfolio_open_interval_seconds:
         return
     account=request("GET","/account")
     positions=request("GET","/positions")

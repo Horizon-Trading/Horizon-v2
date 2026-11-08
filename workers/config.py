@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     heartbeat_interval_seconds: int = Field(default=300, ge=30, le=3600)
     # Upper bound for exponential backoff after transient database failures.
     failure_backoff_max_seconds: int = Field(default=600, ge=30, le=3600)
+    # Minimum spacing between portfolio snapshots while the market is open.
+    portfolio_open_interval_seconds: int = Field(default=300, ge=60, le=3600)
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[1] / ".env",
