@@ -13,6 +13,7 @@ from .reconcile import reconcile_orders, send_reserved_order
 from .repository import TERMINAL, reserve_order, supabase
 from .portfolio import capture_portfolio
 from core.runtime import record_status
+from core.retry import backoff_delay, is_transient_failure
 
 logger = logging.getLogger(__name__)
 JOIN = "*,news_event:news_events(*),market_snapshot:market_snapshots!signals_market_snapshot_id_fkey(*)"
@@ -200,6 +201,7 @@ def trading_cycle() -> None:
 
 
 async def run_trader():
+    failures = 0
     while True:
         try:
             await asyncio.to_thread(trading_cycle)
@@ -208,12 +210,19 @@ async def run_trader():
                 "paper_trader",
                 "enabled" if settings.paper_trading_enabled else "disabled",
             )
+            failures = 0
         except Exception as exc:
-            logger.error("Trading cycle failed error=%s", type(exc).__name__)
+            failures = failures + 1 if is_transient_failure(exc) else 0
+            logger.error("Trading cycle failed error=%s consecutive_transient=%s",
+                         type(exc).__name__, failures)
             await asyncio.to_thread(
                 record_status, "paper_trader", "error", type(exc).__name__
             )
-        await asyncio.sleep(settings.trading_interval_seconds)
+        # Trading backs off less aggressively so exits resume quickly.
+        await asyncio.sleep(backoff_delay(
+            failures, settings.trading_interval_seconds,
+            min(300, max(settings.trading_interval_seconds, settings.failure_backoff_max_seconds)),
+        ))
 
 
 if __name__ == "__main__":

@@ -7,19 +7,27 @@ from news.process import process_news, recover_snapshots
 from trader.trader import run_trader
 from core.runtime import configure_logging, record_status
 from core.recovery import recover_features
+from core.retry import backoff_delay, is_transient_failure
 
 
 async def recover_pending():
+    failures = 0
     while True:
         try:
             await asyncio.to_thread(recover_snapshots)
             await asyncio.to_thread(recover_features)
             await asyncio.to_thread(record_status, "recovery", "ok")
+            failures = 0
         except Exception as exc:
+            failures = failures + 1 if is_transient_failure(exc) else 0
             logging.getLogger(__name__).warning(
-                "Recovery scan failed error=%s", type(exc).__name__
+                "Recovery scan failed error=%s consecutive_transient=%s",
+                type(exc).__name__, failures,
             )
-        await asyncio.sleep(settings.recovery_interval_seconds)
+        await asyncio.sleep(backoff_delay(
+            failures, settings.recovery_interval_seconds,
+            max(settings.recovery_interval_seconds, settings.failure_backoff_max_seconds),
+        ))
 
 
 async def main():
