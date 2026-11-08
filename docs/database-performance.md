@@ -170,3 +170,36 @@ What to look for:
 - `n_dead_tup` close to `n_live_tup` on `news_events`, `market_snapshots`,
   `orders` or `worker_status` indicates update churn from retry bookkeeping
   and heartbeats.
+
+## 3. Expensive query identification
+
+Plans were captured locally with `explain (analyze, buffers)` on data from
+`supabase/benchmarks/representative_data.sql`: 30,000 Alpaca articles, 60,000
+ticker events, 59,980 snapshots and 59,970 signals (about 200 MB including
+`signal_history`). Do not run `explain analyze` against the overloaded
+production database; use plain `explain` there, or a restored copy.
+
+| Query | Plan (before) | Buffers per call | Rows returned |
+| --- | --- | --- | --- |
+| `pending_snapshot_events(20)` | parallel seq scan of `news_events` + hash anti join on all snapshots + sort | 4,914 | 20 |
+| `pending_signal_events(20)` | parallel seq scan of `news_events` + hash anti join on all signals + sort | 4,977 | 10 |
+| `recover_features` scan | seq scan of `market_snapshots`, 59,980 rows removed by filter | 5,453 | 0 |
+| `/signals` feed (20 rows) | index scan `signals_created_at_idx` + two pkey lookups | 170 | 20 |
+| `/news` feed (20 rows) | index scan `news_events_published_at_idx` | 7 | 20 |
+
+Findings:
+
+- The three recovery scans read about 15,300 buffers (about 120 MB of 8 kB
+  pages) every 30 s while returning almost nothing. That is about 2,880 cycles
+  and 350 GB of logical page reads per day at this size, and the cost grows
+  linearly with history. When the working set exceeds the instance cache,
+  these become physical disk reads: this matches the Disk I/O symptom.
+- The partial index `news_events_snapshot_retry_idx` is unusable as a filter:
+  processed events keep `snapshot_attempts = 1`, so they remain inside the
+  `snapshot_attempts < 5` predicate forever.
+- The parallel hash anti joins allocate per-worker hash tables (3.4 MB each at
+  this size, growing with history), which contributes to memory pressure on a
+  small instance.
+- The feed queries are index-driven and cheap in buffers, but PostgREST
+  `select *` detoasts `raw_data`, `feature_data` and `analysis` JSON for every
+  row on every poll; this is transfer and TOAST I/O rather than plan cost.
