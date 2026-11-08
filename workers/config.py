@@ -35,7 +35,7 @@ class Settings(BaseSettings):
 
     # Recurring schedules, in seconds. Bounds keep a typo from hammering the
     # database or silently stopping a loop.
-    recovery_interval_seconds: int = Field(default=30, ge=5, le=3600)
+    recovery_interval_seconds: int = Field(default=300, ge=5, le=3600)
     trading_interval_seconds: int = Field(default=30, ge=5, le=300)
 
     model_config = SettingsConfigDict(

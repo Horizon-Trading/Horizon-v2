@@ -28,6 +28,8 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(settings.alpaca_data_url, "https://data.alpaca.markets/v2")
         self.assertEqual(settings.alpaca_paper_url, "https://paper-api.alpaca.markets/v2")
         self.assertFalse(settings.paper_trading_enabled)
+        self.assertEqual(settings.recovery_interval_seconds, 300)
+        self.assertEqual(settings.trading_interval_seconds, 30)
 
     def test_schedule_intervals_are_configurable_and_bounded(self):
         with patch.dict(os.environ, {"RECOVERY_INTERVAL_SECONDS": "120", "TRADING_INTERVAL_SECONDS": "45"}, clear=True):
