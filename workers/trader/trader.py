@@ -213,7 +213,7 @@ async def run_trader():
             await asyncio.to_thread(
                 record_status, "paper_trader", "error", type(exc).__name__
             )
-        await asyncio.sleep(30)
+        await asyncio.sleep(settings.trading_interval_seconds)
 
 
 if __name__ == "__main__":

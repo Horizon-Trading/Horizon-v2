@@ -2,7 +2,16 @@ import os
 import unittest
 from unittest.mock import patch
 
+from pydantic import ValidationError
+
 from config import Settings
+
+CREDENTIALS = {
+    "supabase_url": "https://example.supabase.co",
+    "supabase_secret_key": "test-secret",
+    "alpaca_api_key_id": "test-key",
+    "alpaca_api_secret_key": "test-secret",
+}
 
 
 class ConfigTests(unittest.TestCase):
@@ -19,3 +28,14 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(settings.alpaca_data_url, "https://data.alpaca.markets/v2")
         self.assertEqual(settings.alpaca_paper_url, "https://paper-api.alpaca.markets/v2")
         self.assertFalse(settings.paper_trading_enabled)
+
+    def test_schedule_intervals_are_configurable_and_bounded(self):
+        with patch.dict(os.environ, {"RECOVERY_INTERVAL_SECONDS": "120", "TRADING_INTERVAL_SECONDS": "45"}, clear=True):
+            settings = Settings(_env_file=None, **CREDENTIALS)
+        self.assertEqual(settings.recovery_interval_seconds, 120)
+        self.assertEqual(settings.trading_interval_seconds, 45)
+        for name, value in (("recovery_interval_seconds", 0), ("recovery_interval_seconds", 7200),
+                            ("trading_interval_seconds", 1), ("trading_interval_seconds", 600)):
+            with self.subTest(name=name, value=value), patch.dict(os.environ, {}, clear=True):
+                with self.assertRaises(ValidationError):
+                    Settings(_env_file=None, **{**CREDENTIALS, name: value})

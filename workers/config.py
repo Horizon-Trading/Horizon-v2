@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     take_profit_fraction: float = Field(default=0.10, gt=0, le=10)
     max_holding_days: int = Field(default=5, ge=1, le=30)
 
+    # Recurring schedules, in seconds. Bounds keep a typo from hammering the
+    # database or silently stopping a loop.
+    recovery_interval_seconds: int = Field(default=30, ge=5, le=3600)
+    trading_interval_seconds: int = Field(default=30, ge=5, le=300)
+
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[1] / ".env",
         env_file_encoding="utf-8",

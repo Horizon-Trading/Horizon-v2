@@ -19,7 +19,7 @@ async def recover_pending():
             logging.getLogger(__name__).warning(
                 "Recovery scan failed error=%s", type(exc).__name__
             )
-        await asyncio.sleep(30)
+        await asyncio.sleep(settings.recovery_interval_seconds)
 
 
 async def main():
