@@ -60,3 +60,27 @@ def record_status(component, status, error=None):
         logging.getLogger(__name__).warning(
             "Status write failed error=%s", type(exc).__name__
         )
+
+
+_running: set[str] = set()
+_running_lock = threading.Lock()
+
+
+def run_exclusive(name, operation):
+    """Run a recurring operation unless an earlier run is still in progress.
+
+    A cycle abandoned by a cancelled await keeps running in its thread; a new
+    cycle must not stack another database workload on top of it.
+    Returns False when skipped.
+    """
+    with _running_lock:
+        if name in _running:
+            logging.getLogger(__name__).warning("Skipping overlapping operation=%s", name)
+            return False
+        _running.add(name)
+    try:
+        operation()
+        return True
+    finally:
+        with _running_lock:
+            _running.discard(name)

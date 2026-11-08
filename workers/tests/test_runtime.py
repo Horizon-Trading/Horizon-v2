@@ -45,5 +45,33 @@ class StatusThrottleTests(unittest.TestCase):
         self.assertEqual(self.writes(), 2)
 
 
+class ExclusiveRunTests(unittest.TestCase):
+    def test_overlapping_run_is_skipped_and_lock_released(self):
+        import threading
+
+        started, release = threading.Event(), threading.Event()
+        calls = []
+
+        def slow():
+            calls.append("slow")
+            started.set()
+            release.wait(5)
+
+        worker = threading.Thread(target=runtime.run_exclusive, args=("cycle", slow))
+        worker.start()
+        started.wait(5)
+        self.assertFalse(runtime.run_exclusive("cycle", lambda: calls.append("overlap")))
+        self.assertTrue(runtime.run_exclusive("other", lambda: calls.append("other")))
+        release.set()
+        worker.join(5)
+        self.assertTrue(runtime.run_exclusive("cycle", lambda: calls.append("next")))
+        self.assertEqual(calls, ["slow", "other", "next"])
+
+    def test_failure_releases_lock(self):
+        with self.assertRaises(RuntimeError):
+            runtime.run_exclusive("failing", lambda: (_ for _ in ()).throw(RuntimeError()))
+        self.assertTrue(runtime.run_exclusive("failing", lambda: None))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -5,18 +5,22 @@ from config import settings
 from news.stream import stream_news
 from news.process import process_news, recover_snapshots
 from trader.trader import run_trader
-from core.runtime import configure_logging, record_status
+from core.runtime import configure_logging, record_status, run_exclusive
 from core.recovery import recover_features
 from core.retry import backoff_delay, is_transient_failure
+
+
+def recovery_cycle():
+    recover_snapshots()
+    recover_features()
+    record_status("recovery", "ok")
 
 
 async def recover_pending():
     failures = 0
     while True:
         try:
-            await asyncio.to_thread(recover_snapshots)
-            await asyncio.to_thread(recover_features)
-            await asyncio.to_thread(record_status, "recovery", "ok")
+            await asyncio.to_thread(run_exclusive, "recovery", recovery_cycle)
             failures = 0
         except Exception as exc:
             failures = failures + 1 if is_transient_failure(exc) else 0
