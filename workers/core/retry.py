@@ -25,12 +25,12 @@ def is_transient_failure(exc: BaseException) -> bool:
     return False
 
 
-def backoff_delay(failures: int, base: float, maximum: float, rng=random.random) -> float:
+def backoff_delay(failures: int, base: float, maximum: float, rng=None) -> float:
     """Bounded exponential delay with jitter in [50%, 100%] of the step."""
     if failures <= 0:
         return base
     step = min(maximum, base * 2 ** min(failures, 16))
-    return step * (0.5 + rng() / 2)
+    return step * (0.5 + (rng or random.random)() / 2)
 
 
 def retry_persistence(operation):
