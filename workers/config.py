@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     # database or silently stopping a loop.
     recovery_interval_seconds: int = Field(default=300, ge=5, le=3600)
     trading_interval_seconds: int = Field(default=30, ge=5, le=300)
+    # Unchanged worker status is rewritten at most this often per component.
+    heartbeat_interval_seconds: int = Field(default=300, ge=30, le=3600)
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[1] / ".env",

@@ -1,5 +1,13 @@
 from datetime import datetime, timezone
+from config import settings
 from news.repository import supabase
+
+
+def stale_after(component):
+    # A throttled heartbeat is written on the first cycle after the interval.
+    cycle = (settings.recovery_interval_seconds if component == "recovery"
+             else settings.trading_interval_seconds)
+    return settings.heartbeat_interval_seconds + cycle + 120
 
 
 def healthy():
@@ -15,7 +23,7 @@ def healthy():
                 not row
                 or row["status"] == "error"
                 or (now - datetime.fromisoformat(row["updated_at"])).total_seconds()
-                > 180
+                > stale_after(component)
             ):
                 return False
         return rows.get("news_stream", {}).get("status") == "connected"
