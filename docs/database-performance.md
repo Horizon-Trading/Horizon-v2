@@ -96,3 +96,77 @@ before any news arrives or any dashboard is open.
    including nights and weekends.
 5. Feed endpoints transfer and detoast `raw_data` and `feature_data` JSON for
    every row of every poll, for every open tab.
+
+## 2. Database performance analysis
+
+No production database access was used for this work. Run the read-only
+queries below in the Supabase SQL editor during a quiet period. They read
+statistics views only; none of them scans application tables. Diagnostic
+scripts are collected in `supabase/diagnostics/` (see section 71).
+
+`pg_stat_statements` is enabled on Supabase by default. Statistics are
+cumulative since the last reset, so record `stats_reset` with each capture.
+
+Most expensive statements by total time and shared block reads:
+
+```sql
+select left(regexp_replace(query, '\s+', ' ', 'g'), 160) as query,
+       calls, round(total_exec_time) as total_ms, round(mean_exec_time::numeric, 2) as mean_ms,
+       rows, shared_blks_hit, shared_blks_read, temp_blks_written
+from pg_stat_statements
+where dbid = (select oid from pg_database where datname = current_database())
+order by shared_blks_read + temp_blks_written desc
+limit 25;
+```
+
+Table size, live/dead tuples, scan mix and vacuum freshness:
+
+```sql
+select relname,
+       pg_size_pretty(pg_total_relation_size(relid)) as total,
+       pg_size_pretty(pg_relation_size(relid)) as heap,
+       n_live_tup, n_dead_tup, seq_scan, seq_tup_read, idx_scan,
+       last_autovacuum, last_autoanalyze
+from pg_stat_user_tables
+where schemaname = 'public'
+order by pg_total_relation_size(relid) desc;
+```
+
+Disk reads versus cache hits per table, including TOAST (large JSON):
+
+```sql
+select relname, heap_blks_read, heap_blks_hit, idx_blks_read, idx_blks_hit,
+       toast_blks_read, toast_blks_hit
+from pg_statio_user_tables
+where schemaname = 'public'
+order by heap_blks_read + coalesce(toast_blks_read, 0) desc;
+```
+
+Index utilization:
+
+```sql
+select relname, indexrelname, idx_scan, idx_tup_read,
+       pg_size_pretty(pg_relation_size(indexrelid)) as size
+from pg_stat_user_indexes
+where schemaname = 'public'
+order by idx_scan, pg_relation_size(indexrelid) desc;
+```
+
+Temporary file usage (sorts and hashes spilling to disk):
+
+```sql
+select datname, temp_files, pg_size_pretty(temp_bytes) as temp_bytes, stats_reset
+from pg_stat_database where datname = current_database();
+```
+
+What to look for:
+
+- A recovery RPC with a very high `calls` count and `shared_blks_read` growing
+  with table size points to the historical scans described in section 1.
+- `seq_tup_read / seq_scan` near `n_live_tup` on `news_events` or
+  `market_snapshots` means each scan reads the whole table.
+- High `toast_blks_read` on `news_events`, `market_snapshots` or
+  `portfolio_snapshots` means JSON payloads are being read by feeds or scans.
+- `n_dead_tup` close to `n_live_tup` on `news_events`, `market_snapshots`,
+  `orders` or `worker_status` indicates update churn from retry bookkeeping
+  and heartbeats.
