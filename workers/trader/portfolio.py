@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 import logging
+import math
 from config import settings
 from news.repository import supabase
 from .broker import request
@@ -35,6 +36,35 @@ def market_open(now: datetime) -> bool:
     return _clock[0]
 
 
+def history_rows(history: dict, refreshed_at: datetime) -> list[dict]:
+    """Normalize Alpaca's parallel arrays into one row per observation."""
+    if not isinstance(history, dict) or not isinstance(history.get("timestamp"), list):
+        return []
+    def number(value):
+        return value if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) else None
+    def item(name, index):
+        values=history.get(name)
+        return number(values[index]) if isinstance(values, list) and index < len(values) else None
+    rows=[]
+    for index, stamp in enumerate(history["timestamp"]):
+        if isinstance(stamp, bool) or not isinstance(stamp, int) or stamp < 0:
+            continue
+        rows.append({"timeframe": history.get("timeframe") or "1D",
+                     "observed_at": datetime.fromtimestamp(stamp, timezone.utc).isoformat(),
+                     "equity": item("equity", index), "profit_loss": item("profit_loss", index),
+                     "profit_loss_pct": item("profit_loss_pct", index),
+                     "base_value": number(history.get("base_value")),
+                     "refreshed_at": refreshed_at.isoformat()})
+    return rows
+
+
+def save_history(history: dict) -> None:
+    rows=history_rows(history, datetime.now(timezone.utc))
+    if rows:
+        # Idempotent: replaying the same broker series rewrites the same keys.
+        supabase.table("portfolio_history").upsert(rows, on_conflict="timeframe,observed_at").execute()
+
+
 def capture_portfolio() -> None:
     global _last_capture, _last_history
     latest=last_capture()
@@ -62,11 +92,10 @@ def capture_portfolio() -> None:
         # Daily history changes at most a few times a day; store it only when
         # it differs from the copy this process last wrote.
         if history!=_last_history:
-            row["history"]=history
+            save_history(history)
+            _last_history=history
     except Exception as exc:
         row["history_error"]=type(exc).__name__
         logging.getLogger(__name__).warning("Portfolio history unavailable error=%s",type(exc).__name__)
     supabase.table("portfolio_snapshots").insert(row).execute()
     _last_capture=datetime.now(timezone.utc)
-    if "history" in row:
-        _last_history=row["history"]

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Query
 from ..db import supabase
-from ..portfolio import performance
+from ..portfolio import history_from_rows, performance
 
 router=APIRouter(prefix="/portfolio",tags=["portfolio"])
 
@@ -9,18 +9,26 @@ router=APIRouter(prefix="/portfolio",tags=["portfolio"])
 def get_portfolio():
     rows=supabase.table("portfolio_snapshots").select("*").order("captured_at",desc=True).limit(1).execute().data
     snapshot=rows[0] if rows else None
-    history=snapshot.get("history") if snapshot else None
-    if snapshot and history is None and not snapshot.get("history_error"):
-        # History is stored only when it changes; use the latest stored copy.
-        stored=(supabase.table("portfolio_snapshots").select("history").not_.is_("history","null")
-                .order("captured_at",desc=True).limit(1).execute().data)
-        history=stored[0]["history"] if stored else None
+    history=latest_history()
     stats=supabase.rpc("portfolio_trade_stats").execute().data
     closed=stats["closed_trades"]
     return {"snapshot":snapshot,"performance":performance(history),
             "closed_trades":closed,"win_rate":stats["winning_trades"]/closed if closed else None,
             "realized_pnl":stats["realized_pnl"],
             "managed_positions":supabase.table("positions").select("*").gt("quantity",0).execute().data}
+
+
+def latest_history() -> dict | None:
+    """Rebuild the broker's latest one-month daily series from normalized rows."""
+    latest=(supabase.table("portfolio_history").select("refreshed_at").eq("timeframe","1D")
+            .order("refreshed_at",desc=True).limit(1).execute().data)
+    if not latest:
+        return None
+    rows=(supabase.table("portfolio_history")
+          .select("observed_at,equity,profit_loss_pct,base_value")
+          .eq("timeframe","1D").eq("refreshed_at",latest[0]["refreshed_at"])
+          .order("observed_at").limit(400).execute().data)
+    return history_from_rows(rows)
 
 
 @router.get("/orders")

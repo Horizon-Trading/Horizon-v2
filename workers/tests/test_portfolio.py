@@ -94,15 +94,28 @@ class PortfolioCaptureTests(unittest.TestCase):
         self.portfolio.capture_portfolio()
         self.assertEqual(self.inserts(), 1)
 
-    def test_unchanged_history_is_not_stored_again(self):
+    def test_history_is_normalized_once_and_not_copied_into_snapshots(self):
         self.portfolio._last_history = None
-        rows = []
-        self.db.table.return_value.insert.side_effect = lambda row: rows.append(row) or MagicMock()
+        history = {"timeframe": "1D", "base_value": 100, "timestamp": [1762300800, 1762387200, True],
+                   "equity": [100, 101.5], "profit_loss": [0, 1.5], "profit_loss_pct": [0, float("nan")]}
+        self.respond = lambda method, path, params=None: (
+            history if path == "/account/portfolio/history" else PortfolioCaptureTests.respond(self, method, path, params))
+        self.broker.side_effect = self.respond
+        snapshots = []
+        self.db.table.return_value.insert.side_effect = lambda row: snapshots.append(row) or MagicMock()
         for _ in range(2):
             self.latest(4000)
             self.portfolio.capture_portfolio()
-        self.assertIn("history", rows[0])
-        self.assertNotIn("history", rows[1])
+        self.assertTrue(all("history" not in row for row in snapshots))
+        upsert = self.db.table.return_value.upsert
+        self.assertEqual(upsert.call_count, 1)
+        rows = upsert.call_args.args[0]
+        self.assertEqual(upsert.call_args.kwargs, {"on_conflict": "timeframe,observed_at"})
+        self.assertEqual([row["observed_at"] for row in rows],
+                         ["2025-11-05T00:00:00+00:00", "2025-11-06T00:00:00+00:00"])
+        self.assertEqual(rows[1]["equity"], 101.5)
+        self.assertIsNone(rows[1]["profit_loss_pct"])
+        self.assertEqual(len({row["refreshed_at"] for row in rows}), 1)
 
 
 if __name__ == "__main__":
