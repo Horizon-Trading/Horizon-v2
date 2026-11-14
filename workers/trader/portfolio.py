@@ -8,8 +8,13 @@ from .broker import request
 
 def capture_portfolio() -> None:
     latest=supabase.table("portfolio_snapshots").select("captured_at").order("captured_at",desc=True).limit(1).execute().data
-    if latest and (datetime.now(timezone.utc)-datetime.fromisoformat(latest[0]["captured_at"])).total_seconds()<settings.portfolio_open_interval_seconds:
-        return
+    if latest:
+        elapsed=(datetime.now(timezone.utc)-datetime.fromisoformat(latest[0]["captured_at"])).total_seconds()
+        if elapsed<settings.portfolio_open_interval_seconds:
+            return
+        # Use the broker clock (holidays, early closes) rather than fixed hours.
+        if elapsed<settings.portfolio_closed_interval_seconds and not request("GET","/clock").get("is_open"):
+            return
     account=request("GET","/account")
     positions=request("GET","/positions")
     values={key:Decimal(str(account[key])) for key in ("equity","cash","buying_power")}

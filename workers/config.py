@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     failure_backoff_max_seconds: int = Field(default=600, ge=30, le=3600)
     # Minimum spacing between portfolio snapshots while the market is open.
     portfolio_open_interval_seconds: int = Field(default=300, ge=60, le=3600)
+    # Spacing outside market hours, as reported by the broker clock.
+    portfolio_closed_interval_seconds: int = Field(default=3600, ge=300, le=86400)
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[1] / ".env",
