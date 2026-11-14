@@ -6,14 +6,44 @@ from news.repository import supabase
 from .broker import request
 
 
+_last_capture: datetime | None = None
+_clock: tuple[bool, datetime] | None = None
+
+
+def last_capture() -> datetime | None:
+    """Read the latest capture time once per process, then track it in memory."""
+    global _last_capture
+    if _last_capture is None:
+        latest=supabase.table("portfolio_snapshots").select("captured_at").order("captured_at",desc=True).limit(1).execute().data
+        if latest:
+            _last_capture=datetime.fromisoformat(latest[0]["captured_at"])
+    return _last_capture
+
+
+def market_open(now: datetime) -> bool:
+    """Broker clock, cached until its reported next open/close transition."""
+    global _clock
+    if _clock is None or now >= _clock[1]:
+        clock=request("GET","/clock")
+        is_open=bool(clock.get("is_open"))
+        try:
+            change=datetime.fromisoformat(clock["next_close" if is_open else "next_open"].replace("Z","+00:00"))
+        except (KeyError, TypeError, ValueError, AttributeError):
+            change=now
+        _clock=(is_open, max(change, now))
+    return _clock[0]
+
+
 def capture_portfolio() -> None:
-    latest=supabase.table("portfolio_snapshots").select("captured_at").order("captured_at",desc=True).limit(1).execute().data
+    global _last_capture
+    latest=last_capture()
+    now=datetime.now(timezone.utc)
     if latest:
-        elapsed=(datetime.now(timezone.utc)-datetime.fromisoformat(latest[0]["captured_at"])).total_seconds()
+        elapsed=(now-latest).total_seconds()
         if elapsed<settings.portfolio_open_interval_seconds:
             return
         # Use the broker clock (holidays, early closes) rather than fixed hours.
-        if elapsed<settings.portfolio_closed_interval_seconds and not request("GET","/clock").get("is_open"):
+        if elapsed<settings.portfolio_closed_interval_seconds and not market_open(now):
             return
     account=request("GET","/account")
     positions=request("GET","/positions")
@@ -30,3 +60,4 @@ def capture_portfolio() -> None:
         row["history_error"]=type(exc).__name__
         logging.getLogger(__name__).warning("Portfolio history unavailable error=%s",type(exc).__name__)
     supabase.table("portfolio_snapshots").insert(row).execute()
+    _last_capture=datetime.now(timezone.utc)

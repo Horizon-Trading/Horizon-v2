@@ -23,6 +23,7 @@ class PortfolioCaptureTests(unittest.TestCase):
         self.addCleanup(modules.stop)
         sys.modules.pop("trader.portfolio", None)
         self.portfolio = importlib.import_module("trader.portfolio")
+        self.portfolio._clock = None
         self.addCleanup(sys.modules.pop, "trader.portfolio", None)
         self.broker = patch.object(self.portfolio, "request", side_effect=self.respond).start()
         self.addCleanup(patch.stopall)
@@ -31,12 +32,12 @@ class PortfolioCaptureTests(unittest.TestCase):
 
     def respond(self, method, path, params=None):
         return {"/account": ACCOUNT, "/positions": [], "/account/portfolio/history": {},
-                "/clock": {"is_open": self.market_open}}[path]
+                "/clock": {"is_open": self.market_open, "next_open": "2099-01-01T14:30:00Z",
+                           "next_close": "2099-01-01T21:00:00Z"}}[path]
 
     def latest(self, seconds_ago):
-        captured = datetime.now(timezone.utc) - timedelta(seconds=seconds_ago)
-        query = self.db.table.return_value.select.return_value.order.return_value.limit.return_value
-        query.execute.return_value.data = [{"captured_at": captured.isoformat()}]
+        self.portfolio._clock = None
+        self.portfolio._last_capture = datetime.now(timezone.utc) - timedelta(seconds=seconds_ago)
 
     def inserts(self):
         return self.db.table.return_value.insert.call_count
@@ -64,6 +65,24 @@ class PortfolioCaptureTests(unittest.TestCase):
         self.market_open = False
         self.portfolio.capture_portfolio()
         self.assertEqual(self.inserts(), 1)
+
+    def test_latest_capture_is_read_from_database_once(self):
+        query = self.db.table.return_value.select.return_value.order.return_value.limit.return_value
+        captured = datetime.now(timezone.utc) - timedelta(seconds=10)
+        query.execute.return_value.data = [{"captured_at": captured.isoformat()}]
+        for _ in range(3):
+            self.portfolio.capture_portfolio()
+        self.assertEqual(query.execute.call_count, 1)
+        self.assertEqual(self.inserts(), 0)
+
+    def test_closed_clock_is_cached_until_next_open(self):
+        self.market_open = False
+        for seconds in (400, 500, 600):
+            self.portfolio._last_capture = datetime.now(timezone.utc) - timedelta(seconds=seconds)
+            self.portfolio.capture_portfolio()
+        clock_calls = [call for call in self.broker.call_args_list if call.args[1] == "/clock"]
+        self.assertEqual(len(clock_calls), 1)
+        self.assertEqual(self.inserts(), 0)
 
 
 if __name__ == "__main__":
