@@ -13,6 +13,7 @@ class PortfolioCaptureTests(unittest.TestCase):
         config = ModuleType("config")
         config.settings = SimpleNamespace(paper_trading_enabled=True, portfolio_open_interval_seconds=300,
                                           portfolio_closed_interval_seconds=3600,
+                                          portfolio_history_refresh_seconds=3600,
                                           alpaca_paper_url="https://paper-api.alpaca.markets/v2")
         self.settings = config.settings
         repository = ModuleType("news.repository")
@@ -24,6 +25,7 @@ class PortfolioCaptureTests(unittest.TestCase):
         sys.modules.pop("trader.portfolio", None)
         self.portfolio = importlib.import_module("trader.portfolio")
         self.portfolio._clock = None
+        self.portfolio._history_checked = None
         self.addCleanup(sys.modules.pop, "trader.portfolio", None)
         self.broker = patch.object(self.portfolio, "request", side_effect=self.respond).start()
         self.addCleanup(patch.stopall)
@@ -116,6 +118,19 @@ class PortfolioCaptureTests(unittest.TestCase):
         self.assertEqual(rows[1]["equity"], 101.5)
         self.assertIsNone(rows[1]["profit_loss_pct"])
         self.assertEqual(len({row["refreshed_at"] for row in rows}), 1)
+
+    def test_history_is_requested_at_most_once_per_refresh_interval(self):
+        for _ in range(3):
+            self.latest(301)
+            self.portfolio.capture_portfolio()
+        history_calls = [c for c in self.broker.call_args_list if c.args[1] == "/account/portfolio/history"]
+        self.assertEqual(self.inserts(), 3)
+        self.assertEqual(len(history_calls), 1)
+        self.portfolio._history_checked -= timedelta(seconds=3600)
+        self.latest(301)
+        self.portfolio.capture_portfolio()
+        history_calls = [c for c in self.broker.call_args_list if c.args[1] == "/account/portfolio/history"]
+        self.assertEqual(len(history_calls), 2)
 
 
 if __name__ == "__main__":

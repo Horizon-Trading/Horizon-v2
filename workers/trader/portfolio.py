@@ -10,6 +10,7 @@ from .broker import request
 _last_capture: datetime | None = None
 _clock: tuple[bool, datetime] | None = None
 _last_history: dict | None = None
+_history_checked: datetime | None = None
 
 
 def last_capture() -> datetime | None:
@@ -66,7 +67,7 @@ def save_history(history: dict) -> None:
 
 
 def capture_portfolio() -> None:
-    global _last_capture, _last_history
+    global _last_capture
     latest=last_capture()
     now=datetime.now(timezone.utc)
     if latest:
@@ -87,6 +88,14 @@ def capture_portfolio() -> None:
     row["trading_enabled"]=settings.paper_trading_enabled
     fields=("symbol","qty","avg_entry_price","current_price","market_value","unrealized_pl")
     row["broker_positions"]=[{key:position.get(key) for key in fields} for position in positions]
+    if _history_checked is None or (now-_history_checked).total_seconds()>=settings.portfolio_history_refresh_seconds:
+        refresh_history(now, row)
+    supabase.table("portfolio_snapshots").insert(row).execute()
+    _last_capture=datetime.now(timezone.utc)
+
+
+def refresh_history(now: datetime, row: dict) -> None:
+    global _last_history, _history_checked
     try:
         history=request("GET","/account/portfolio/history",params={"period":"1M","timeframe":"1D","cashflow_types":"ALL"})
         # Daily history changes at most a few times a day; store it only when
@@ -94,8 +103,7 @@ def capture_portfolio() -> None:
         if history!=_last_history:
             save_history(history)
             _last_history=history
+        _history_checked=now
     except Exception as exc:
         row["history_error"]=type(exc).__name__
         logging.getLogger(__name__).warning("Portfolio history unavailable error=%s",type(exc).__name__)
-    supabase.table("portfolio_snapshots").insert(row).execute()
-    _last_capture=datetime.now(timezone.utc)
