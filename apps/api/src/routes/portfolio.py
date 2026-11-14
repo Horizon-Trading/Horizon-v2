@@ -9,9 +9,15 @@ router=APIRouter(prefix="/portfolio",tags=["portfolio"])
 def get_portfolio():
     rows=supabase.table("portfolio_snapshots").select("*").order("captured_at",desc=True).limit(1).execute().data
     snapshot=rows[0] if rows else None
+    history=snapshot.get("history") if snapshot else None
+    if snapshot and history is None and not snapshot.get("history_error"):
+        # History is stored only when it changes; use the latest stored copy.
+        stored=(supabase.table("portfolio_snapshots").select("history").not_.is_("history","null")
+                .order("captured_at",desc=True).limit(1).execute().data)
+        history=stored[0]["history"] if stored else None
     stats=supabase.rpc("portfolio_trade_stats").execute().data
     closed=stats["closed_trades"]
-    return {"snapshot":snapshot,"performance":performance(snapshot.get("history") if snapshot else None),
+    return {"snapshot":snapshot,"performance":performance(history),
             "closed_trades":closed,"win_rate":stats["winning_trades"]/closed if closed else None,
             "realized_pnl":stats["realized_pnl"],
             "managed_positions":supabase.table("positions").select("*").gt("quantity",0).execute().data}

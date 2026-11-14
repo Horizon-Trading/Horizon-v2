@@ -8,6 +8,7 @@ from .broker import request
 
 _last_capture: datetime | None = None
 _clock: tuple[bool, datetime] | None = None
+_last_history: dict | None = None
 
 
 def last_capture() -> datetime | None:
@@ -35,7 +36,7 @@ def market_open(now: datetime) -> bool:
 
 
 def capture_portfolio() -> None:
-    global _last_capture
+    global _last_capture, _last_history
     latest=last_capture()
     now=datetime.now(timezone.utc)
     if latest:
@@ -57,9 +58,15 @@ def capture_portfolio() -> None:
     fields=("symbol","qty","avg_entry_price","current_price","market_value","unrealized_pl")
     row["broker_positions"]=[{key:position.get(key) for key in fields} for position in positions]
     try:
-        row["history"]=request("GET","/account/portfolio/history",params={"period":"1M","timeframe":"1D","cashflow_types":"ALL"})
+        history=request("GET","/account/portfolio/history",params={"period":"1M","timeframe":"1D","cashflow_types":"ALL"})
+        # Daily history changes at most a few times a day; store it only when
+        # it differs from the copy this process last wrote.
+        if history!=_last_history:
+            row["history"]=history
     except Exception as exc:
         row["history_error"]=type(exc).__name__
         logging.getLogger(__name__).warning("Portfolio history unavailable error=%s",type(exc).__name__)
     supabase.table("portfolio_snapshots").insert(row).execute()
     _last_capture=datetime.now(timezone.utc)
+    if "history" in row:
+        _last_history=row["history"]

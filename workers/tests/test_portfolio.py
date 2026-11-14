@@ -94,6 +94,16 @@ class PortfolioCaptureTests(unittest.TestCase):
         self.portfolio.capture_portfolio()
         self.assertEqual(self.inserts(), 1)
 
+    def test_unchanged_history_is_not_stored_again(self):
+        self.portfolio._last_history = None
+        rows = []
+        self.db.table.return_value.insert.side_effect = lambda row: rows.append(row) or MagicMock()
+        for _ in range(2):
+            self.latest(4000)
+            self.portfolio.capture_portfolio()
+        self.assertIn("history", rows[0])
+        self.assertNotIn("history", rows[1])
+
 
 if __name__ == "__main__":
     unittest.main()
