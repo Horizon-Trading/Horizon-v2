@@ -11,6 +11,7 @@ _last_capture: datetime | None = None
 _clock: tuple[bool, datetime] | None = None
 _last_history: dict | None = None
 _history_checked: datetime | None = None
+_last_written: tuple[dict, datetime] | None = None
 
 
 def last_capture() -> datetime | None:
@@ -67,7 +68,7 @@ def save_history(history: dict) -> None:
 
 
 def capture_portfolio() -> None:
-    global _last_capture
+    global _last_capture, _last_written
     latest=last_capture()
     now=datetime.now(timezone.utc)
     if latest:
@@ -90,8 +91,14 @@ def capture_portfolio() -> None:
     row["broker_positions"]=[{key:position.get(key) for key in fields} for position in positions]
     if _history_checked is None or (now-_history_checked).total_seconds()>=settings.portfolio_history_refresh_seconds:
         refresh_history(now, row)
+    _last_capture=now
+    state={key:value for key,value in row.items() if key!="history_error"}
+    if (_last_written and _last_written[0]==state and "history_error" not in row
+            and (now-_last_written[1]).total_seconds()<settings.portfolio_unchanged_max_seconds):
+        # Nothing changed since the last stored observation.
+        return
     supabase.table("portfolio_snapshots").insert(row).execute()
-    _last_capture=datetime.now(timezone.utc)
+    _last_written=(state, now)
 
 
 def refresh_history(now: datetime, row: dict) -> None:

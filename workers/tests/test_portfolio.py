@@ -14,6 +14,7 @@ class PortfolioCaptureTests(unittest.TestCase):
         config.settings = SimpleNamespace(paper_trading_enabled=True, portfolio_open_interval_seconds=300,
                                           portfolio_closed_interval_seconds=3600,
                                           portfolio_history_refresh_seconds=3600,
+                                          portfolio_unchanged_max_seconds=21600,
                                           alpaca_paper_url="https://paper-api.alpaca.markets/v2")
         self.settings = config.settings
         repository = ModuleType("news.repository")
@@ -26,6 +27,7 @@ class PortfolioCaptureTests(unittest.TestCase):
         self.portfolio = importlib.import_module("trader.portfolio")
         self.portfolio._clock = None
         self.portfolio._history_checked = None
+        self.portfolio._last_written = None
         self.addCleanup(sys.modules.pop, "trader.portfolio", None)
         self.broker = patch.object(self.portfolio, "request", side_effect=self.respond).start()
         self.addCleanup(patch.stopall)
@@ -37,8 +39,10 @@ class PortfolioCaptureTests(unittest.TestCase):
                 "/clock": {"is_open": self.market_open, "next_open": "2099-01-01T14:30:00Z",
                            "next_close": "2099-01-01T21:00:00Z"}}[path]
 
-    def latest(self, seconds_ago):
+    def latest(self, seconds_ago, keep_written=False):
         self.portfolio._clock = None
+        if not keep_written:
+            self.portfolio._last_written = None
         self.portfolio._last_capture = datetime.now(timezone.utc) - timedelta(seconds=seconds_ago)
 
     def inserts(self):
@@ -131,6 +135,28 @@ class PortfolioCaptureTests(unittest.TestCase):
         self.portfolio.capture_portfolio()
         history_calls = [c for c in self.broker.call_args_list if c.args[1] == "/account/portfolio/history"]
         self.assertEqual(len(history_calls), 2)
+
+    def test_unchanged_account_is_skipped_until_max_age(self):
+        global ACCOUNT
+        self.latest(301)
+        self.portfolio.capture_portfolio()
+        self.latest(301, keep_written=True)
+        self.portfolio.capture_portfolio()
+        self.assertEqual(self.inserts(), 1)
+        self.assertIsNotNone(self.portfolio._last_capture)
+        state, written = self.portfolio._last_written
+        self.portfolio._last_written = (state, written - timedelta(seconds=21600))
+        self.latest(301, keep_written=True)
+        self.portfolio.capture_portfolio()
+        self.assertEqual(self.inserts(), 2)
+        original = ACCOUNT
+        ACCOUNT = {**ACCOUNT, "equity": "1001"}
+        try:
+            self.latest(301, keep_written=True)
+            self.portfolio.capture_portfolio()
+        finally:
+            ACCOUNT = original
+        self.assertEqual(self.inserts(), 3)
 
 
 if __name__ == "__main__":
