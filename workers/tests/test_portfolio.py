@@ -11,7 +11,7 @@ ACCOUNT = {"equity": "1000", "cash": "900", "buying_power": "1800"}
 class PortfolioCaptureTests(unittest.TestCase):
     def setUp(self):
         config = ModuleType("config")
-        config.settings = SimpleNamespace(paper_trading_enabled=False, portfolio_open_interval_seconds=300,
+        config.settings = SimpleNamespace(paper_trading_enabled=True, portfolio_open_interval_seconds=300,
                                           portfolio_closed_interval_seconds=3600,
                                           alpaca_paper_url="https://paper-api.alpaca.markets/v2")
         self.settings = config.settings
@@ -83,6 +83,16 @@ class PortfolioCaptureTests(unittest.TestCase):
         clock_calls = [call for call in self.broker.call_args_list if call.args[1] == "/clock"]
         self.assertEqual(len(clock_calls), 1)
         self.assertEqual(self.inserts(), 0)
+
+    def test_disabled_execution_reports_hourly_without_clock_requests(self):
+        self.settings.paper_trading_enabled = False
+        self.latest(600)
+        self.portfolio.capture_portfolio()
+        self.assertEqual(self.inserts(), 0)
+        self.assertEqual(self.broker.call_count, 0)
+        self.latest(3601)
+        self.portfolio.capture_portfolio()
+        self.assertEqual(self.inserts(), 1)
 
 
 if __name__ == "__main__":

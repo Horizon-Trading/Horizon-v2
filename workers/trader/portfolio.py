@@ -43,7 +43,9 @@ def capture_portfolio() -> None:
         if elapsed<settings.portfolio_open_interval_seconds:
             return
         # Use the broker clock (holidays, early closes) rather than fixed hours.
-        if elapsed<settings.portfolio_closed_interval_seconds and not market_open(now):
+        if elapsed<settings.portfolio_closed_interval_seconds and (
+                # Disabled execution cannot change the account through Horizon.
+                not settings.paper_trading_enabled or not market_open(now)):
             return
     account=request("GET","/account")
     positions=request("GET","/positions")

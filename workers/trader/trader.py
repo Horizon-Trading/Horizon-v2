@@ -4,6 +4,7 @@ import asyncio
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_UP
 import logging
+import time
 
 from config import settings
 from market_data.market_data import get_latest_quote
@@ -24,9 +25,19 @@ def fresh_quote(ticker: str, now: datetime) -> dict | None:
     return quote if age is not None and age <= settings.max_quote_age_seconds else None
 
 
+_disabled_idle_until = 0.0
+
+
 def trading_cycle() -> None:
-    reconcile_orders()
+    global _disabled_idle_until
+    if not settings.paper_trading_enabled and time.monotonic() < _disabled_idle_until:
+        return
+    tracked = reconcile_orders()
     if not settings.paper_trading_enabled:
+        # Disabled workers create no orders, so with nothing left to reconcile
+        # only an occasional recheck is needed instead of a query every cycle.
+        if tracked == 0:
+            _disabled_idle_until = time.monotonic() + settings.portfolio_closed_interval_seconds
         return
     clock = broker.request("GET", "/clock")
     if not clock["is_open"]:

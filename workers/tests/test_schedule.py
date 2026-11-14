@@ -69,5 +69,29 @@ class TradingScheduleTests(unittest.TestCase):
         self.assertEqual(self.sleeps([ValueError("bad row"), None]), [30, 30])
 
 
+class DisabledTradingTests(unittest.TestCase):
+    setUp = TradingScheduleTests.setUp
+
+    def test_disabled_trading_without_exposure_stops_polling_orders(self):
+        self.trader.settings = settings(paper_trading_enabled=False, portfolio_closed_interval_seconds=3600)
+        self.trader._disabled_idle_until = 0.0
+        with patch.object(self.trader, "reconcile_orders", return_value=0) as reconcile, \
+             patch.object(self.trader.broker, "request") as broker:
+            for _ in range(5):
+                self.trader.trading_cycle()
+        self.assertEqual(reconcile.call_count, 1)
+        broker.assert_not_called()
+
+    def test_disabled_trading_keeps_reconciling_existing_orders(self):
+        self.trader.settings = settings(paper_trading_enabled=False, portfolio_closed_interval_seconds=3600)
+        self.trader._disabled_idle_until = 0.0
+        with patch.object(self.trader, "reconcile_orders", return_value=2) as reconcile, \
+             patch.object(self.trader.broker, "request") as broker:
+            for _ in range(3):
+                self.trader.trading_cycle()
+        self.assertEqual(reconcile.call_count, 3)
+        broker.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
