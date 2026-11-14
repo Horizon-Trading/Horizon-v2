@@ -3,11 +3,14 @@ from ..db import supabase
 from ..portfolio import history_from_rows, performance
 
 router=APIRouter(prefix="/portfolio",tags=["portfolio"])
+SNAPSHOT_COLUMNS="id,captured_at,equity,cash,buying_power,trading_enabled,broker_positions,history_error"
 
 
 @router.get("")
 def get_portfolio():
-    rows=supabase.table("portfolio_snapshots").select("*").order("captured_at",desc=True).limit(1).execute().data
+    # Legacy rows may carry a month of history JSON; never transfer it here.
+    rows=(supabase.table("portfolio_snapshots").select(SNAPSHOT_COLUMNS)
+          .order("captured_at",desc=True).limit(1).execute().data)
     snapshot=rows[0] if rows else None
     history=latest_history()
     stats=supabase.rpc("portfolio_trade_stats").execute().data

@@ -33,7 +33,7 @@ export default function PortfolioPage() {
     {error && <p role="alert">{error}. Previously loaded information may be stale.</p>}
     {!data && !error && <p role="status">Loading portfolio…</p>}
     {data && <>
-      <p>Automatic paper submissions: {snapshot?.trading_enabled ? "Enabled" : "Disabled"}. Account snapshot: {snapshot ? new Date(snapshot.captured_at).toLocaleString() : "Unavailable; start the worker"}.</p>
+      <p>Automatic paper submissions: {snapshot?.trading_enabled ? "Enabled" : "Disabled"}. Last recorded account change: {snapshot ? new Date(snapshot.captured_at).toLocaleString() : "Unavailable; start the worker"} (unchanged balances are re-recorded every six hours).</p>
       <dl className="grid gap-5 rounded border border-gray-300 p-5 sm:grid-cols-3">
         <div><dt>Paper equity</dt><dd>{money(snapshot?.equity)}</dd></div>
         <div><dt>Cash</dt><dd>{money(snapshot?.cash)}</dd></div>

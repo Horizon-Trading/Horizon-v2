@@ -281,6 +281,36 @@ export type Database = {
           },
         ]
       }
+      portfolio_history: {
+        Row: {
+          base_value: number | null
+          equity: number | null
+          observed_at: string
+          profit_loss: number | null
+          profit_loss_pct: number | null
+          refreshed_at: string
+          timeframe: string
+        }
+        Insert: {
+          base_value?: number | null
+          equity?: number | null
+          observed_at: string
+          profit_loss?: number | null
+          profit_loss_pct?: number | null
+          refreshed_at?: string
+          timeframe: string
+        }
+        Update: {
+          base_value?: number | null
+          equity?: number | null
+          observed_at?: string
+          profit_loss?: number | null
+          profit_loss_pct?: number | null
+          refreshed_at?: string
+          timeframe?: string
+        }
+        Relationships: []
+      }
       portfolio_snapshots: {
         Row: {
           broker_positions: Json
@@ -477,7 +507,18 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      portfolio_daily_snapshots: {
+        Row: {
+          buying_power: number | null
+          captured_at: string | null
+          cash: number | null
+          equity: number | null
+          id: string | null
+          trading_day: string | null
+          trading_enabled: boolean | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       apply_paper_order_state: {
