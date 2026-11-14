@@ -203,3 +203,42 @@ Findings:
 - The feed queries are index-driven and cheap in buffers, but PostgREST
   `select *` detoasts `raw_data`, `feature_data` and `analysis` JSON for every
   row on every poll; this is transfer and TOAST I/O rather than plan cost.
+
+## 20. News article duplication audit
+
+Alpaca delivers one article with a `symbols` array. Horizon stores one
+`news_events` row per valid ticker, and each row repeats the article-level
+title, URL, summary, source, author, classification and the full provider
+payload in `raw_data`. Ticker-specific processing (snapshot, features, signal)
+is correct per row; the article-level copies are pure duplication.
+
+Measure in production (read-only; reads `raw_data` sizes, so run it once
+during a quiet period, or add `tablesample system (10)` after `news_events`):
+
+```sql
+select count(*) as events,
+       count(distinct (provider, provider_event_id)) as articles,
+       round(count(*)::numeric / nullif(count(distinct (provider, provider_event_id)), 0), 2) as events_per_article,
+       pg_size_pretty(sum(pg_column_size(raw_data))) as raw_total,
+       pg_size_pretty(sum(pg_column_size(raw_data)) filter (where not first)) as raw_duplicated
+from (select provider, provider_event_id, raw_data,
+             row_number() over (partition by provider, provider_event_id order by id) = 1 as first
+      from public.news_events) e;
+```
+
+Local representative data (2.0 events per article):
+
+| Measure | Value |
+| --- | --- |
+| Ticker events | 60,000 |
+| Distinct articles | 30,000 |
+| Stored `raw_data` (compressed) | 20 MB |
+| Duplicated `raw_data` | 10 MB (50%) |
+| Repeated article text columns | 6.1 MB |
+| `news_events` total | 46 MB |
+
+The duplicated share is `1 - 1 / events_per_article`; widely tagged articles
+(ETF or sector news with 5–10 symbols) push it to 80–90%. Duplication also
+multiplies I/O beyond storage: every ticker row is written separately, and
+the feeds and recovery reads that `select *` from `news_events` detoast the
+payload again for each ticker.
