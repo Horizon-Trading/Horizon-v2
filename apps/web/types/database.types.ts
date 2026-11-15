@@ -137,6 +137,63 @@ export type Database = {
           },
         ]
       }
+      news_articles: {
+        Row: {
+          author: string | null
+          created_at: string
+          event_type: string | null
+          id: string
+          provider: string
+          provider_article_id: string
+          provider_updated_at: string | null
+          published_at: string
+          raw_data: Json | null
+          received_at: string
+          source: string | null
+          summary: string | null
+          symbols: string[]
+          title: string
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          author?: string | null
+          created_at?: string
+          event_type?: string | null
+          id?: string
+          provider: string
+          provider_article_id: string
+          provider_updated_at?: string | null
+          published_at: string
+          raw_data?: Json | null
+          received_at?: string
+          source?: string | null
+          summary?: string | null
+          symbols?: string[]
+          title: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          author?: string | null
+          created_at?: string
+          event_type?: string | null
+          id?: string
+          provider?: string
+          provider_article_id?: string
+          provider_updated_at?: string | null
+          published_at?: string
+          raw_data?: Json | null
+          received_at?: string
+          source?: string | null
+          summary?: string | null
+          symbols?: string[]
+          title?: string
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
       news_events: {
         Row: {
           author: string | null
