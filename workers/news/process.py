@@ -154,7 +154,6 @@ def normalize_article(article: dict) -> list[dict]:
                 "source": article.get("source"),
                 "author": article.get("author"),
                 "published_at": article["created_at"],
-                "raw_data": article,
             }
         )
 

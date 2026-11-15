@@ -97,7 +97,9 @@ class PipelineTests(unittest.TestCase):
         article = self.article(["NVDA", None, "../bad", "AMD", "nvda", "BRK.B"])
         rows = self.process.normalize_article(article)
         self.assertEqual([r["ticker"] for r in rows], ["NVDA", "AMD", "BRK.B"])
-        self.assertIs(rows[0]["raw_data"], article)
+        # The provider payload is stored once on news_articles, not per ticker.
+        self.assertNotIn("raw_data", rows[0])
+        self.assertIs(self.process.article_record(article)["raw_data"], article)
 
     def test_bad_article_does_not_persist(self):
         with patch.object(self.process, "save_event") as save:
