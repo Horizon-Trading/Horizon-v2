@@ -29,3 +29,30 @@ begin
     end if;
 end $$;
 rollback;
+
+-- Pending flags follow the event through snapshot and signal creation.
+begin;
+do $$
+declare event_id uuid; snapshot_id uuid;
+begin
+    insert into public.news_events(provider, provider_event_id, ticker, title, url, published_at, next_snapshot_attempt_at)
+    values ('alpaca', 'flag-test', 'TEST', 'Test', 'https://example.invalid', now(), now() - interval '1 minute')
+    returning id into event_id;
+    if exists (select 1 from public.pending_signal_events(100) where id = event_id) then
+        raise exception 'event without snapshot must not be pending a signal';
+    end if;
+    insert into public.market_snapshots(news_event_id, ticker, price) values (event_id, 'TEST', 10)
+    returning id into snapshot_id;
+    if (select awaiting_snapshot from public.news_events where id = event_id) then
+        raise exception 'snapshot insert must clear awaiting_snapshot';
+    end if;
+    if not exists (select 1 from public.pending_signal_events(100) where id = event_id) then
+        raise exception 'event with snapshot must be pending a signal';
+    end if;
+    insert into public.signals(news_event_id, market_snapshot_id, ticker, score) values (event_id, snapshot_id, 'TEST', 30);
+    if (select awaiting_signal from public.news_events where id = event_id)
+       or exists (select 1 from public.pending_signal_events(100) where id = event_id) then
+        raise exception 'signal insert must complete the event';
+    end if;
+end $$;
+rollback;

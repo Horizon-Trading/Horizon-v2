@@ -198,6 +198,7 @@ export type Database = {
         Row: {
           article_id: string | null
           author: string | null
+          awaiting_signal: boolean
           awaiting_snapshot: boolean
           created_at: string
           event_type: string | null
@@ -219,6 +220,7 @@ export type Database = {
         Insert: {
           article_id?: string | null
           author?: string | null
+          awaiting_signal?: boolean
           awaiting_snapshot?: boolean
           created_at?: string
           event_type?: string | null
@@ -240,6 +242,7 @@ export type Database = {
         Update: {
           article_id?: string | null
           author?: string | null
+          awaiting_signal?: boolean
           awaiting_snapshot?: boolean
           created_at?: string
           event_type?: string | null
@@ -609,6 +612,7 @@ export type Database = {
         SetofOptions: {
           article_id: string | null
           author: string | null
+          awaiting_signal: boolean
           awaiting_snapshot: boolean
           created_at: string
           event_type: string | null
@@ -639,6 +643,7 @@ export type Database = {
         SetofOptions: {
           article_id: string | null
           author: string | null
+          awaiting_signal: boolean
           awaiting_snapshot: boolean
           created_at: string
           event_type: string | null
