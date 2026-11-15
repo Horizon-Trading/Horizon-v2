@@ -19,6 +19,16 @@ def save_article(article: dict) -> dict:
     return cast(dict[str, Any], response.data[0])
 
 
+def save_events(events: list[dict]) -> list[dict]:
+    """Upsert every ticker event of one article in a single request."""
+    response = (
+        supabase.table("news_events")
+        .upsert(events, on_conflict="provider,provider_event_id,ticker")
+        .execute()
+    )
+    return cast(list[dict[str, Any]], response.data)
+
+
 def save_event(event: dict) -> dict:
     response = (
         supabase.table("news_events")

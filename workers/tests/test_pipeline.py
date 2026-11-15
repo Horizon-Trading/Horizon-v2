@@ -53,6 +53,10 @@ class PipelineTests(unittest.TestCase):
         article = patch.object(self.process, "save_article", return_value={"id": "article-1"})
         self.save_article = article.start()
         self.addCleanup(article.stop)
+        # Default: batch write unavailable, exercising the per-ticker fallback.
+        batch = patch.object(self.process, "save_events", side_effect=RuntimeError("batch"))
+        self.save_events = batch.start()
+        self.addCleanup(batch.stop)
         for name, value in (
             ("pending_signal_events", []),
             ("score_signal", {}),
@@ -66,7 +70,7 @@ class PipelineTests(unittest.TestCase):
         self.get_saved.return_value = {"id": "original", "price": 12}
         with patch.object(self.process, "get_market_snapshot") as get:
             self.assertEqual(
-                self.process.capture_snapshot({"id": "news"})["id"], "original"
+                self.process.capture_snapshot({"id": "news", "snapshot_attempts": 1})["id"], "original"
             )
             get.assert_not_called()
             self.attempt.assert_not_called()
@@ -162,6 +166,38 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual((record["provider"], record["provider_article_id"]), ("alpaca", "42"))
         self.assertEqual(record["symbols"], ["NVDA", "AMD", "TSM"])
         self.assertEqual([c.args[0]["article_id"] for c in save.call_args_list], ["article-1"] * 3)
+
+    def test_article_events_are_written_in_one_batch(self):
+        self.save_events.side_effect = lambda events: [{**e, "id": "id-" + e["ticker"]} for e in events]
+        with (
+            patch.object(self.process, "save_event") as single,
+            patch.object(self.process, "process_saved_event") as process,
+        ):
+            self.process.process_news(self.article(["NVDA", "AMD"]))
+        self.save_events.assert_called_once()
+        single.assert_not_called()
+        self.assertEqual([c.args[0]["id"] for c in process.call_args_list], ["id-NVDA", "id-AMD"])
+
+    def test_new_event_snapshot_skips_existence_lookup(self):
+        with (
+            patch.object(self.process, "get_market_snapshot", return_value={"price": 1}),
+            patch.object(self.process, "save_snapshot", return_value={"id": "s"}),
+        ):
+            self.process.capture_snapshot({"id": "new", "ticker": "AMD", "snapshot_attempts": 0})
+        self.get_saved.assert_not_called()
+
+    def test_snapshot_insert_returns_row_without_rereading(self):
+        repository = importlib.import_module("market_data.repository")
+        db = MagicMock()
+        upsert = db.table.return_value.upsert.return_value.execute
+        with patch.object(repository, "supabase", db), patch.object(repository, "get_snapshot") as reread:
+            upsert.return_value.data = [{"id": "inserted"}]
+            self.assertEqual(repository.save_snapshot("event", {"price": 1})["id"], "inserted")
+            reread.assert_not_called()
+            upsert.return_value.data = []
+            reread.return_value = {"id": "first"}
+            self.assertEqual(repository.save_snapshot("event", {"price": 2})["id"], "first")
+            reread.assert_called_once_with("event")
 
     def test_article_enrichment_runs_once_for_all_tickers(self):
         with (

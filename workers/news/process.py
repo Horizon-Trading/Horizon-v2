@@ -2,7 +2,7 @@ import logging
 import re
 from datetime import datetime
 
-from .repository import save_article, save_event, record_snapshot_attempt, pending_snapshot_events
+from .repository import save_article, save_event, save_events, record_snapshot_attempt, pending_snapshot_events
 from .analysis import classify_event, summarize
 from market_data.market_data import get_market_snapshot
 from market_data.repository import save_snapshot, get_snapshot
@@ -31,8 +31,20 @@ def process_news(article: dict) -> None:
 
     for event in events:
         event["article_id"] = saved_article["id"]
+    try:
+        saved_events = retry_persistence(lambda: save_events(events))
+    except Exception as exc:
+        # Fall back to per-ticker writes so one rejected row cannot drop the rest.
+        logger.warning("Batched event write failed provider_event_id=%s error=%s",
+                       record["provider_article_id"], type(exc).__name__)
+        saved_events = None
+    saved_by_ticker = {row["ticker"]: row for row in saved_events or []}
+
+    for event in events:
         try:
-            saved_event = retry_persistence(lambda: save_event(event))
+            saved_event = saved_by_ticker.get(event["ticker"])
+            if saved_event is None:
+                saved_event = retry_persistence(lambda: save_event(event))
             process_saved_event(saved_event)
         except Exception as exc:
             # A provider/persistence failure must not discard other symbols.
@@ -52,9 +64,12 @@ def process_saved_event(event: dict) -> None:
 
 
 def capture_snapshot(event: dict) -> dict | None:
-    existing = get_snapshot(event["id"])
-    if existing is not None:
-        return existing
+    # An attempt is recorded before every capture, so a never-attempted event
+    # has no snapshot to look up. save_snapshot stays idempotent regardless.
+    if event.get("snapshot_attempts", 0) > 0:
+        existing = get_snapshot(event["id"])
+        if existing is not None:
+            return existing
     if event.get("snapshot_attempts", 0) >= 5:
         return None
     due_at = event.get("next_snapshot_attempt_at")

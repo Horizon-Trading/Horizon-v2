@@ -12,9 +12,12 @@ supabase = create_client(
 def save_snapshot(news_event_id: str, snapshot: dict) -> dict:
     row = {**snapshot, "news_event_id": news_event_id}
     # A replay or two competing retries must not replace the first observation.
-    supabase.table("market_snapshots").upsert(
+    inserted = supabase.table("market_snapshots").upsert(
         row, on_conflict="news_event_id", ignore_duplicates=True,
-    ).execute()
+    ).execute().data
+    if inserted:
+        return cast(dict[str, Any], inserted[0])
+    # Conflict: another writer stored the first observation; return that one.
     saved = get_snapshot(news_event_id)
     if saved is None:
         raise RuntimeError("Snapshot write returned no persisted row")
