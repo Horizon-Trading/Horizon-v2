@@ -56,3 +56,19 @@ begin
     end if;
 end $$;
 rollback;
+
+begin;
+do $$
+declare e public.news_events;
+begin
+    insert into public.news_events(provider, provider_event_id, ticker, title, url, published_at)
+    values ('alpaca', 'state-test', 'TEST', 'Test', 'https://example.invalid', now()) returning * into e;
+    if public.processing_state(e) <> 'pending_snapshot' then raise exception 'new event should await a snapshot'; end if;
+    e.snapshot_attempts := 5;
+    if public.processing_state(e) <> 'snapshot_failed' then raise exception 'exhausted event should be failed'; end if;
+    e.awaiting_snapshot := false;
+    if public.processing_state(e) <> 'pending_signal' then raise exception 'captured event should await a signal'; end if;
+    e.awaiting_signal := false;
+    if public.processing_state(e) <> 'complete' then raise exception 'signalled event should be complete'; end if;
+end $$;
+rollback;

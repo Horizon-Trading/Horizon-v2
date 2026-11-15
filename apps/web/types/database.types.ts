@@ -668,6 +668,10 @@ export type Database = {
         }[]
         }
       }
+      processing_state: {
+        Args: { event: Database["public"]["Tables"]["news_events"]["Row"] }
+        Returns: string
+      }
       portfolio_trade_stats: { Args: never; Returns: Json }
     }
     Enums: {
