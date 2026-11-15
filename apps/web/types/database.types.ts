@@ -198,6 +198,7 @@ export type Database = {
         Row: {
           article_id: string | null
           author: string | null
+          awaiting_snapshot: boolean
           created_at: string
           event_type: string | null
           id: string
@@ -218,6 +219,7 @@ export type Database = {
         Insert: {
           article_id?: string | null
           author?: string | null
+          awaiting_snapshot?: boolean
           created_at?: string
           event_type?: string | null
           id?: string
@@ -238,6 +240,7 @@ export type Database = {
         Update: {
           article_id?: string | null
           author?: string | null
+          awaiting_snapshot?: boolean
           created_at?: string
           event_type?: string | null
           id?: string
@@ -603,11 +606,16 @@ export type Database = {
       pending_signal_events: {
         Args: { batch_size?: number }
         Returns: {
+        SetofOptions: {
           article_id: string | null
           author: string | null
+          awaiting_snapshot: boolean
           created_at: string
           event_type: string | null
+          from: "*"
           id: string
+          isOneToOne: false
+          isSetofReturn: true
           next_snapshot_attempt_at: string
           provider: string
           provider_event_id: string
@@ -620,23 +628,24 @@ export type Database = {
           summary: string | null
           ticker: string
           title: string
+          to: "news_events"
           url: string
         }[]
-        SetofOptions: {
-          from: "*"
-          to: "news_events"
-          isOneToOne: false
-          isSetofReturn: true
         }
       }
       pending_snapshot_events: {
         Args: { batch_size?: number }
         Returns: {
+        SetofOptions: {
           article_id: string | null
           author: string | null
+          awaiting_snapshot: boolean
           created_at: string
           event_type: string | null
+          from: "*"
           id: string
+          isOneToOne: false
+          isSetofReturn: true
           next_snapshot_attempt_at: string
           provider: string
           provider_event_id: string
@@ -649,13 +658,9 @@ export type Database = {
           summary: string | null
           ticker: string
           title: string
+          to: "news_events"
           url: string
         }[]
-        SetofOptions: {
-          from: "*"
-          to: "news_events"
-          isOneToOne: false
-          isSetofReturn: true
         }
       }
       portfolio_trade_stats: { Args: never; Returns: Json }
