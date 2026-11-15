@@ -1,0 +1,68 @@
+-- Rollback-only checks for shared article storage and historical backfill.
+begin;
+-- Legacy shape: two ticker rows for one article, each with its own payload copy.
+insert into public.news_events (id, provider, provider_event_id, ticker, title, url, published_at, received_at, raw_data)
+values
+    ('a0000000-0000-0000-0000-000000000001', 'alpaca', 'legacy-1', 'AAA', 'Legacy', 'https://example.com/l1',
+     '2026-11-01T14:00:00Z', '2026-11-01T14:00:03Z', '{"id": "legacy-1", "content": "body"}'),
+    ('a0000000-0000-0000-0000-000000000002', 'alpaca', 'legacy-1', 'BBB', 'Legacy', 'https://example.com/l1',
+     '2026-11-01T14:00:00Z', '2026-11-01T14:00:02Z', '{"id": "legacy-1", "content": "body"}'),
+    ('a0000000-0000-0000-0000-000000000003', 'alpaca', 'legacy-2', 'CCC', 'Legacy 2', 'https://example.com/l2',
+     '2026-11-01T15:00:00Z', '2026-11-01T15:00:01Z', '{"id": "legacy-2"}');
+insert into public.market_snapshots (id, news_event_id, ticker, price, captured_at)
+values ('b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'AAA', 10, '2026-11-01T14:00:04Z');
+insert into public.signals (id, news_event_id, market_snapshot_id, ticker, score)
+values ('c0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001',
+        'b0000000-0000-0000-0000-000000000001', 'AAA', 30);
+
+do $$
+declare linked integer; total integer := 0;
+begin
+    loop
+        linked := public.backfill_news_articles(1);  -- smallest batches
+        exit when linked = 0;
+        total := total + linked;
+    end loop;
+    if exists (select 1 from public.news_events where article_id is null) then
+        raise exception 'backfill left unlinked events';
+    end if;
+    if (select count(*) from public.news_articles where provider_article_id in ('legacy-1', 'legacy-2')) <> 2 then
+        raise exception 'one article per provider article expected';
+    end if;
+    if (select symbols from public.news_articles where provider_article_id = 'legacy-1') <> array['AAA', 'BBB'] then
+        raise exception 'article symbols must list every ticker event';
+    end if;
+    if (select received_at from public.news_articles where provider_article_id = 'legacy-1') <> '2026-11-01T14:00:02Z' then
+        raise exception 'article receipt time must be the earliest event receipt';
+    end if;
+    if (select count(distinct article_id) from public.news_events where provider_event_id = 'legacy-1') <> 1 then
+        raise exception 'ticker events of one article must share it';
+    end if;
+    -- Existing identities and relationships are preserved.
+    if (select received_at from public.news_events where id = 'a0000000-0000-0000-0000-000000000001') <> '2026-11-01T14:00:03Z'
+       or (select market_snapshot_id from public.signals where id = 'c0000000-0000-0000-0000-000000000001')
+          <> 'b0000000-0000-0000-0000-000000000001' then
+        raise exception 'backfill must not change events, snapshots or signals';
+    end if;
+    if public.backfill_news_articles(100) <> 0 then
+        raise exception 'backfill must be idempotent';
+    end if;
+end $$;
+
+-- Payload release only clears copies identical to the article payload.
+update public.news_events set raw_data = '{"id": "legacy-2", "edited": true}'
+    where id = 'a0000000-0000-0000-0000-000000000003';
+do $$
+begin
+    while public.release_event_raw_data(1) > 0 loop end loop;
+    if exists (select 1 from public.news_events where provider_event_id = 'legacy-1' and raw_data is not null) then
+        raise exception 'identical payload copies should be released';
+    end if;
+    if (select raw_data from public.news_events where id = 'a0000000-0000-0000-0000-000000000003') is null then
+        raise exception 'a differing payload copy must be kept';
+    end if;
+    if (select raw_data from public.news_articles where provider_article_id = 'legacy-1') is null then
+        raise exception 'article payload must remain';
+    end if;
+end $$;
+rollback;
