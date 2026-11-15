@@ -196,6 +196,7 @@ export type Database = {
       }
       news_events: {
         Row: {
+          article_id: string | null
           author: string | null
           created_at: string
           event_type: string | null
@@ -215,6 +216,7 @@ export type Database = {
           url: string
         }
         Insert: {
+          article_id?: string | null
           author?: string | null
           created_at?: string
           event_type?: string | null
@@ -234,6 +236,7 @@ export type Database = {
           url: string
         }
         Update: {
+          article_id?: string | null
           author?: string | null
           created_at?: string
           event_type?: string | null
@@ -252,7 +255,15 @@ export type Database = {
           title?: string
           url?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "news_events_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "news_articles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       orders: {
         Row: {
@@ -592,6 +603,7 @@ export type Database = {
       pending_signal_events: {
         Args: { batch_size?: number }
         Returns: {
+          article_id: string | null
           author: string | null
           created_at: string
           event_type: string | null
@@ -620,6 +632,7 @@ export type Database = {
       pending_snapshot_events: {
         Args: { batch_size?: number }
         Returns: {
+          article_id: string | null
           author: string | null
           created_at: string
           event_type: string | null

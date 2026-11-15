@@ -10,6 +10,15 @@ supabase = create_client(
 )
 
 
+def save_article(article: dict) -> dict:
+    response = (
+        supabase.table("news_articles")
+        .upsert(article, on_conflict="provider,provider_article_id")
+        .execute()
+    )
+    return cast(dict[str, Any], response.data[0])
+
+
 def save_event(event: dict) -> dict:
     response = (
         supabase.table("news_events")

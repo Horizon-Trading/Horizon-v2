@@ -50,6 +50,9 @@ class PipelineTests(unittest.TestCase):
         self.attempt = attempt.start()
         self.addCleanup(get.stop)
         self.addCleanup(attempt.stop)
+        article = patch.object(self.process, "save_article", return_value={"id": "article-1"})
+        self.save_article = article.start()
+        self.addCleanup(article.stop)
         for name, value in (
             ("pending_signal_events", []),
             ("score_signal", {}),
@@ -145,6 +148,24 @@ class PipelineTests(unittest.TestCase):
         ):
             self.process.process_news(self.article())
             save.assert_called_once_with("b", {"price": 123})
+
+    def test_multi_symbol_article_is_saved_once_and_referenced(self):
+        with (
+            patch.object(self.process, "save_event", side_effect=lambda e: {**e, "id": "event-" + e["ticker"]}) as save,
+            patch.object(self.process, "process_saved_event"),
+        ):
+            self.process.process_news(self.article(["NVDA", "AMD", "TSM"]))
+        self.save_article.assert_called_once()
+        record = self.save_article.call_args.args[0]
+        self.assertEqual((record["provider"], record["provider_article_id"]), ("alpaca", "42"))
+        self.assertEqual(record["symbols"], ["NVDA", "AMD", "TSM"])
+        self.assertEqual([c.args[0]["article_id"] for c in save.call_args_list], ["article-1"] * 3)
+
+    def test_article_failure_does_not_create_orphan_events(self):
+        self.save_article.side_effect = ValueError("rejected")
+        with patch.object(self.process, "save_event") as save:
+            self.process.process_news(self.article())
+        save.assert_not_called()
 
     def snapshot(self, data):
         response = MagicMock()

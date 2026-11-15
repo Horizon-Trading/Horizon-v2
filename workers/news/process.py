@@ -2,7 +2,7 @@ import logging
 import re
 from datetime import datetime
 
-from .repository import save_event, record_snapshot_attempt, pending_snapshot_events
+from .repository import save_article, save_event, record_snapshot_attempt, pending_snapshot_events
 from .analysis import classify_event, summarize
 from market_data.market_data import get_market_snapshot
 from market_data.repository import save_snapshot, get_snapshot
@@ -16,11 +16,21 @@ logger = logging.getLogger(__name__)
 def process_news(article: dict) -> None:
     try:
         events = normalize_article(article)
+        record = article_record(article)
     except (ValueError, TypeError, KeyError):
         logger.warning("Skipping malformed news article")
         return
+    if not events:
+        return
+    try:
+        saved_article = retry_persistence(lambda: save_article(record))
+    except Exception as exc:
+        logger.error("Article persistence failed provider_event_id=%s error=%s",
+                     record["provider_article_id"], type(exc).__name__)
+        return
 
     for event in events:
+        event["article_id"] = saved_article["id"]
         try:
             saved_event = retry_persistence(lambda: save_event(event))
             process_saved_event(saved_event)
@@ -82,6 +92,26 @@ def recover_snapshots() -> None:
                 event["id"],
                 type(exc).__name__,
             )
+
+
+def article_record(article: dict) -> dict:
+    """Article-level row shared by every ticker event of one provider article."""
+    symbols = article.get("symbols") if isinstance(article.get("symbols"), list) else []
+    updated_at = article.get("updated_at")
+    return {
+        "provider": "alpaca",
+        "provider_article_id": str(article["id"]),
+        "title": article["headline"],
+        "url": article["url"],
+        "summary": summarize(article),
+        "event_type": classify_event(article["headline"]),
+        "source": article.get("source"),
+        "author": article.get("author"),
+        "symbols": [s.strip().upper() for s in symbols if isinstance(s, str) and s.strip()][:100],
+        "published_at": article["created_at"],
+        "provider_updated_at": updated_at if isinstance(updated_at, str) and updated_at.strip() else None,
+        "raw_data": article,
+    }
 
 
 def normalize_article(article: dict) -> list[dict]:
