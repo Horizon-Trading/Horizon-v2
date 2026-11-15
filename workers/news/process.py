@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 def process_news(article: dict) -> None:
     try:
         events = normalize_article(article)
-        record = article_record(article)
+        record = article_record(article, events)
     except (ValueError, TypeError, KeyError):
         logger.warning("Skipping malformed news article")
         return
@@ -94,7 +94,7 @@ def recover_snapshots() -> None:
             )
 
 
-def article_record(article: dict) -> dict:
+def article_record(article: dict, events: list[dict] | None = None) -> dict:
     """Article-level row shared by every ticker event of one provider article."""
     symbols = article.get("symbols") if isinstance(article.get("symbols"), list) else []
     updated_at = article.get("updated_at")
@@ -103,8 +103,8 @@ def article_record(article: dict) -> dict:
         "provider_article_id": str(article["id"]),
         "title": article["headline"],
         "url": article["url"],
-        "summary": summarize(article),
-        "event_type": classify_event(article["headline"]),
+        "summary": events[0]["summary"] if events else summarize(article),
+        "event_type": events[0]["event_type"] if events else classify_event(article["headline"]),
         "source": article.get("source"),
         "author": article.get("author"),
         "symbols": [s.strip().upper() for s in symbols if isinstance(s, str) and s.strip()][:100],
@@ -134,6 +134,10 @@ def normalize_article(article: dict) -> list[dict]:
         raise ValueError("Symbols must be an array")
     events: list[dict] = []
     seen: set[str] = set()
+    # Summary and category depend only on the article, never on the ticker:
+    # compute them once and share them across every ticker event.
+    summary = None
+    event_type = None
 
     for ticker in symbols:
         if not isinstance(ticker, str):
@@ -142,14 +146,17 @@ def normalize_article(article: dict) -> list[dict]:
         if not re.fullmatch(r"[A-Z][A-Z0-9.\-]{0,14}", ticker) or ticker in seen:
             continue
         seen.add(ticker)
+        if summary is None:
+            summary = summarize(article)
+            event_type = classify_event(article["headline"])
         events.append(
             {
                 "provider": "alpaca",
                 "provider_event_id": str(article["id"]),
                 "ticker": ticker,
                 "title": article["headline"],
-                "summary": summarize(article),
-                "event_type": classify_event(article["headline"]),
+                "summary": summary,
+                "event_type": event_type,
                 "url": article["url"],
                 "source": article.get("source"),
                 "author": article.get("author"),

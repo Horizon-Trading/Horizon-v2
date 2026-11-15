@@ -163,6 +163,18 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(record["symbols"], ["NVDA", "AMD", "TSM"])
         self.assertEqual([c.args[0]["article_id"] for c in save.call_args_list], ["article-1"] * 3)
 
+    def test_article_enrichment_runs_once_for_all_tickers(self):
+        with (
+            patch.object(self.process, "summarize", return_value="summary") as summarize,
+            patch.object(self.process, "classify_event", return_value="earnings") as classify,
+            patch.object(self.process, "save_event", side_effect=lambda e: {**e, "id": e["ticker"]}) as save,
+            patch.object(self.process, "process_saved_event"),
+        ):
+            self.process.process_news(self.article(["NVDA", "AMD", "TSM", "INTC"]))
+        self.assertEqual((summarize.call_count, classify.call_count), (1, 1))
+        self.assertEqual({c.args[0]["event_type"] for c in save.call_args_list}, {"earnings"})
+        self.assertEqual(self.save_article.call_args.args[0]["summary"], "summary")
+
     def test_article_failure_does_not_create_orphan_events(self):
         self.save_article.side_effect = ValueError("rejected")
         with patch.object(self.process, "save_event") as save:
