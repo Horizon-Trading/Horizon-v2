@@ -66,3 +66,53 @@ begin
     end if;
 end $$;
 rollback;
+
+-- Repeated delivery, provider revisions and stale replays.
+begin;
+insert into public.news_articles (provider, provider_article_id, title, url, published_at, provider_updated_at, symbols)
+values ('alpaca', 'rev-1', 'Original', 'https://example.com/r', '2026-11-02T14:00:00Z', '2026-11-02T14:00:00Z', '{AAA}')
+on conflict (provider, provider_article_id) do update set title = excluded.title, provider_updated_at = excluded.provider_updated_at;
+insert into public.news_events (provider, provider_event_id, ticker, title, url, published_at)
+values ('alpaca', 'rev-1', 'AAA', 'Original', 'https://example.com/r', '2026-11-02T14:00:00Z')
+on conflict (provider, provider_event_id, ticker) do update set title = excluded.title;
+
+do $$
+declare first_update timestamptz; first_xmin xid;
+begin
+    select updated_at, xmin into first_update, first_xmin from public.news_articles where provider_article_id = 'rev-1';
+    -- Identical replay: no duplicate row and no rewrite.
+    insert into public.news_articles (provider, provider_article_id, title, url, published_at, provider_updated_at, symbols)
+    values ('alpaca', 'rev-1', 'Original', 'https://example.com/r', '2026-11-02T14:00:00Z', '2026-11-02T14:00:00Z', '{AAA}')
+    on conflict (provider, provider_article_id) do update set title = excluded.title,
+        url = excluded.url, provider_updated_at = excluded.provider_updated_at, symbols = excluded.symbols;
+    if (select count(*) from public.news_articles where provider_article_id = 'rev-1') <> 1 then
+        raise exception 'replay must not duplicate an article';
+    end if;
+    if (select xmin from public.news_articles where provider_article_id = 'rev-1') <> first_xmin then
+        raise exception 'identical replay must not rewrite the article';
+    end if;
+    -- Legitimate provider revision is applied.
+    insert into public.news_articles (provider, provider_article_id, title, url, published_at, provider_updated_at, symbols)
+    values ('alpaca', 'rev-1', 'Revised', 'https://example.com/r', '2026-11-02T14:00:00Z', '2026-11-02T15:00:00Z', '{AAA,BBB}')
+    on conflict (provider, provider_article_id) do update set title = excluded.title,
+        provider_updated_at = excluded.provider_updated_at, symbols = excluded.symbols;
+    if (select title from public.news_articles where provider_article_id = 'rev-1') <> 'Revised' then
+        raise exception 'newer revision must be stored';
+    end if;
+    -- Late replay of the original does not roll it back.
+    insert into public.news_articles (provider, provider_article_id, title, url, published_at, provider_updated_at, symbols)
+    values ('alpaca', 'rev-1', 'Original', 'https://example.com/r', '2026-11-02T14:00:00Z', '2026-11-02T14:00:00Z', '{AAA}')
+    on conflict (provider, provider_article_id) do update set title = excluded.title,
+        provider_updated_at = excluded.provider_updated_at, symbols = excluded.symbols;
+    if (select title from public.news_articles where provider_article_id = 'rev-1') <> 'Revised' then
+        raise exception 'stale replay must not overwrite a newer revision';
+    end if;
+    -- Ticker events stay unique per article and ticker.
+    insert into public.news_events (provider, provider_event_id, ticker, title, url, published_at)
+    values ('alpaca', 'rev-1', 'AAA', 'Revised', 'https://example.com/r', '2026-11-02T14:00:00Z')
+    on conflict (provider, provider_event_id, ticker) do update set title = excluded.title;
+    if (select count(*) from public.news_events where provider_event_id = 'rev-1') <> 1 then
+        raise exception 'replayed ticker event must not duplicate';
+    end if;
+end $$;
+rollback;

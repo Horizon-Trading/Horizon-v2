@@ -16,7 +16,18 @@ def save_article(article: dict) -> dict:
         .upsert(article, on_conflict="provider,provider_article_id")
         .execute()
     )
-    return cast(dict[str, Any], response.data[0])
+    if response.data:
+        return cast(dict[str, Any], response.data[0])
+    # Identical or stale replays are skipped by a trigger and return no row.
+    existing = (
+        supabase.table("news_articles").select("id")
+        .eq("provider", article["provider"])
+        .eq("provider_article_id", article["provider_article_id"])
+        .limit(1).execute().data
+    )
+    if not existing:
+        raise RuntimeError("Article write returned no persisted row")
+    return cast(dict[str, Any], existing[0])
 
 
 def save_events(events: list[dict]) -> list[dict]:

@@ -199,6 +199,21 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(repository.save_snapshot("event", {"price": 2})["id"], "first")
             reread.assert_called_once_with("event")
 
+    def test_skipped_article_replay_resolves_existing_id(self):
+        repository = importlib.import_module("news.repository")
+        db = MagicMock()
+        db.table.return_value.upsert.return_value.execute.return_value.data = []
+        lookup = db.table.return_value.select.return_value.eq.return_value.eq.return_value.limit.return_value
+        lookup.execute.return_value.data = [{"id": "existing"}]
+        record = self.process.article_record(self.article())
+        with patch.object(repository, "supabase", db):
+            self.assertEqual(repository.save_article(record)["id"], "existing")
+
+    def test_article_record_keeps_provider_revision_time(self):
+        record = self.process.article_record({**self.article(), "updated_at": "2026-11-04T15:05:00Z"})
+        self.assertEqual(record["provider_updated_at"], "2026-11-04T15:05:00Z")
+        self.assertIsNone(self.process.article_record(self.article())["provider_updated_at"])
+
     def test_article_enrichment_runs_once_for_all_tickers(self):
         with (
             patch.object(self.process, "summarize", return_value="summary") as summarize,
