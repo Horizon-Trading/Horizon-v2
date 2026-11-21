@@ -11,14 +11,26 @@ from core.recovery import recover_features
 from core.schedule import run_periodic
 
 
+_recovery_found_work = False
+
+
 def recovery_cycle():
-    recover_snapshots(settings.recovery_batch_size)
-    recover_features(settings.recovery_batch_size)
+    global _recovery_found_work
+    due = recover_snapshots(settings.recovery_batch_size)
+    due += recover_features(settings.recovery_batch_size)
+    _recovery_found_work = due > 0
     record_status("recovery", "ok")
 
 
+def recovery_interval() -> int:
+    # Drain a real backlog quickly; stay quiet when the queues are empty.
+    if _recovery_found_work:
+        return min(settings.recovery_busy_interval_seconds, settings.recovery_interval_seconds)
+    return settings.recovery_interval_seconds
+
+
 async def recover_pending():
-    await run_periodic("recovery", recovery_cycle, settings.recovery_interval_seconds,
+    await run_periodic("recovery", recovery_cycle, recovery_interval,
                        settings.failure_backoff_max_seconds)
 
 

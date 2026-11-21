@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     # Recurring schedules, in seconds. Bounds keep a typo from hammering the
     # database or silently stopping a loop.
     recovery_interval_seconds: int = Field(default=300, ge=5, le=3600)
+    # Used instead while the previous recovery cycle found due work.
+    recovery_busy_interval_seconds: int = Field(default=30, ge=5, le=3600)
     trading_interval_seconds: int = Field(default=30, ge=5, le=300)
     # Unchanged worker status is rewritten at most this often per component.
     heartbeat_interval_seconds: int = Field(default=300, ge=30, le=3600)

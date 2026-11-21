@@ -93,5 +93,60 @@ class DisabledTradingTests(unittest.TestCase):
         broker.assert_not_called()
 
 
+class AdaptiveRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        config = ModuleType("config")
+        config.settings = settings(recovery_busy_interval_seconds=30, recovery_batch_size=20)
+        stream = ModuleType("news.stream")
+        stream.stream_news = MagicMock()
+        modules = patch.dict(sys.modules, {"config": config, "news.stream": stream})
+        modules.start()
+        self.addCleanup(modules.stop)
+        client = patch("supabase.create_client", return_value=MagicMock())
+        client.start()
+        self.addCleanup(client.stop)
+        prefixes = ("core.run", "trader.", "news.process", "news.repository", "core.recovery",
+                    "market_data.repository", "signals.repository")
+        for name in [n for n in sys.modules if n.startswith(prefixes)]:
+            sys.modules.pop(name)
+        self.run_module = importlib.import_module("core.run")
+        self.addCleanup(lambda: [sys.modules.pop(n) for n in list(sys.modules) if n.startswith(prefixes)])
+
+    def interval_after(self, snapshots, features):
+        with (
+            patch.object(self.run_module, "recover_snapshots", return_value=snapshots),
+            patch.object(self.run_module, "recover_features", return_value=features),
+            patch.object(self.run_module, "record_status"),
+        ):
+            self.run_module.recovery_cycle()
+        return self.run_module.recovery_interval()
+
+    def test_empty_queues_use_idle_interval(self):
+        self.assertEqual(self.interval_after(0, 0), 300)
+
+    def test_due_work_uses_busy_interval_until_drained(self):
+        self.assertEqual(self.interval_after(3, 0), 30)
+        self.assertEqual(self.interval_after(0, 1), 30)
+        self.assertEqual(self.interval_after(0, 0), 300)
+
+    def test_periodic_runner_reads_interval_after_each_cycle(self):
+        from core import schedule
+        outcomes, delays = iter([True, False]), []
+        state = {"busy": False}
+
+        def cycle():
+            state["busy"] = next(outcomes)
+
+        async def fake_sleep(delay):
+            delays.append(delay)
+            if len(delays) == 2:
+                raise StopLoop()
+
+        with patch.object(schedule.asyncio, "sleep", fake_sleep):
+            with self.assertRaises(StopLoop):
+                asyncio.run(schedule.run_periodic("adaptive", cycle, lambda: 30 if state["busy"] else 300, 600))
+        self.assertEqual(delays, [30, 300])
+
+
 if __name__ == "__main__":
     unittest.main()

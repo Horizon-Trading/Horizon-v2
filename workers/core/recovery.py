@@ -12,7 +12,8 @@ COLUMNS = ("id,news_event_id,ticker,price,volume,relative_volume,market_cap,floa
            "news_event:news_events(id,provider,ticker,title,event_type)")
 
 
-def recover_features(batch_size: int = 20):
+def recover_features(batch_size: int = 20) -> int:
+    """Recalculate due historical features; returns how many were due."""
     now = datetime.now(timezone.utc)
     rows = (
         supabase.table("market_snapshots")
@@ -58,3 +59,4 @@ def recover_features(batch_size: int = 20):
                 snapshot["ticker"],
                 type(exc).__name__,
             )
+    return len(rows)
