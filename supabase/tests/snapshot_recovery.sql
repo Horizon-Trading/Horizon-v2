@@ -8,6 +8,10 @@ begin
     insert into public.news_events(provider, provider_event_id, ticker, title, url, published_at)
     values ('alpaca', 'horizon-transaction-test', 'TEST', 'Test', 'https://example.invalid', now())
     returning id into event_id;
+    if exists (select 1 from public.pending_snapshot_events(100) where id = event_id) then
+        raise exception 'new event must get a grace period before recovery';
+    end if;
+    update public.news_events set next_snapshot_attempt_at = now() - interval '1 second' where id = event_id;
     if not exists (select 1 from public.pending_snapshot_events(100) where id = event_id) then
         raise exception 'missing event not recoverable';
     end if;

@@ -59,3 +59,18 @@ class TradingTests(unittest.TestCase):
             apply.assert_called_once()
             reconcile.send_reserved_order({**intent,"submission_attempts":3})
             self.assertEqual(submit.call_count,1)
+
+
+class OrderErrorBookkeepingTests(unittest.TestCase):
+    def test_repeated_error_is_not_rewritten(self):
+        repository=ModuleType("news.repository")
+        repository.supabase=MagicMock()
+        with patch.dict(sys.modules,{"news.repository":repository}):
+            sys.modules.pop("trader.repository",None)
+            module=importlib.import_module("trader.repository")
+            sys.modules.pop("trader.repository",None)
+        with patch.object(module,"supabase") as db:
+            module.record_error("o","ReadTimeout","ReadTimeout")
+            db.table.assert_not_called()
+            module.record_error("o","ReadTimeout","ConnectError")
+            db.table.return_value.update.assert_called_once_with({"error":"ReadTimeout"})

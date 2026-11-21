@@ -69,23 +69,28 @@ def process_saved_event(event: dict) -> None:
 
 
 def capture_snapshot(event: dict) -> dict | None:
-    # An attempt is recorded before every capture, so a never-attempted event
-    # has no snapshot to look up. save_snapshot stays idempotent regardless.
-    if event.get("snapshot_attempts", 0) > 0:
+    # awaiting_snapshot is kept exact by a database trigger: only look up an
+    # existing snapshot when the event may already have one.
+    if event.get("awaiting_snapshot") is not True:
         existing = get_snapshot(event["id"])
         if existing is not None:
             return existing
-    if event.get("snapshot_attempts", 0) >= 5:
+    attempts = event.get("snapshot_attempts", 0)
+    if attempts >= 5:
         return None
     due_at = event.get("next_snapshot_attempt_at")
     if (
-        due_at
+        attempts > 0
+        and due_at
         and datetime.fromisoformat(due_at.replace("Z", "+00:00"))
         > datetime.now().astimezone()
     ):
         return None
-    # Persist the scheduled retry before HTTP so a process crash is recoverable.
-    record_snapshot_attempt(event)
+    if attempts > 0:
+        # Retries persist the attempt before HTTP so a crash still consumes
+        # budget. A first attempt needs no extra write: new events are not due
+        # for recovery until their initial grace period has passed.
+        record_snapshot_attempt(event)
     try:
         return save_snapshot(event["id"], get_market_snapshot(event["ticker"]))
     except Exception as exc:

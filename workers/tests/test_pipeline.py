@@ -79,7 +79,7 @@ class PipelineTests(unittest.TestCase):
         with patch.object(self.process, "get_market_snapshot") as get:
             self.process.capture_snapshot({"id": "a", "snapshot_attempts": 5})
             self.process.capture_snapshot(
-                {"id": "b", "next_snapshot_attempt_at": "2099-01-01T00:00:00Z"}
+                {"id": "b", "snapshot_attempts": 1, "next_snapshot_attempt_at": "2099-01-01T00:00:00Z"}
             )
             get.assert_not_called()
 
@@ -217,13 +217,34 @@ class PipelineTests(unittest.TestCase):
         single.assert_not_called()
         self.assertEqual([c.args[0]["id"] for c in process.call_args_list], ["id-NVDA", "id-AMD"])
 
-    def test_new_event_snapshot_skips_existence_lookup(self):
+    def test_new_event_snapshot_skips_existence_lookup_and_attempt_write(self):
         with (
             patch.object(self.process, "get_market_snapshot", return_value={"price": 1}),
             patch.object(self.process, "save_snapshot", return_value={"id": "s"}),
         ):
-            self.process.capture_snapshot({"id": "new", "ticker": "AMD", "snapshot_attempts": 0})
+            self.process.capture_snapshot({"id": "new", "ticker": "AMD", "snapshot_attempts": 0,
+                                           "awaiting_snapshot": True,
+                                           "next_snapshot_attempt_at": "2099-01-01T00:00:00Z"})
         self.get_saved.assert_not_called()
+        self.attempt.assert_not_called()
+
+    def test_retry_records_attempt_before_provider_call(self):
+        calls = []
+        self.attempt.side_effect = lambda event, error=None: calls.append(("attempt", error))
+        with (
+            patch.object(self.process, "get_market_snapshot", side_effect=lambda t: calls.append("http") or {"price": 1}),
+            patch.object(self.process, "save_snapshot", return_value={"id": "s"}),
+        ):
+            self.process.capture_snapshot({"id": "old", "ticker": "AMD", "snapshot_attempts": 2,
+                                           "awaiting_snapshot": True})
+        self.assertEqual(calls, [("attempt", None), "http"])
+
+    def test_first_attempt_failure_is_recorded_once(self):
+        with patch.object(self.process, "get_market_snapshot", side_effect=ValueError()):
+            with self.assertRaises(ValueError):
+                self.process.capture_snapshot({"id": "new", "ticker": "AMD", "awaiting_snapshot": True})
+        self.attempt.assert_called_once()
+        self.assertEqual(self.attempt.call_args.args[1], "ValueError")
 
     def test_snapshot_insert_returns_row_without_rereading(self):
         repository = importlib.import_module("market_data.repository")

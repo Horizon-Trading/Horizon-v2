@@ -38,7 +38,9 @@ def apply_broker_order(local: dict, broker: dict) -> None:
     }).execute()
 
 
-def record_error(order_id: str, error: str) -> None:
+def record_error(order_id: str, error: str, previous: str | None = None) -> None:
+    if error == previous:
+        return  # the same failure repeating every cycle needs no rewrite
     supabase.table("orders").update({"error": error}).eq("id", order_id).execute()
 
 
