@@ -3,6 +3,12 @@ from datetime import datetime
 # Public news event fields. Never includes raw_data (the provider payload).
 NEWS_COLUMNS = ("id,provider,provider_event_id,article_id,ticker,title,url,published_at,received_at,"
                 "source,author,event_type,summary,created_at,snapshot_attempts,snapshot_error")
+SNAPSHOT_COLUMNS = ("id,news_event_id,ticker,price,volume,relative_volume,market_cap,float_shares,captured_at,"
+                    "price_observed_at,price_change,market_adjusted_return,volatility,feature_data")
+# Nested resources for joined signal reads: no provider payloads, no
+# recovery bookkeeping columns.
+SIGNAL_RELATIONS = (f"news_event:news_events({NEWS_COLUMNS}),"
+                    f"market_snapshot:market_snapshots!signals_market_snapshot_id_fkey({SNAPSHOT_COLUMNS})")
 WORKER_STATUS_COLUMNS = "component,status,error,updated_at"
 POSITION_COLUMNS = "entry_order_id,ticker,quantity,avg_entry_price,realized_pnl,opened_at,closed_at,updated_at"
 ORDER_COLUMNS = ("id,signal_id,entry_order_id,client_order_id,broker_order_id,ticker,purpose,side,quantity,"

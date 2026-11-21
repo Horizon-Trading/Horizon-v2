@@ -1,7 +1,7 @@
 from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query
 from ..db import supabase
-from ..domain import news_with_latency
+from ..domain import SIGNAL_RELATIONS, news_with_latency
 
 router = APIRouter(
     prefix="/signals",
@@ -13,7 +13,7 @@ router = APIRouter(
 def get_signals(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
     response = (
         supabase.table("signals")
-        .select("*, news_event:news_events(*), market_snapshot:market_snapshots!signals_market_snapshot_id_fkey(*)")
+        .select("*," + SIGNAL_RELATIONS)
         .order("created_at", desc=True)
         .order("id")
         .range(offset, offset + limit - 1)
@@ -27,7 +27,7 @@ def get_signals(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=
 def get_signal(signal_id: UUID):
     response = (
         supabase.table("signals")
-        .select("*, news_event:news_events(*), market_snapshot:market_snapshots!signals_market_snapshot_id_fkey(*)")
+        .select("*," + SIGNAL_RELATIONS)
         .eq("id", str(signal_id))
         .limit(1)
         .execute()

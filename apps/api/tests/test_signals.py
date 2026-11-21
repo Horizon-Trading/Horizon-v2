@@ -34,3 +34,7 @@ class SignalApiTests(unittest.TestCase):
         query.range.assert_called_once_with(4, 5)
         self.assertNotIn("raw_data", response.json()[0]["news_event"])
         self.assertEqual(self.client.get("/signals?limit=101").status_code, 422)
+        select = self.db.table.return_value.select.call_args.args[0]
+        self.assertNotIn("news_events(*)", select)
+        self.assertNotIn("(*)", select)
+        self.assertNotIn("raw_data", select)
