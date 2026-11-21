@@ -5,27 +5,36 @@ from market_data.features import get_features
 from signals.scoring import score_signal
 from signals.repository import save_signal
 
+MAX_FEATURE_ATTEMPTS = 3
+# Only the columns scoring and feature calculation read; never raw payloads.
+COLUMNS = ("id,news_event_id,ticker,price,volume,relative_volume,market_cap,float_shares,"
+           "captured_at,feature_attempts,"
+           "news_event:news_events(id,provider,ticker,title,event_type)")
 
-def recover_features():
+
+def recover_features(batch_size: int = 20):
     now = datetime.now(timezone.utc)
     rows = (
         supabase.table("market_snapshots")
-        .select("*,news_event:news_events(*)")
-        .lt("feature_attempts", 3)
+        .select(COLUMNS)
+        .eq("awaiting_features", True)
+        .lt("feature_attempts", MAX_FEATURE_ATTEMPTS)
         .lte("next_feature_attempt_at", now.isoformat())
         .order("next_feature_attempt_at")
-        .limit(20)
+        .order("id")
+        .limit(batch_size)
         .execute()
         .data
     )
     for snapshot in rows:
-        event = snapshot.get("news_event")
+        event = snapshot.pop("news_event", None)
         if not event or event.get("provider") != "alpaca":
-            supabase.table("market_snapshots").update({"feature_attempts": 3}).eq(
+            supabase.table("market_snapshots").update({"awaiting_features": False}).eq(
                 "id", snapshot["id"]
             ).execute()
             continue
         attempts = snapshot["feature_attempts"] + 1
+        # Persist the attempt first so a crash mid-calculation still counts.
         supabase.table("market_snapshots").update(
             {
                 "feature_attempts": attempts,
@@ -35,19 +44,14 @@ def recover_features():
             }
         ).eq("id", snapshot["id"]).execute()
         try:
-            features = snapshot.get("feature_data") or {}
-            if features.get("status") not in ("complete", "insufficient_history"):
-                calculated = get_features(
-                    snapshot["ticker"], datetime.fromisoformat(snapshot["captured_at"])
-                )
-                snapshot.update(calculated)
-                supabase.table("market_snapshots").update(calculated).eq(
-                    "id", snapshot["id"]
-                ).execute()
+            calculated = get_features(
+                snapshot["ticker"], datetime.fromisoformat(snapshot["captured_at"])
+            )
+            snapshot.update(calculated)
+            supabase.table("market_snapshots").update(
+                {**calculated, "awaiting_features": False}
+            ).eq("id", snapshot["id"]).execute()
             save_signal(score_signal(event, snapshot))
-            supabase.table("market_snapshots").update({"feature_attempts": 3}).eq(
-                "id", snapshot["id"]
-            ).execute()
         except Exception as exc:
             logging.getLogger(__name__).warning(
                 "Feature recovery failed ticker=%s error=%s",

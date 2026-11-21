@@ -10,7 +10,10 @@ supabase = create_client(
 
 
 def save_snapshot(news_event_id: str, snapshot: dict) -> dict:
-    row = {**snapshot, "news_event_id": news_event_id}
+    status = (snapshot.get("feature_data") or {}).get("status")
+    # Only snapshots whose historical features are still missing need recovery.
+    row = {**snapshot, "news_event_id": news_event_id,
+           "awaiting_features": status not in ("complete", "insufficient_history")}
     # A replay or two competing retries must not replace the first observation.
     inserted = supabase.table("market_snapshots").upsert(
         row, on_conflict="news_event_id", ignore_duplicates=True,

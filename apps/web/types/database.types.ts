@@ -74,6 +74,7 @@ export type Database = {
       }
       market_snapshots: {
         Row: {
+          awaiting_features: boolean
           captured_at: string
           feature_attempts: number
           feature_data: Json
@@ -92,6 +93,7 @@ export type Database = {
           volume: number | null
         }
         Insert: {
+          awaiting_features?: boolean
           captured_at?: string
           feature_attempts?: number
           feature_data?: Json
@@ -110,6 +112,7 @@ export type Database = {
           volume?: number | null
         }
         Update: {
+          awaiting_features?: boolean
           captured_at?: string
           feature_attempts?: number
           feature_data?: Json
