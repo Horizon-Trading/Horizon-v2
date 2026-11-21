@@ -62,5 +62,13 @@ def record_snapshot_attempt(event: dict, error: str | None = None) -> None:
     }).eq("id", event["id"]).execute()
 
 
+def record_signal_failure(event: dict, error: str) -> None:
+    attempts = event.get("signal_attempts", 0) + 1
+    supabase.table("news_events").update({
+        "signal_attempts": attempts,
+        "next_signal_attempt_at": (datetime.now(timezone.utc) + timedelta(seconds=min(60 * 2 ** min(attempts - 1, 6), 3600))).isoformat(),
+    }).eq("id", event["id"]).execute()
+
+
 def pending_snapshot_events() -> list[dict]:
     return cast(list[dict], supabase.rpc("pending_snapshot_events", {"batch_size": 20}).execute().data)

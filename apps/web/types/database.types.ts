@@ -203,12 +203,14 @@ export type Database = {
           created_at: string
           event_type: string | null
           id: string
+          next_signal_attempt_at: string
           next_snapshot_attempt_at: string
           provider: string
           provider_event_id: string
           published_at: string
           raw_data: Json | null
           received_at: string
+          signal_attempts: number
           snapshot_attempts: number
           snapshot_error: string | null
           source: string | null
@@ -225,12 +227,14 @@ export type Database = {
           created_at?: string
           event_type?: string | null
           id?: string
+          next_signal_attempt_at?: string
           next_snapshot_attempt_at?: string
           provider: string
           provider_event_id: string
           published_at: string
           raw_data?: Json | null
           received_at?: string
+          signal_attempts?: number
           snapshot_attempts?: number
           snapshot_error?: string | null
           source?: string | null
@@ -247,12 +251,14 @@ export type Database = {
           created_at?: string
           event_type?: string | null
           id?: string
+          next_signal_attempt_at?: string
           next_snapshot_attempt_at?: string
           provider?: string
           provider_event_id?: string
           published_at?: string
           raw_data?: Json | null
           received_at?: string
+          signal_attempts?: number
           snapshot_attempts?: number
           snapshot_error?: string | null
           source?: string | null
@@ -620,12 +626,14 @@ export type Database = {
           id: string
           isOneToOne: false
           isSetofReturn: true
+          next_signal_attempt_at: string
           next_snapshot_attempt_at: string
           provider: string
           provider_event_id: string
           published_at: string
           raw_data: Json | null
           received_at: string
+          signal_attempts: number
           snapshot_attempts: number
           snapshot_error: string | null
           source: string | null
@@ -651,12 +659,14 @@ export type Database = {
           id: string
           isOneToOne: false
           isSetofReturn: true
+          next_signal_attempt_at: string
           next_snapshot_attempt_at: string
           provider: string
           provider_event_id: string
           published_at: string
           raw_data: Json | null
           received_at: string
+          signal_attempts: number
           snapshot_attempts: number
           snapshot_error: string | null
           source: string | null

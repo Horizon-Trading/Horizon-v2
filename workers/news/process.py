@@ -2,7 +2,8 @@ import logging
 import re
 from datetime import datetime
 
-from .repository import save_article, save_event, save_events, record_snapshot_attempt, pending_snapshot_events
+from .repository import (save_article, save_event, save_events, record_snapshot_attempt,
+                         record_signal_failure, pending_snapshot_events)
 from .analysis import classify_event, summarize
 from market_data.market_data import get_market_snapshot
 from market_data.repository import save_snapshot, get_snapshot
@@ -107,6 +108,12 @@ def recover_snapshots() -> None:
                 event["id"],
                 type(exc).__name__,
             )
+            try:
+                # Bounded budget: permanently failing work leaves the queue.
+                record_signal_failure(event, type(exc).__name__)
+            except Exception as bookkeeping:
+                logger.warning("Signal retry bookkeeping failed event_id=%s error=%s",
+                               event["id"], type(bookkeeping).__name__)
 
 
 def article_record(article: dict, events: list[dict] | None = None) -> dict:

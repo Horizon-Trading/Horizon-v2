@@ -27,8 +27,9 @@ begin
     for line in execute $q$explain (costs off) select n.* from public.news_events n
         where n.awaiting_signal and not n.awaiting_snapshot and n.provider = 'alpaca'
           and exists (select 1 from public.market_snapshots m where m.news_event_id = n.id)
+          and n.signal_attempts < 5 and n.next_signal_attempt_at <= now()
           and not exists (select 1 from public.signals s where s.news_event_id = n.id)
-        order by n.received_at, n.id limit 20$q$ loop
+        order by n.next_signal_attempt_at, n.id limit 20$q$ loop
         plan := plan || line || E'\n';
     end loop;
     if plan not like '%news_events_awaiting_signal_idx%' or plan like '%Seq Scan on news_events%' then

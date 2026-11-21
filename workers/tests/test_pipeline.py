@@ -97,6 +97,16 @@ class PipelineTests(unittest.TestCase):
             self.process.recover_snapshots()
             self.assertEqual(capture.call_count, 2)
 
+    def test_failed_signal_retry_consumes_budget(self):
+        with (
+            patch.object(self.process, "pending_snapshot_events", return_value=[]),
+            patch.object(self.process, "pending_signal_events", return_value=[{"id": "a"}, {"id": "b"}]),
+            patch.object(self.process, "process_saved_event", side_effect=[ValueError(), None]),
+            patch.object(self.process, "record_signal_failure") as failure,
+        ):
+            self.process.recover_snapshots()
+        failure.assert_called_once_with({"id": "a"}, "ValueError")
+
     def test_symbols_are_validated_and_deduplicated(self):
         article = self.article(["NVDA", None, "../bad", "AMD", "nvda", "BRK.B"])
         rows = self.process.normalize_article(article)
