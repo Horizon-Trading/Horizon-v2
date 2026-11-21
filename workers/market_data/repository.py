@@ -27,6 +27,11 @@ def save_snapshot(news_event_id: str, snapshot: dict) -> dict:
     return saved
 
 
+# Fields scoring and reanalysis read; recovery bookkeeping columns are omitted.
+SNAPSHOT_COLUMNS = ("id,news_event_id,ticker,price,volume,relative_volume,market_cap,float_shares,"
+                    "captured_at,price_observed_at,price_change,market_adjusted_return,volatility,feature_data")
+
+
 def get_snapshot(news_event_id: str) -> dict | None:
-    response = supabase.table("market_snapshots").select("*").eq("news_event_id", news_event_id).limit(1).execute()
+    response = supabase.table("market_snapshots").select(SNAPSHOT_COLUMNS).eq("news_event_id", news_event_id).limit(1).execute()
     return cast(dict[str, Any], response.data[0]) if response.data else None

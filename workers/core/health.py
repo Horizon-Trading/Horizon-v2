@@ -14,7 +14,7 @@ def healthy():
     try:
         rows = {
             row["component"]: row
-            for row in supabase.table("worker_status").select("*").execute().data
+            for row in supabase.table("worker_status").select("component,status,updated_at").execute().data
         }
         now = datetime.now(timezone.utc)
         for component in ("recovery", "paper_trader"):

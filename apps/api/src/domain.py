@@ -1,5 +1,14 @@
 from datetime import datetime
 
+# Public news event fields. Never includes raw_data (the provider payload).
+NEWS_COLUMNS = ("id,provider,provider_event_id,article_id,ticker,title,url,published_at,received_at,"
+                "source,author,event_type,summary,created_at,snapshot_attempts,snapshot_error")
+WORKER_STATUS_COLUMNS = "component,status,error,updated_at"
+POSITION_COLUMNS = "entry_order_id,ticker,quantity,avg_entry_price,realized_pnl,opened_at,closed_at,updated_at"
+ORDER_COLUMNS = ("id,signal_id,entry_order_id,client_order_id,broker_order_id,ticker,purpose,side,quantity,"
+                 "limit_price,status,filled_quantity,filled_avg_price,broker_updated_at,exposure_closed,"
+                 "reason,error,submission_attempts,created_at,updated_at")
+
 
 def news_with_latency(row: dict) -> dict:
     """Signed latency exposes clock skew instead of silently replacing it."""

@@ -33,5 +33,8 @@ class NewsTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.json()[0]["id"], "test")
             query.range.assert_called_once_with(5, 14)
+            columns = db.supabase.table.return_value.select.call_args.args[0]
+            self.assertNotIn("*", columns)
+            self.assertNotIn("raw_data", columns)
             for path in ("/news?limit=101", "/news?limit=0", "/news?offset=-1"):
                 self.assertEqual(client.get(path).status_code, 422)

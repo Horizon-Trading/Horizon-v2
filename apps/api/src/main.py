@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 from secrets import compare_digest
 from .config import settings
 from .db import supabase
+from .domain import WORKER_STATUS_COLUMNS
 from postgrest.exceptions import APIError
 import httpx
 import logging
@@ -70,4 +71,4 @@ def ready():
 
 @app.get("/status")
 def status():
-    return {"workers": supabase.table("worker_status").select("*").execute().data}
+    return {"workers": supabase.table("worker_status").select(WORKER_STATUS_COLUMNS).execute().data}
