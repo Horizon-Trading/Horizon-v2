@@ -124,6 +124,18 @@ class PipelineTests(unittest.TestCase):
         snapshots.assert_called_once_with(5)
         signals.assert_called_once_with(5)
 
+    def test_replayed_complete_event_is_not_rescored(self):
+        with (
+            patch.object(self.process, "capture_snapshot") as capture,
+            patch.object(self.process, "score_signal") as score,
+        ):
+            self.process.process_saved_event({"id": "e", "awaiting_snapshot": False, "awaiting_signal": False})
+            capture.assert_not_called()
+            score.assert_not_called()
+            capture.return_value = {"id": "s"}
+            self.process.process_saved_event({"id": "e", "awaiting_snapshot": False, "awaiting_signal": True})
+            score.assert_called_once()
+
     def test_symbols_are_validated_and_deduplicated(self):
         article = self.article(["NVDA", None, "../bad", "AMD", "nvda", "BRK.B"])
         rows = self.process.normalize_article(article)

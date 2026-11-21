@@ -12,7 +12,9 @@ from signals.repository import save_signal
 
 
 def reanalyze(limit: int = 20) -> int:
-    events = (supabase.table("news_events").select("*").eq("provider", "alpaca")
+    events = (supabase.table("news_events")
+              .select("id,provider,ticker,title,summary,event_type,awaiting_signal")
+              .eq("provider", "alpaca")
               .order("received_at", desc=True).limit(limit).execute().data)
     updated = 0
     for event in events:
@@ -22,11 +24,19 @@ def reanalyze(limit: int = 20) -> int:
                 continue
             enrichment = {"event_type": classify_event(event["title"]),
                           "summary": summarize({"summary": event.get("summary"), "headline": event["title"]})}
-            supabase.table("news_events").update(enrichment).eq("id", event["id"]).execute()
-            event.update(enrichment)
             features = get_features(event["ticker"], datetime.fromisoformat(snapshot["captured_at"]))
-            supabase.table("market_snapshots").update(features).eq("id", snapshot["id"]).execute()
-            snapshot.update(features)
+            event_changed = any(event.get(key) != value for key, value in enrichment.items())
+            features_changed = any(snapshot.get(key) != value for key, value in features.items())
+            if not event_changed and not features_changed and not event.get("awaiting_signal"):
+                # Inputs are unchanged and a signal exists: rescoring would
+                # only repeat the simulation and rewrite an identical row.
+                continue
+            if event_changed:
+                supabase.table("news_events").update(enrichment).eq("id", event["id"]).execute()
+                event.update(enrichment)
+            if features_changed:
+                supabase.table("market_snapshots").update(features).eq("id", snapshot["id"]).execute()
+                snapshot.update(features)
             save_signal(score_signal(event, snapshot))
             updated += 1
         except Exception as exc:

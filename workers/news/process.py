@@ -59,6 +59,10 @@ def process_news(article: dict) -> None:
 
 
 def process_saved_event(event: dict) -> None:
+    if event.get("awaiting_snapshot") is False and event.get("awaiting_signal") is False:
+        # A replayed delivery of fully processed work: the snapshot is the
+        # first observation and never changes, so the signal would be identical.
+        return
     snapshot = capture_snapshot(event)
     if snapshot is not None:
         save_signal(score_signal(event, snapshot))
