@@ -72,7 +72,8 @@ def record_signal_failure(event: dict, error: str) -> None:
 
 # Columns recovery needs; legacy rows may still carry raw provider payloads.
 RECOVERY_COLUMNS = ("id,provider,ticker,title,event_type,published_at,"
-                    "snapshot_attempts,next_snapshot_attempt_at,signal_attempts")
+                    "snapshot_attempts,next_snapshot_attempt_at,signal_attempts,"
+                    "awaiting_snapshot,awaiting_signal")
 
 
 def pending_snapshot_events(batch_size: int = 20) -> list[dict]:
