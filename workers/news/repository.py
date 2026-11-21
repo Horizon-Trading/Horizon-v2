@@ -70,5 +70,11 @@ def record_signal_failure(event: dict, error: str) -> None:
     }).eq("id", event["id"]).execute()
 
 
-def pending_snapshot_events() -> list[dict]:
-    return cast(list[dict], supabase.rpc("pending_snapshot_events", {"batch_size": 20}).execute().data)
+# Columns recovery needs; legacy rows may still carry raw provider payloads.
+RECOVERY_COLUMNS = ("id,provider,ticker,title,event_type,published_at,"
+                    "snapshot_attempts,next_snapshot_attempt_at,signal_attempts")
+
+
+def pending_snapshot_events(batch_size: int = 20) -> list[dict]:
+    return cast(list[dict], supabase.rpc("pending_snapshot_events", {"batch_size": batch_size})
+                .select(RECOVERY_COLUMNS).execute().data)

@@ -89,8 +89,10 @@ def capture_snapshot(event: dict) -> dict | None:
         raise
 
 
-def recover_snapshots() -> None:
-    for event in pending_snapshot_events():
+def recover_snapshots(batch_size: int = 20) -> None:
+    # Bounded batches: a large backlog drains over successive cycles instead
+    # of being loaded into memory at once.
+    for event in pending_snapshot_events(batch_size):
         try:
             process_saved_event(event)
         except Exception as exc:
@@ -99,7 +101,7 @@ def recover_snapshots() -> None:
                 event["id"],
                 type(exc).__name__,
             )
-    for event in pending_signal_events():
+    for event in pending_signal_events(batch_size):
         try:
             process_saved_event(event)
         except Exception as exc:

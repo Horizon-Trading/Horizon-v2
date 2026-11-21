@@ -107,6 +107,23 @@ class PipelineTests(unittest.TestCase):
             self.process.recover_snapshots()
         failure.assert_called_once_with({"id": "a"}, "ValueError")
 
+    def test_recovery_batches_are_bounded_and_exclude_payloads(self):
+        repository = importlib.import_module("news.repository")
+        db = MagicMock()
+        with patch.object(repository, "supabase", db):
+            repository.pending_snapshot_events(7)
+        db.rpc.assert_called_once_with("pending_snapshot_events", {"batch_size": 7})
+        columns = db.rpc.return_value.select.call_args.args[0]
+        self.assertNotIn("raw_data", columns)
+        self.assertNotIn("*", columns)
+        with (
+            patch.object(self.process, "pending_snapshot_events", return_value=[]) as snapshots,
+            patch.object(self.process, "pending_signal_events", return_value=[]) as signals,
+        ):
+            self.process.recover_snapshots(5)
+        snapshots.assert_called_once_with(5)
+        signals.assert_called_once_with(5)
+
     def test_symbols_are_validated_and_deduplicated(self):
         article = self.article(["NVDA", None, "../bad", "AMD", "nvda", "BRK.B"])
         rows = self.process.normalize_article(article)

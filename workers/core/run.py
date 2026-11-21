@@ -12,8 +12,8 @@ from core.schedule import run_periodic
 
 
 def recovery_cycle():
-    recover_snapshots()
-    recover_features()
+    recover_snapshots(settings.recovery_batch_size)
+    recover_features(settings.recovery_batch_size)
     record_status("recovery", "ok")
 
 

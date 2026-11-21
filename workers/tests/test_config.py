@@ -30,6 +30,7 @@ class ConfigTests(unittest.TestCase):
         self.assertFalse(settings.paper_trading_enabled)
         self.assertEqual(settings.recovery_interval_seconds, 300)
         self.assertEqual(settings.trading_interval_seconds, 30)
+        self.assertEqual(settings.recovery_batch_size, 20)
 
     def test_schedule_intervals_are_configurable_and_bounded(self):
         with patch.dict(os.environ, {"RECOVERY_INTERVAL_SECONDS": "120", "TRADING_INTERVAL_SECONDS": "45"}, clear=True):
@@ -37,7 +38,8 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(settings.recovery_interval_seconds, 120)
         self.assertEqual(settings.trading_interval_seconds, 45)
         for name, value in (("recovery_interval_seconds", 0), ("recovery_interval_seconds", 7200),
-                            ("trading_interval_seconds", 1), ("trading_interval_seconds", 600)):
+                            ("trading_interval_seconds", 1), ("trading_interval_seconds", 600),
+                            ("recovery_batch_size", 0), ("recovery_batch_size", 1000)):
             with self.subTest(name=name, value=value), patch.dict(os.environ, {}, clear=True):
                 with self.assertRaises(ValidationError):
                     Settings(_env_file=None, **{**CREDENTIALS, name: value})
