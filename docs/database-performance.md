@@ -309,3 +309,24 @@ is unchanged. The function reads that row (7 buffers, 0.08 ms, independent of hi
 same JSON, so the API contract is unchanged. `supabase/tests/trade_totals.sql`
 checks the totals against a full aggregate through open, partial exit,
 close, correction and delete.
+
+## 49. Write amplification
+
+Writes per ticker event after the earlier changes:
+
+| Write | When | Change |
+| --- | --- | --- |
+| article upsert | once per article | identical/stale replays skipped (section 23) |
+| event insert | once per ticker | identical replays now skipped by `news_events_skip_unchanged` |
+| snapshot insert, flag update on event | once | unchanged (trigger-maintained flag) |
+| signal insert, flag update on event | once | unchanged |
+| signal rescore (reanalysis, feature recovery) | per rescore | updates identical apart from `updated_at` are skipped by `signals_skip_unchanged`; no row version, no TOAST copy of `analysis`, no `signal_history` row |
+| worker status | per heartbeat | throttled (section 13) |
+| portfolio snapshot | per interval | unchanged state skipped (section 15) |
+| order error bookkeeping | per reconcile | unchanged error skipped (section 14) |
+
+`skip_unchanged_update()` returns `NULL` from a `BEFORE UPDATE` trigger
+when the new row equals the old one (ignoring listed columns). Upserts then
+return no row; `save_events`/`save_event` read the skipped rows back by key
+with recovery columns, and `save_signal` returns `None`.
+`supabase/tests/unchanged_writes.sql` covers both tables.

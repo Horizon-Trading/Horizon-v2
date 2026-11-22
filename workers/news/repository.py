@@ -30,6 +30,21 @@ def save_article(article: dict) -> dict:
     return cast(dict[str, Any], existing[0])
 
 
+def _unchanged_events(events: list[dict], written: list[dict]) -> list[dict]:
+    """Read back events whose identical replay the database skipped."""
+    seen = {row["ticker"] for row in written}
+    missing = [event for event in events if event["ticker"] not in seen]
+    if not missing:
+        return []
+    rows = (supabase.table("news_events").select(RECOVERY_COLUMNS)
+            .eq("provider", missing[0]["provider"])
+            .eq("provider_event_id", missing[0]["provider_event_id"])
+            .in_("ticker", [event["ticker"] for event in missing]).execute().data)
+    if len(rows) != len(missing):
+        raise RuntimeError("News event write returned no persisted row")
+    return rows
+
+
 def save_events(events: list[dict]) -> list[dict]:
     """Upsert every ticker event of one article in a single request."""
     response = (
@@ -37,7 +52,8 @@ def save_events(events: list[dict]) -> list[dict]:
         .upsert(events, on_conflict="provider,provider_event_id,ticker")
         .execute()
     )
-    return cast(list[dict[str, Any]], response.data)
+    written = cast(list[dict[str, Any]], response.data)
+    return written + _unchanged_events(events, written)
 
 
 def save_event(event: dict) -> dict:
@@ -49,8 +65,8 @@ def save_event(event: dict) -> dict:
         )
         .execute()
     )
-
-    return cast(dict[str, Any], response.data[0])
+    written = cast(list[dict[str, Any]], response.data)
+    return (written + _unchanged_events([event], written))[0]
 
 
 def record_snapshot_attempt(event: dict, error: str | None = None) -> None:

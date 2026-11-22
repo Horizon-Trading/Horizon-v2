@@ -269,6 +269,37 @@ class PipelineTests(unittest.TestCase):
         with patch.object(repository, "supabase", db):
             self.assertEqual(repository.save_article(record)["id"], "existing")
 
+    def test_skipped_event_replays_are_read_back(self):
+        repository = importlib.import_module("news.repository")
+        db = MagicMock()
+        events = [{"provider": "alpaca", "provider_event_id": "1", "ticker": t} for t in ("AAA", "BBB")]
+        db.table.return_value.upsert.return_value.execute.return_value.data = [{"id": "a", "ticker": "AAA"}]
+        lookup = db.table.return_value.select.return_value.eq.return_value.eq.return_value.in_.return_value
+        lookup.execute.return_value.data = [{"id": "b", "ticker": "BBB"}]
+        with patch.object(repository, "supabase", db):
+            self.assertEqual([row["id"] for row in repository.save_events(events)], ["a", "b"])
+            db.table.return_value.select.return_value.eq.return_value.eq.return_value.in_.assert_called_once_with(
+                "ticker", ["BBB"])
+            self.assertNotIn("raw_data", db.table.return_value.select.call_args.args[0])
+            lookup.execute.return_value.data = []
+            with self.assertRaises(RuntimeError):
+                repository.save_events(events)
+
+    def test_written_events_need_no_read_back(self):
+        repository = importlib.import_module("news.repository")
+        db = MagicMock()
+        db.table.return_value.upsert.return_value.execute.return_value.data = [{"id": "a", "ticker": "AAA"}]
+        with patch.object(repository, "supabase", db):
+            repository.save_event({"provider": "alpaca", "provider_event_id": "1", "ticker": "AAA"})
+        db.table.return_value.select.assert_not_called()
+
+    def test_unchanged_signal_returns_none(self):
+        repository = importlib.import_module("signals.repository")
+        db = MagicMock()
+        db.table.return_value.upsert.return_value.execute.return_value.data = []
+        with patch.object(repository, "supabase", db):
+            self.assertIsNone(repository.save_signal({"news_event_id": "n", "score": 50}))
+
     def test_article_record_keeps_provider_revision_time(self):
         record = self.process.article_record({**self.article(), "updated_at": "2026-11-04T15:05:00Z"})
         self.assertEqual(record["provider_updated_at"], "2026-11-04T15:05:00Z")
