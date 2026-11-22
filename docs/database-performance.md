@@ -284,3 +284,16 @@ where schemaname = 'public' and indexrelname like '%ticker_idx';
 
 `supabase/tests/query_plans.sql` and `supabase/tests/recovery_plans.sql`
 fail if these queries stop using their indexes.
+
+## 47. Pagination
+
+Offset pages read and discard every earlier row. On 60,000 local events,
+`offset 20000` on the news feed touched 179 buffers (1.7 ms); the equivalent
+keyset page touched 5 buffers (0.02 ms). The dashboard reads pages of 20 and
+rarely goes deep, so offsets are cheap there; deep paging (scripts, future
+history views) should use keysets.
+
+`GET /news` and `GET /signals` keep `limit`/`offset` and accept an opaque
+`cursor`. A full page returns an `X-Next-Cursor` header; passing it back
+returns the next page using `(time <= t) and (time < t or id > last_id)`,
+which `news_events_feed_idx` / `signals_feed_idx` serve as an index range.

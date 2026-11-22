@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 from ..db import supabase
-from ..domain import NEWS_COLUMNS, news_with_latency
+from ..domain import NEWS_COLUMNS, encode_cursor, keyset, news_with_latency
 
 router = APIRouter(
     prefix="/news",
@@ -9,8 +9,16 @@ router = APIRouter(
 
 
 @router.get("")
-def get_news(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
-    response = (supabase.table("news_events").select(NEWS_COLUMNS)
-                .order("published_at", desc=True).order("id")
-                .range(offset, offset + limit - 1).execute())
-    return [news_with_latency(row) for row in response.data]
+def get_news(response: Response, limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+             cursor: str | None = Query(None, max_length=200)):
+    """Newest news first. `cursor` (from X-Next-Cursor) avoids deep offsets."""
+    query = supabase.table("news_events").select(NEWS_COLUMNS)
+    try:
+        query = keyset(query, "published_at", cursor)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid cursor")
+    query = query.order("published_at", desc=True).order("id")
+    rows = (query.limit(limit) if cursor else query.range(offset, offset + limit - 1)).execute().data
+    if len(rows) == limit:
+        response.headers["X-Next-Cursor"] = encode_cursor(rows[-1]["published_at"], rows[-1]["id"])
+    return [news_with_latency(row) for row in rows]

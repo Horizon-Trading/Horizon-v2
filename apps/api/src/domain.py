@@ -1,4 +1,7 @@
+import binascii
+from base64 import urlsafe_b64decode, urlsafe_b64encode
 from datetime import datetime
+from uuid import UUID
 
 # Public news event fields. Never includes raw_data (the provider payload).
 NEWS_COLUMNS = ("id,provider,provider_event_id,article_id,ticker,title,url,published_at,received_at,"
@@ -34,3 +37,31 @@ def news_with_latency(row: dict) -> dict:
     # Original provider payload stays in storage, not in public feed responses.
     result.pop("raw_data", None)
     return result
+
+
+def encode_cursor(timestamp: str, row_id: str) -> str:
+    return urlsafe_b64encode(f"{timestamp}|{row_id}".encode()).decode().rstrip("=")
+
+
+def decode_cursor(cursor: str) -> tuple[str, str]:
+    """Return (timestamp, id) from an opaque feed cursor; ValueError if invalid."""
+    try:
+        timestamp, row_id = urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)).decode().split("|", 1)
+        datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+        UUID(row_id)
+    except (ValueError, UnicodeDecodeError, binascii.Error) as exc:
+        raise ValueError("Invalid cursor") from exc
+    return timestamp, row_id
+
+
+def keyset(query, column: str, cursor: str | None):
+    """Rows after the cursor for an `order by column desc, id` feed.
+
+    The `lte` bound is an index condition on (column desc, id); the `or`
+    only filters rows sharing the boundary timestamp.
+    """
+    if cursor is None:
+        return query
+    timestamp, row_id = decode_cursor(cursor)
+    # Quoted: timestamps contain '.', ':' and '+', which PostgREST logic trees reserve.
+    return query.lte(column, timestamp).or_(f'{column}.lt."{timestamp}",id.gt.{row_id}')
