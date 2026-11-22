@@ -297,3 +297,15 @@ history views) should use keysets.
 `cursor`. A full page returns an `X-Next-Cursor` header; passing it back
 returns the next page using `(time <= t) and (time < t or id > last_id)`,
 which `news_events_feed_idx` / `signals_feed_idx` serve as an index range.
+
+## 48. Portfolio statistics
+
+`portfolio_trade_stats()` aggregated the whole `positions` table on every
+`/portfolio` request: 433 buffers (5.5 ms) at 20,000 closed positions, and
+growing with trade history. `portfolio_trade_totals` now holds the totals
+in one row, maintained by an `AFTER` trigger on `positions` that applies
+each row's old/new contribution and writes nothing when the contribution
+is unchanged. The function reads that row (7 buffers, 0.08 ms, independent of history) and returns the
+same JSON, so the API contract is unchanged. `supabase/tests/trade_totals.sql`
+checks the totals against a full aggregate through open, partial exit,
+close, correction and delete.

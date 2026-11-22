@@ -364,6 +364,27 @@ export type Database = {
           },
         ]
       }
+      portfolio_trade_totals: {
+        Row: {
+          closed_trades: number
+          id: boolean
+          realized_pnl: number
+          winning_trades: number
+        }
+        Insert: {
+          closed_trades?: number
+          id?: boolean
+          realized_pnl?: number
+          winning_trades?: number
+        }
+        Update: {
+          closed_trades?: number
+          id?: boolean
+          realized_pnl?: number
+          winning_trades?: number
+        }
+        Relationships: []
+      }
       portfolio_history: {
         Row: {
           base_value: number | null
