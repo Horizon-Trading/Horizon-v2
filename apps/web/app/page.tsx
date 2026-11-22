@@ -4,13 +4,13 @@ import Link from "next/link";
 import { getHealth } from "@/lib/api/health";
 import { getSignals } from "@/lib/api/signals";
 import { getNews } from "@/lib/api/news";
-import type { Signal } from "@/lib/types/Signal";
+import type { SignalSummary } from "@/lib/types/Signal";
 import type { NewsEvent } from "@/lib/types/NewsEvent";
 import SignalCard from "./components/SignalCard";
 import NewsCard from "./components/NewsCard";
 
 export default function Home() {
-  const [data, setData] = useState<{signals: Signal[]; news: NewsEvent[]; health: string} | null>(null);
+  const [data, setData] = useState<{signals: SignalSummary[]; news: NewsEvent[]; health: string} | null>(null);
   const [error, setError] = useState("");
   const [offset, setOffset] = useState(0);
   const [revision, setRevision] = useState(0);

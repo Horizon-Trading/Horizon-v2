@@ -20,7 +20,7 @@ export default function SignalPage({ params }: { params: Promise<{id: string}> }
     <Link className="text-blue-600 underline" href="/">Back to dashboard</Link>
     <h1 className="text-2xl font-bold">Signal detail</h1>
     {error ? <p role="alert">{error}</p> : signal ? <>
-      <SignalCard signal={signal} detail />
+      <SignalCard signal={signal} />
       <QuantResults signal={signal} />
       <section className="space-y-3"><h2 className="text-xl font-semibold">Analysis history</h2>
         <p className="text-sm">Latest 50 recorded changes. Reanalysis does not make the original news or quote fresh.</p>

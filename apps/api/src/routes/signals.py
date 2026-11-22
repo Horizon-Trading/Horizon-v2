@@ -1,7 +1,7 @@
 from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query
 from ..db import supabase
-from ..domain import SIGNAL_RELATIONS, news_with_latency
+from ..domain import SIGNAL_RELATIONS, SIGNAL_SUMMARY_COLUMNS, news_with_latency
 
 router = APIRouter(
     prefix="/signals",
@@ -11,9 +11,10 @@ router = APIRouter(
 
 @router.get("")
 def get_signals(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
+    """Feed of lightweight signal summaries; /signals/{id} has full analysis."""
     response = (
         supabase.table("signals")
-        .select("*," + SIGNAL_RELATIONS)
+        .select(SIGNAL_SUMMARY_COLUMNS)
         .order("created_at", desc=True)
         .order("id")
         .range(offset, offset + limit - 1)

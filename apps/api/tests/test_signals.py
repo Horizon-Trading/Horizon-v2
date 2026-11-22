@@ -21,6 +21,15 @@ class SignalApiTests(unittest.TestCase):
         app.include_router(self.routes.router)
         self.client = TestClient(app)
 
+    def test_detail_includes_analysis_and_features(self):
+        detail = self.db.table.return_value.select.return_value.eq.return_value.limit.return_value
+        detail.execute.return_value.data = [{"id": "s", "analysis": {}, "news_event": {"id": "n"}}]
+        self.assertEqual(self.client.get("/signals/11111111-1111-1111-1111-111111111111").status_code, 200)
+        select = self.db.table.return_value.select.call_args.args[0]
+        self.assertTrue(select.startswith("*,"))
+        self.assertIn("feature_data", select)
+        self.assertNotIn("raw_data", select)
+
     def test_invalid_and_missing_signal(self):
         self.assertEqual(self.client.get("/signals/bad-id").status_code, 422)
         self.db.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value.data = []
@@ -35,6 +44,9 @@ class SignalApiTests(unittest.TestCase):
         self.assertNotIn("raw_data", response.json()[0]["news_event"])
         self.assertEqual(self.client.get("/signals?limit=101").status_code, 422)
         select = self.db.table.return_value.select.call_args.args[0]
+        self.assertNotIn("analysis", select)
+        self.assertNotIn("feature_data", select)
+        self.assertNotIn("summary", select)
         self.assertNotIn("news_events(*)", select)
         self.assertNotIn("(*)", select)
         self.assertNotIn("raw_data", select)
