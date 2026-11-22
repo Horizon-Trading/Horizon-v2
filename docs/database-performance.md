@@ -242,3 +242,31 @@ The duplicated share is `1 - 1 / events_per_article`; widely tagged articles
 multiplies I/O beyond storage: every ticker row is written separately, and
 the feeds and recovery reads that `select *` from `news_events` detoast the
 payload again for each ticker.
+
+## 45. Index audit
+
+Inventory after the recovery migrations, compared with the queries in
+section 1 (unique constraints create their own indexes):
+
+| Index | Finding | Action |
+| --- | --- | --- |
+| `market_snapshots_news_event_id_idx` | duplicate of `market_snapshots_news_event_unique` | dropped |
+| `signals_news_event_id_idx` | duplicate of `signals_news_event_unique` | dropped |
+| `news_events_snapshot_retry_idx` | predicate matched nearly all history | dropped (section 31) |
+| `news_events_ticker_idx`, `market_snapshots_ticker_idx`, `signals_ticker_idx` | no application query filters by ticker | keep until production `idx_scan` confirms zero use; then drop |
+| `snapshot_event_ticker_unique` | required by the composite signal → snapshot foreign key | keep |
+| `news_events_published_at_idx`, `signals_created_at_idx` | serve the news and signal feeds | keep (feeds tie-break on `id`; see section 46) |
+| `orders_created_idx` | serves `/portfolio/orders` | keep |
+| `news_events_legacy_raw_idx`, `news_events_unlinked_idx` | temporary, shrink to empty after backfill | drop after backfill completes |
+| `portfolio_snapshots_time_idx` | latest snapshot and daily view | keep |
+| Missing: `orders.entry_order_id` (all exits of an entry) | only a partial index on active exits exists | added in section 46 |
+| Missing: open-exposure orders | reconciliation filters `exposure_closed = false` and sorts by `created_at` | added in section 46 |
+| Missing: closed trades | `/portfolio/trades` sorts closed positions by `closed_at` | added in section 46 |
+
+Verify unused indexes in production before removing any further index:
+
+```sql
+select indexrelname, idx_scan, pg_size_pretty(pg_relation_size(indexrelid))
+from pg_stat_user_indexes
+where schemaname = 'public' and indexrelname like '%ticker_idx';
+```
