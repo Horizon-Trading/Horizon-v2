@@ -270,3 +270,17 @@ select indexrelname, idx_scan, pg_size_pretty(pg_relation_size(indexrelid))
 from pg_stat_user_indexes
 where schemaname = 'public' and indexrelname like '%ticker_idx';
 ```
+
+## 46. Added indexes
+
+| Index | Query | Justification |
+| --- | --- | --- |
+| `orders_entry_order_idx` (partial, `entry_order_id is not null`) | trading cycle loads entries and exits for open positions | `or(id.in, entry_order_id.in)` otherwise scans all orders |
+| `orders_open_exposure_idx` (`created_at, id` where not closed) | reconciliation every trading cycle | index holds only open exposure, not order history |
+| `positions_closed_idx` (`closed_at desc, entry_order_id` where closed) | `/portfolio/trades` | ordered read without sort |
+| `news_events_feed_idx` (`published_at desc, id`) | `/news` | replaces `news_events_published_at_idx`; no incremental sort, enables keyset pages |
+| `signals_feed_idx` (`created_at desc, id`) | `/signals` | replaces `signals_created_at_idx`; same reasons |
+| `news_events_awaiting_snapshot_idx`, `news_events_awaiting_signal_idx`, `market_snapshots_awaiting_features_idx` | recovery discovery | sections 28–33 |
+
+`supabase/tests/query_plans.sql` and `supabase/tests/recovery_plans.sql`
+fail if these queries stop using their indexes.

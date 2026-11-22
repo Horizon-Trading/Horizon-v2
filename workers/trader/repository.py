@@ -51,4 +51,4 @@ def record_error(order_id: str, error: str, previous: str | None = None) -> None
 def tracked_orders() -> list[dict]:
     # Filled entry orders remain tracked until their exposure is closed.
     return (supabase.table("orders").select(ORDER_COLUMNS).eq("exposure_closed", False)
-            .order("created_at").limit(500).execute().data)
+            .order("created_at").order("id").limit(500).execute().data)
