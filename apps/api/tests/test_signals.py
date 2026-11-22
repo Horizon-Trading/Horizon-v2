@@ -30,21 +30,25 @@ class SignalApiTests(unittest.TestCase):
         self.assertIn("feature_data", select)
         self.assertNotIn("raw_data", select)
 
-    def test_history_checks_existence_without_joined_detail(self):
-        exists = self.db.table.return_value.select.return_value.eq.return_value.limit.return_value
-        exists.execute.return_value.data = [{"id": "s"}]
+    def test_history_starts_with_current_revision(self):
+        current = self.db.table.return_value.select.return_value.eq.return_value.limit.return_value
+        current.execute.return_value.data = [{"id": "s", "created_at": "2026-11-05T00:00:00Z",
+                                              "updated_at": "2026-11-06T00:00:00Z", "model_version": "v1", "score": 70,
+                                              "confidence": .3, "expected_return": .01, "probability_profit": .6}]
         rows = self.db.table.return_value.select.return_value.eq.return_value.order.return_value.order.return_value
         rows.limit.return_value.execute.return_value.data = [
-            {"id": 1, "signal_id": "s", "recorded_at": "2026-11-05T00:00:00Z", "model_version": "normal-log-returns-v1",
-             "score": 61.5, "confidence": .3, "expected_return": .01, "probability_profit": .6, "updated_at": None}]
+            # legacy copy of the current revision, then a superseded one
+            {"id": 2, "signal_id": "s", "recorded_at": "2026-11-06T00:00:00Z", "model_version": "v1", "score": 70,
+             "confidence": .3, "expected_return": .01, "probability_profit": .6, "updated_at": "2026-11-06T00:00:00Z"},
+            {"id": 1, "signal_id": "s", "recorded_at": "2026-11-05T00:00:00Z", "model_version": "v1", "score": 61.5,
+             "confidence": .3, "expected_return": .01, "probability_profit": .6, "updated_at": "2026-11-05T00:00:00Z"}]
         response = self.client.get("/signals/11111111-1111-1111-1111-111111111111/history")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()[0]["data"]["score"], 61.5)
+        self.assertEqual([(r["id"], r["data"]["score"]) for r in response.json()], [(0, 70), (1, 61.5)])
         selects = [call.args[0] for call in self.db.table.return_value.select.call_args_list]
-        self.assertEqual(selects[0], "id")
-        self.assertNotIn("analysis", selects[1])
+        self.assertNotIn("analysis", selects[0] + selects[1])
         self.assertIn("score:data->score", selects[1])
-        exists.execute.return_value.data = []
+        current.execute.return_value.data = []
         self.assertEqual(self.client.get("/signals/11111111-1111-1111-1111-111111111111/history").status_code, 404)
 
     def test_invalid_and_missing_signal(self):

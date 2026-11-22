@@ -330,3 +330,20 @@ when the new row equals the old one (ignoring listed columns). Upserts then
 return no row; `save_events`/`save_event` read the skipped rows back by key
 with recovery columns, and `save_signal` returns `None`.
 `supabase/tests/unchanged_writes.sql` covers both tables.
+
+## 50. Signal history storage
+
+On the representative data set `signal_history` held 59,970 rows / 56 MB
+against 41 MB for `signals`: one full copy (analysis JSON included,
+816 bytes average) of every signal, written in the same transaction as the
+signal insert. Almost no signal is ever rescored, so nearly all of it
+duplicated the current row.
+
+History now records superseded revisions only: on a real change the
+`AFTER UPDATE` trigger stores the old row, timestamped with its own
+`updated_at`. Inserts write once instead of twice. Existing rows are kept;
+the trigger does not re-store a revision that a legacy row already holds,
+and `GET /signals/{id}/history` puts the current revision first (`id` 0)
+and drops legacy copies of it, so the response is unchanged.
+Tests: `supabase/tests/signal_history_revisions.sql`, `signal_history.sql`
+and `apps/api/tests/test_signals.py`.

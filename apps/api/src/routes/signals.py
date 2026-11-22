@@ -48,16 +48,27 @@ def get_signal(signal_id: UUID):
 
 @router.get("/{signal_id}/history")
 def get_signal_history(signal_id: UUID, limit: int = Query(50, ge=1, le=100)):
-    # Existence check only: no joined news, snapshot or analysis payloads.
-    exists = supabase.table("signals").select("id").eq("id", str(signal_id)).limit(1).execute()
-    if not exists.data:
+    """Revisions newest first: the current signal, then superseded revisions."""
+    current = (supabase.table("signals").select("id,created_at," + ",".join(HISTORY_FIELDS))
+               .eq("id", str(signal_id)).limit(1).execute().data)
+    if not current:
         raise HTTPException(status_code=404, detail="Signal not found")
+    signal = current[0]
+    latest = {key: signal.get(key) for key in HISTORY_FIELDS}
     rows = (supabase.table("signal_history").select(HISTORY_COLUMNS).eq("signal_id", str(signal_id))
             .order("recorded_at", desc=True).order("id", desc=True).limit(limit).execute().data)
     # Keep the response shape ({..., data: {...}}) while transferring only the
     # revision fields instead of each full signal row with its analysis JSON.
-    return [{"id": row["id"], "signal_id": row["signal_id"], "recorded_at": row["recorded_at"],
-             "data": {key: row.get(key) for key in HISTORY_FIELDS}} for row in rows]
+    # id 0 marks the current revision; stored history ids start at 1.
+    revisions = [{"id": 0, "signal_id": signal["id"], "recorded_at": signal["updated_at"] or signal["created_at"],
+                  "data": latest}]
+    for row in rows:
+        data = {key: row.get(key) for key in HISTORY_FIELDS}
+        if data == latest:
+            continue  # rows recorded before history kept only superseded revisions
+        revisions.append({"id": row["id"], "signal_id": row["signal_id"], "recorded_at": row["recorded_at"],
+                          "data": data})
+    return revisions[:limit]
 
 
 def enrich_signal(row: dict) -> dict:
