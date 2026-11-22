@@ -150,3 +150,27 @@ class AdaptiveRecoveryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TraderQueryShapeTests(unittest.TestCase):
+    setUp = TradingScheduleTests.setUp
+
+    def test_trader_queries_select_only_needed_fields(self):
+        self.assertNotIn("*", self.trader.JOIN)
+        self.assertNotIn("analysis,", self.trader.JOIN + ",")
+        self.assertIn("direction:analysis->>direction", self.trader.JOIN)
+        for field in ("client_order_id", "status", "submission_attempts", "limit_price", "broker_order_id", "error"):
+            self.assertIn(field, self.trader.ORDER_COLUMNS.split(","))
+
+    def test_reshaped_signal_still_qualifies(self):
+        from datetime import datetime, timezone
+        from trader.decisions import qualifies
+        now = datetime(2026, 11, 4, 15, tzinfo=timezone.utc)
+        row = {"id": "s", "ticker": "AMD", "score": 75, "probability_profit": .7, "expected_return": .01,
+               "model_version": "normal-log-returns-v1", "direction": "long",
+               "news_event": {"provider": "alpaca", "source": "benzinga", "published_at": now.isoformat()},
+               "market_snapshot": {"price_observed_at": now.isoformat()}}
+        row["analysis"] = {"direction": row.pop("direction")}
+        rules = settings(max_signal_age_seconds=900, max_quote_age_seconds=120, min_signal_score=60,
+                         min_profit_probability=.6)
+        self.assertTrue(qualifies(row, now, rules))

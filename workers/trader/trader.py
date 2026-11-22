@@ -11,12 +11,18 @@ from market_data.market_data import get_latest_quote
 from . import broker
 from .decisions import age_seconds, exit_reason, order_quantity, qualifies
 from .reconcile import reconcile_orders, send_reserved_order
-from .repository import TERMINAL, reserve_order, supabase
+from .repository import ORDER_COLUMNS, TERMINAL, reserve_order, supabase
 from core.runtime import record_status, run_exclusive
 from core.retry import backoff_delay, is_transient_failure
 
 logger = logging.getLogger(__name__)
-JOIN = "*,news_event:news_events(*),market_snapshot:market_snapshots!signals_market_snapshot_id_fkey(*)"
+# Only the fields entry qualification reads; analysis JSON is reduced to its
+# direction instead of transferring simulation histograms every cycle.
+JOIN = ("id,ticker,score,probability_profit,expected_return,model_version,created_at,"
+        "direction:analysis->>direction,"
+        "news_event:news_events(provider,source,published_at),"
+        "market_snapshot:market_snapshots!signals_market_snapshot_id_fkey(price_observed_at)")
+POSITION_COLUMNS = "entry_order_id,ticker,quantity,avg_entry_price,opened_at"
 
 
 def fresh_quote(ticker: str, now: datetime) -> dict | None:
@@ -53,7 +59,7 @@ def trading_cycle() -> None:
     # Refuse new entries if the bounded broker list may be truncated.
     can_enter = len(open_orders) < 500
     occupied = set(remote_positions) | {row["symbol"] for row in open_orders}
-    positions = supabase.table("positions").select("*").gt("quantity", 0).execute().data
+    positions = supabase.table("positions").select(POSITION_COLUMNS).gt("quantity", 0).execute().data
     for position in positions:
         try:
             ticker = position["ticker"]
@@ -68,7 +74,7 @@ def trading_cycle() -> None:
                 continue
             exits = (
                 supabase.table("orders")
-                .select("*")
+                .select(ORDER_COLUMNS)
                 .eq("entry_order_id", position["entry_order_id"])
                 .execute()
                 .data
@@ -87,7 +93,7 @@ def trading_cycle() -> None:
                 continue
             entry = (
                 supabase.table("orders")
-                .select("*")
+                .select(ORDER_COLUMNS)
                 .eq("id", position["entry_order_id"])
                 .single()
                 .execute()
@@ -119,7 +125,7 @@ def trading_cycle() -> None:
         return
     intents = (
         supabase.table("orders")
-        .select("*")
+        .select(ORDER_COLUMNS)
         .eq("purpose", "entry")
         .eq("exposure_closed", False)
         .execute()
@@ -151,6 +157,7 @@ def trading_cycle() -> None:
         .data
     )
     for signal in signals:
+        signal["analysis"] = {"direction": signal.pop("direction", None)}
         try:
             if not qualifies(signal, now, settings):
                 continue
