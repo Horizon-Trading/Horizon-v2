@@ -60,6 +60,18 @@ def trading_cycle() -> None:
     can_enter = len(open_orders) < 500
     occupied = set(remote_positions) | {row["symbol"] for row in open_orders}
     positions = supabase.table("positions").select(POSITION_COLUMNS).gt("quantity", 0).execute().data
+    # One query for every open position's entry and exit orders instead of
+    # two per position.
+    exits_by_entry: dict[str, list[dict]] = {}
+    entries_by_id: dict[str, dict] = {}
+    if positions:
+        ids = ",".join(sorted({row["entry_order_id"] for row in positions}))
+        for row in (supabase.table("orders").select(ORDER_COLUMNS)
+                    .or_(f"id.in.({ids}),entry_order_id.in.({ids})").execute().data):
+            if row["purpose"] == "exit":
+                exits_by_entry.setdefault(row["entry_order_id"], []).append(row)
+            else:
+                entries_by_id[row["id"]] = row
     for position in positions:
         try:
             ticker = position["ticker"]
@@ -72,13 +84,7 @@ def trading_cycle() -> None:
                 )
                 can_enter = False
                 continue
-            exits = (
-                supabase.table("orders")
-                .select(ORDER_COLUMNS)
-                .eq("entry_order_id", position["entry_order_id"])
-                .execute()
-                .data
-            )
+            exits = exits_by_entry.get(position["entry_order_id"], [])
             active_exit = next(
                 (row for row in exits if row["status"] not in TERMINAL), None
             )
@@ -91,14 +97,9 @@ def trading_cycle() -> None:
             )
             if not reason:
                 continue
-            entry = (
-                supabase.table("orders")
-                .select(ORDER_COLUMNS)
-                .eq("id", position["entry_order_id"])
-                .single()
-                .execute()
-                .data
-            )
+            entry = entries_by_id.get(position["entry_order_id"])
+            if entry is None:
+                raise ValueError("Entry order missing for open position")
             if entry["status"] not in TERMINAL:
                 # Wait for confirmed cancellation before selling a partial entry.
                 if entry["broker_order_id"]:
@@ -131,18 +132,15 @@ def trading_cycle() -> None:
         .execute()
         .data
     )
-    for intent in intents:
-        if intent["status"] in TERMINAL or not intent.get("broker_order_id"):
-            continue
-        original = (
-            supabase.table("signals")
-            .select("news_event:news_events(published_at)")
-            .eq("id", intent["signal_id"])
-            .single()
-            .execute()
-            .data
-        )
-        age = age_seconds((original.get("news_event") or {}).get("published_at"), now)
+    live = [row for row in intents if row["status"] not in TERMINAL and row.get("broker_order_id")]
+    published: dict[str, str | None] = {}
+    if live:
+        # One lookup for every live entry's originating news time.
+        for row in (supabase.table("signals").select("id,news_event:news_events(published_at)")
+                    .in_("id", sorted({row["signal_id"] for row in live})).execute().data):
+            published[row["id"]] = (row.get("news_event") or {}).get("published_at")
+    for intent in live:
+        age = age_seconds(published.get(intent["signal_id"]), now)
         if age is None or age > settings.max_signal_age_seconds:
             broker.request("DELETE", "/orders/" + intent["broker_order_id"])
     occupied.update(row["ticker"] for row in intents)

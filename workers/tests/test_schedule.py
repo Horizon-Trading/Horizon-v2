@@ -174,3 +174,55 @@ class TraderQueryShapeTests(unittest.TestCase):
         rules = settings(max_signal_age_seconds=900, max_quote_age_seconds=120, min_signal_score=60,
                          min_profit_probability=.6)
         self.assertTrue(qualifies(row, now, rules))
+
+
+class FakeTable:
+    def __init__(self, name, data, log):
+        self.name, self.data, self.log, self.filters = name, data, log, []
+
+    def __getattr__(self, method):
+        def call(*args, **kwargs):
+            self.filters.append((method, args))
+            return self
+        return call
+
+    def execute(self):
+        self.log.append((self.name, self.filters))
+        return MagicMock(data=self.data(self.filters) if callable(self.data) else self.data)
+
+
+class BatchedExitTests(unittest.TestCase):
+    setUp = TradingScheduleTests.setUp
+
+    def test_exit_management_batches_order_lookups(self):
+        from datetime import datetime, timezone
+        now = datetime.now(timezone.utc).isoformat()
+        positions = [{"entry_order_id": "e1", "ticker": "AAA", "quantity": 2, "avg_entry_price": 100, "opened_at": now},
+                     {"entry_order_id": "e2", "ticker": "BBB", "quantity": 1, "avg_entry_price": 50, "opened_at": now}]
+        orders = [{"id": "e1", "purpose": "entry", "status": "filled", "signal_id": "s1", "broker_order_id": "b1", "entry_order_id": None},
+                  {"id": "e2", "purpose": "entry", "status": "filled", "signal_id": "s2", "broker_order_id": "b2", "entry_order_id": None},
+                  {"id": "x2", "purpose": "exit", "status": "pending_submit", "entry_order_id": "e2"}]
+        log = []
+        tables = {"positions": positions, "orders": lambda f: orders if any(m == "or_" for m, _ in f) else [],
+                  "signals": []}
+        db = MagicMock()
+        db.table.side_effect = lambda name: FakeTable(name, tables[name], log)
+        broker_responses = {"/clock": {"is_open": True}, "/account": {}, "/orders": [],
+                            "/positions": [{"symbol": "AAA", "qty": "2"}, {"symbol": "BBB", "qty": "1"}]}
+        self.trader.settings = settings(paper_trading_enabled=True, max_signal_age_seconds=900,
+                                        max_quote_age_seconds=120, max_holding_days=5,
+                                        stop_loss_fraction=.05, take_profit_fraction=.1)
+        with (
+            patch.object(self.trader, "supabase", db),
+            patch.object(self.trader, "reconcile_orders", return_value=3),
+            patch.object(self.trader.broker, "request", side_effect=lambda m, p, **k: broker_responses[p]),
+            patch.object(self.trader, "get_latest_quote", return_value={"price": 90, "observed_at": now}),
+            patch.object(self.trader, "reserve_order", return_value={"id": "x1"}) as reserve,
+            patch.object(self.trader, "send_reserved_order") as send,
+        ):
+            self.trader.trading_cycle()
+        order_queries = [filters for name, filters in log if name == "orders"]
+        self.assertEqual(sum(1 for f in order_queries if any(m == "or_" for m, _ in f)), 1)
+        reserve.assert_called_once()
+        self.assertEqual(reserve.call_args.args[3:], ("stop_loss", "e1", 0))
+        self.assertEqual([c.args[0]["id"] for c in send.call_args_list], ["x1", "x2"])
