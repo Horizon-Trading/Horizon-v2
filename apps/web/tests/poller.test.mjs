@@ -41,3 +41,38 @@ test("polls on the interval only while the page is visible", () => {
   assert.equal(calls, 2, "stopped pollers must not resume");
   assert.equal(env.listeners.size, 0);
 });
+
+test("tab activation refreshes stale data once and skips fresh data", () => {
+  const env = fakeEnv();
+  let calls = 0;
+  startPolling(() => { calls++; }, 60000, env);
+  env.advance(10000);
+  env.setVisible(false);
+  env.setVisible(true);
+  env.setVisible(false);
+  env.setVisible(true);
+  env.advance(0);
+  assert.equal(calls, 1, "fresh data is not refetched on quick tab switches");
+  env.advance(50000);
+  assert.equal(calls, 2, "the original schedule is kept");
+  env.setVisible(false);
+  env.advance(5 * 60000);
+  env.setVisible(true);
+  env.setVisible(true);
+  env.advance(0);
+  assert.equal(calls, 3, "stale data refreshes once on activation");
+  env.advance(60000);
+  assert.equal(calls, 4);
+});
+
+test("a page opened in the background waits until it is shown", () => {
+  const env = fakeEnv();
+  env.isVisible = false;
+  let calls = 0;
+  startPolling(() => { calls++; }, 60000, env);
+  env.advance(10 * 60000);
+  assert.equal(calls, 0);
+  env.setVisible(true);
+  env.advance(0);
+  assert.equal(calls, 1);
+});

@@ -4,6 +4,7 @@ export type PollerEnv = {
   onVisibilityChange: (listener: () => void) => () => void;
   setTimer: (callback: () => void, ms: number) => unknown;
   clearTimer: (timer: unknown) => void;
+  now: () => number;
 };
 
 export function browserEnv(): PollerEnv {
@@ -15,22 +16,32 @@ export function browserEnv(): PollerEnv {
     },
     setTimer: (callback, ms) => setTimeout(callback, ms),
     clearTimer: timer => clearTimeout(timer as ReturnType<typeof setTimeout>),
+    now: () => Date.now(),
   };
 }
 
 // Loads now, then every intervalMs while the page is visible. Hidden
-// (background) tabs make no requests. Returns a function that stops polling.
+// (background) tabs make no requests. When a tab becomes visible again it
+// refreshes at once only if the last load is at least one interval old, so
+// quick tab switches do not trigger extra requests. Returns a stop function.
 export function startPolling(load: () => unknown, intervalMs: number, env: PollerEnv = browserEnv()): () => void {
   let timer: unknown = null;
   let stopped = false;
+  let lastLoad = -Infinity;
   const clear = () => { if (timer !== null) env.clearTimer(timer); timer = null; };
-  const schedule = () => {
+  const schedule = (delay: number) => {
     clear();
-    if (!stopped && env.visible()) timer = env.setTimer(tick, intervalMs);
+    if (!stopped && env.visible()) timer = env.setTimer(tick, Math.max(0, delay));
   };
-  function tick() { void load(); schedule(); }
-  const unsubscribe = env.onVisibilityChange(() => (env.visible() ? schedule() : clear()));
-  void load();
-  schedule();
+  function tick() {
+    lastLoad = env.now();
+    void load();
+    schedule(intervalMs);
+  }
+  const unsubscribe = env.onVisibilityChange(() => {
+    if (!env.visible()) return clear();
+    schedule(lastLoad + intervalMs - env.now());
+  });
+  if (env.visible()) tick();
   return () => { stopped = true; clear(); unsubscribe(); };
 }
