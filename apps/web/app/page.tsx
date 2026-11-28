@@ -8,6 +8,7 @@ import type { SignalSummary } from "@/lib/types/Signal";
 import type { NewsEvent } from "@/lib/types/NewsEvent";
 import SignalCard from "./components/SignalCard";
 import NewsCard from "./components/NewsCard";
+import { startPolling } from "@/lib/poller";
 import { POLL_INTERVAL_MS, POLL_INTERVAL_SECONDS } from "@/lib/polling";
 
 export default function Home() {
@@ -25,9 +26,8 @@ export default function Home() {
       } catch (err) { if (active) setError(err instanceof Error ? err.message : "Unable to load dashboard"); }
       finally { if (active) setLoading(false); }
     }
-    void load();
-    const timer = setInterval(load, POLL_INTERVAL_MS);
-    return () => { active = false; clearInterval(timer); };
+    const stop = startPolling(load, POLL_INTERVAL_MS);
+    return () => { active = false; stop(); };
   }, [offset, revision]);
   function navigate(next: number) { setLoading(true); setOffset(next); }
   return <main className="mx-auto w-full max-w-6xl space-y-6 p-6">
