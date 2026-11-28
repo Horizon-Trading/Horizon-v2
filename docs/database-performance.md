@@ -372,3 +372,25 @@ select relname, n_live_tup, n_dead_tup, n_tup_upd, n_tup_hot_upd,
        last_autovacuum, last_autoanalyze
 from pg_stat_user_tables where schemaname = 'public' order by n_dead_tup desc;
 ```
+
+## 52. Connection utilization
+
+Horizon reaches Postgres only through PostgREST (HTTPS); Postgres
+connections are pooled by Supabase's PostgREST/Supavisor and are not held
+by the API or workers.
+
+| Process | Supabase clients | Notes |
+| --- | --- | --- |
+| API | 1 (`src/db.py`) | shared by all routes |
+| Workers | 2 → 1 | `market_data.repository` created a second client and HTTP pool; it now imports the shared client from `news.repository`, as `signals.repository` already did |
+
+Concurrency is bounded by the workers' structure: one news stream, one
+recovery loop, one trading loop and one portfolio loop, each guarded by
+`run_exclusive` so a slow cycle cannot pile up concurrent requests.
+
+Check connection use in production (read-only):
+
+```sql
+select usename, application_name, state, count(*)
+from pg_stat_activity group by 1, 2, 3 order by 4 desc;
+```

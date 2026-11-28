@@ -4,6 +4,8 @@ from datetime import datetime, timedelta, timezone
 from supabase import create_client
 from config import settings
 
+# The worker's only Supabase client: every repository imports it so the
+# process keeps one PostgREST connection pool.
 supabase = create_client(
     settings.supabase_url,
     settings.supabase_secret_key,

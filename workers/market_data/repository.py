@@ -1,12 +1,7 @@
 from typing import Any, cast
 
-from supabase import create_client
-from config import settings
-
-supabase = create_client(
-    settings.supabase_url,
-    settings.supabase_secret_key,
-)
+# One shared client (and HTTP connection pool) per worker process.
+from news.repository import supabase
 
 
 def save_snapshot(news_event_id: str, snapshot: dict) -> dict:
