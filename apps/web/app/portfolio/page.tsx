@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getPortfolio, getOrders, getTrades, type Portfolio } from "@/lib/api/portfolio";
 import { applyResult, emptySection, type Section } from "@/lib/sections";
 import LineChart from "@/app/components/LineChart";
+import FreshnessNote from "@/app/components/FreshnessNote";
 import { object } from "@/app/components/QuantResults";
 import { startPolling } from "@/lib/poller";
 import { POLL_INTERVAL_MS } from "@/lib/polling";
@@ -16,6 +17,7 @@ export default function PortfolioPage() {
   const [orderPage,setOrderPage]=useState<Section<Awaited<ReturnType<typeof getOrders>>>>(emptySection);
   const [tradePage,setTradePage]=useState<Section<Awaited<ReturnType<typeof getTrades>>>>(emptySection);
   const [offset,setOffset]=useState(0);
+  const [checkedAt,setCheckedAt]=useState(0);
   useEffect(()=>{
     let active=true;
     async function load(signal: AbortSignal) {
@@ -25,6 +27,7 @@ export default function PortfolioPage() {
       setPortfolio(previous=>applyResult(previous,portfolioResult,now));
       setOrderPage(previous=>applyResult(previous,orderResult,now));
       setTradePage(previous=>applyResult(previous,tradeResult,now));
+      setCheckedAt(now);
     }
     const stop=startPolling(load,POLL_INTERVAL_MS);
     return ()=>{active=false;stop();};
@@ -39,6 +42,7 @@ export default function PortfolioPage() {
   return <main className="mx-auto w-full max-w-6xl space-y-6 p-6">
     <Link href="/" className="text-blue-600 underline">Back to dashboard</Link>
     <h1 className="text-3xl font-bold">Paper portfolio</h1>
+    <FreshnessNote section={portfolio} now={checkedAt} />
     {failures.length>0 && <p role="alert">Could not refresh {failures.join("; ")}. Previously loaded information may be stale.</p>}
     {!data && !portfolio.error && <p role="status">Loading portfolio…</p>}
     {data && <>
@@ -60,10 +64,10 @@ export default function PortfolioPage() {
       <section className="space-y-3"><h2 className="text-xl font-semibold">Broker open positions</h2>
         {brokerPositions.length===0 ? <p>{snapshot ? "No open positions" : "Positions unavailable"}</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Symbol</th><th>Shares</th><th>Entry price</th><th>Market value</th><th>Unrealized P&amp;L</th></tr></thead><tbody>{brokerPositions.map((item,index)=>{const row=object(item);return <tr className="border-t" key={index}>{["symbol","qty","avg_entry_price","market_value","unrealized_pl"].map(key=><td className="py-2" key={key}>{String(row[key]??"Unavailable")}</td>)}</tr>;})}</tbody></table></div>}
       </section>
-      <section className="space-y-3"><h2 className="text-xl font-semibold">Horizon orders</h2>
+      <section className="space-y-3"><h2 className="text-xl font-semibold">Horizon orders</h2><FreshnessNote section={orderPage} now={checkedAt} />
         {orders.length===0 ? <p>No orders on this page.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Created</th><th>Ticker</th><th>Side</th><th>Status</th><th>Filled / requested</th><th>Reason / error</th></tr></thead><tbody>{orders.map(order=><tr className="border-t" key={order.id}><td className="py-2">{new Date(order.created_at).toLocaleString()}</td><td>{order.ticker}</td><td>{order.side}</td><td>{order.status}</td><td>{order.filled_quantity} / {order.quantity}</td><td>{order.reason}{order.error && " · "+order.error}</td></tr>)}</tbody></table></div>}
       </section>
-      <section className="space-y-3"><h2 className="text-xl font-semibold">Closed trade history</h2>
+      <section className="space-y-3"><h2 className="text-xl font-semibold">Closed trade history</h2><FreshnessNote section={tradePage} now={checkedAt} />
         {trades.length===0 ? <p>No closed trades on this page.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Ticker</th><th>Opened</th><th>Closed</th><th>Realized P&amp;L</th></tr></thead><tbody>{trades.map(trade=><tr className="border-t" key={trade.entry_order_id}><td className="py-2">{trade.ticker}</td><td>{new Date(trade.opened_at).toLocaleString()}</td><td>{trade.closed_at ? new Date(trade.closed_at).toLocaleString() : "Open"}</td><td>{money(trade.realized_pnl)}</td></tr>)}</tbody></table></div>}
       </section>
       <nav className="flex gap-4" aria-label="Order and trade pages"><button disabled={offset===0} className="rounded border px-4 py-2 disabled:opacity-40" onClick={()=>navigate(offset-50)}>Previous</button><button disabled={orders.length<50&&trades.length<50} className="rounded border px-4 py-2 disabled:opacity-40" onClick={()=>navigate(offset+50)}>Next</button></nav>

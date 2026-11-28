@@ -11,3 +11,26 @@ export function applyResult<T>(previous: Section<T>, result: PromiseSettledResul
   if (result.reason instanceof DOMException && result.reason.name === "AbortError") return previous;
   return { ...previous, error: result.reason instanceof Error ? result.reason.message : "Request failed" };
 }
+
+export type Freshness = { state: "loading" | "current" | "stale" | "failed"; label: string };
+
+function age(ms: number): string {
+  const minutes = Math.floor(ms / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return minutes + " min ago";
+  const hours = Math.floor(minutes / 60);
+  return hours < 48 ? hours + " h ago" : Math.floor(hours / 24) + " days ago";
+}
+
+// Status line for a section: "now" is when the page last attempted a refresh.
+// Data older than two intervals counts as stale even without an error
+// (e.g. a tab that was hidden or offline).
+export function describeFreshness(section: Section<unknown>, now: number, intervalMs: number): Freshness {
+  if (section.updatedAt === null) {
+    return section.error ? { state: "failed", label: "Unavailable: " + section.error } : { state: "loading", label: "Loading…" };
+  }
+  const updated = "updated " + age(now - section.updatedAt);
+  if (section.error) return { state: "failed", label: "Showing data " + updated + "; refresh failed: " + section.error };
+  if (now - section.updatedAt > 2 * intervalMs) return { state: "stale", label: "Stale: " + updated };
+  return { state: "current", label: "Current: " + updated };
+}

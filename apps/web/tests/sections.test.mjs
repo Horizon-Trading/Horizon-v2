@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyResult, emptySection } from "../lib/sections.ts";
+import { applyResult, describeFreshness, emptySection } from "../lib/sections.ts";
 
 test("a failed section keeps its last good value", () => {
   let section = applyResult(emptySection(), { status: "fulfilled", value: [1] }, 100);
@@ -23,4 +23,16 @@ test("allSettled isolates one failing endpoint", async () => {
   assert.equal(signals.value, "signals");
   assert.equal(news.value, null);
   assert.equal(news.error, "news down");
+});
+
+test("freshness reports loading, current, stale and failed data", () => {
+  const minute = 60000;
+  assert.equal(describeFreshness(emptySection(), 0, minute).state, "loading");
+  assert.deepEqual(describeFreshness({ value: null, error: "API request failed (503)", updatedAt: null }, 0, minute),
+    { state: "failed", label: "Unavailable: API request failed (503)" });
+  const loaded = { value: [1], error: "", updatedAt: 0 };
+  assert.deepEqual(describeFreshness(loaded, 30000, minute), { state: "current", label: "Current: updated just now" });
+  assert.deepEqual(describeFreshness(loaded, 5 * minute, minute), { state: "stale", label: "Stale: updated 5 min ago" });
+  assert.equal(describeFreshness({ ...loaded, error: "offline" }, 3 * 3600000, minute).label,
+    "Showing data updated 3 h ago; refresh failed: offline");
 });

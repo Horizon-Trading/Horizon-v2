@@ -9,6 +9,7 @@ import type { SignalSummary } from "@/lib/types/Signal";
 import type { NewsEvent } from "@/lib/types/NewsEvent";
 import SignalCard from "./components/SignalCard";
 import NewsCard from "./components/NewsCard";
+import FreshnessNote from "./components/FreshnessNote";
 import { startPolling } from "@/lib/poller";
 import { POLL_INTERVAL_MS, POLL_INTERVAL_SECONDS } from "@/lib/polling";
 
@@ -19,6 +20,7 @@ export default function Home() {
   const [offset, setOffset] = useState(0);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [checkedAt, setCheckedAt] = useState(0);
   useEffect(() => {
     let active = true;
     async function load(signal: AbortSignal) {
@@ -29,6 +31,7 @@ export default function Home() {
       setSignals(previous => applyResult(previous, signalResult, now));
       setNews(previous => applyResult(previous, newsResult, now));
       setHealth(previous => applyResult(previous, healthResult, now));
+      setCheckedAt(now);
       setLoading(false);
     }
     const stop = startPolling(load, POLL_INTERVAL_MS);
@@ -49,10 +52,12 @@ export default function Home() {
     {failures.length > 0 && <p role="alert" className="rounded border border-red-500 p-3">Could not refresh {failures.join("; ")}. Previously loaded data may be stale.</p>}
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="space-y-4"><h2 className="text-2xl font-semibold">Signals</h2>
+        <FreshnessNote section={signals} now={checkedAt} />
         {signals.value?.map(signal => <SignalCard key={signal.id} signal={signal} />)}
         {signals.value?.length === 0 && <p>No signals on this page. Processed news with market snapshots will appear here.</p>}
       </section>
       <section className="space-y-4"><h2 className="text-2xl font-semibold">News events</h2>
+        <FreshnessNote section={news} now={checkedAt} />
         {news.value?.map(news => <NewsCard key={news.id} news={news} />)}
         {news.value?.length === 0 && <p>No news on this page. Start the news worker to receive articles.</p>}
       </section>
