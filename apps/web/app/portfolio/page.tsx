@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getPortfolio, getOrders, getTrades } from "@/lib/api/portfolio";
 import LineChart from "@/app/components/LineChart";
 import { object } from "@/app/components/QuantResults";
+import { POLL_INTERVAL_MS } from "@/lib/polling";
 
 const money = (value: number | null | undefined) => value == null ? "Unavailable" : value.toLocaleString(undefined,{style:"currency",currency:"USD"});
 const percent = (value: number | null | undefined) => value == null ? "Unavailable" : (value*100).toFixed(2)+"%";
@@ -22,7 +23,7 @@ export default function PortfolioPage() {
         if(active){setData(portfolio);setOrders(orderRows);setTrades(tradeRows);setError("");}
       } catch(err){if(active)setError(err instanceof Error ? err.message : "Portfolio unavailable");}
     }
-    void load(); const timer=setInterval(load,30000);
+    void load(); const timer=setInterval(load,POLL_INTERVAL_MS);
     return ()=>{active=false;clearInterval(timer);};
   },[offset]);
   const snapshot=data?.snapshot;

@@ -8,6 +8,7 @@ import type { SignalSummary } from "@/lib/types/Signal";
 import type { NewsEvent } from "@/lib/types/NewsEvent";
 import SignalCard from "./components/SignalCard";
 import NewsCard from "./components/NewsCard";
+import { POLL_INTERVAL_MS, POLL_INTERVAL_SECONDS } from "@/lib/polling";
 
 export default function Home() {
   const [data, setData] = useState<{signals: SignalSummary[]; news: NewsEvent[]; health: string} | null>(null);
@@ -25,7 +26,7 @@ export default function Home() {
       finally { if (active) setLoading(false); }
     }
     void load();
-    const timer = setInterval(load, 30000);
+    const timer = setInterval(load, POLL_INTERVAL_MS);
     return () => { active = false; clearInterval(timer); };
   }, [offset, revision]);
   function navigate(next: number) { setLoading(true); setOffset(next); }
@@ -35,7 +36,7 @@ export default function Home() {
       <button className="rounded border px-4 py-2" disabled={loading} onClick={() => { setLoading(true); setRevision(revision + 1); }}>Refresh</button>
     </header>
     <Link className="inline-block text-blue-600 underline" href="/portfolio">Paper portfolio, positions and trade history</Link>
-    <p className="text-sm">API: {error ? "Unavailable" : data?.health ?? "Connecting"} · Updates every 30 seconds · Page {offset / 20 + 1}</p>
+    <p className="text-sm">API: {error ? "Unavailable" : data?.health ?? "Connecting"} · Updates every {POLL_INTERVAL_SECONDS} seconds · Page {offset / 20 + 1}</p>
     {loading && <p role="status">Loading dashboard…</p>}
     {error && <p role="alert" className="rounded border border-red-500 p-3">{error}. Check the API connection and refresh. Previously loaded data may be stale.</p>}
     <div className="grid gap-6 lg:grid-cols-2">
