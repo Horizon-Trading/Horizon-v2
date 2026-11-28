@@ -25,11 +25,12 @@ export function browserEnv(): PollerEnv {
 // refreshes at once only if the last load is at least one interval old, so
 // quick tab switches do not trigger extra requests. At most one load runs at
 // a time; ticks during a slow load are skipped. Returns a stop function.
-export function startPolling(load: () => unknown, intervalMs: number, env: PollerEnv = browserEnv()): () => void {
+export function startPolling(load: (signal: AbortSignal) => unknown, intervalMs: number, env: PollerEnv = browserEnv()): () => void {
   let timer: unknown = null;
   let stopped = false;
   let lastLoad = -Infinity;
   let inFlight = false;
+  const controller = new AbortController();
   const clear = () => { if (timer !== null) env.clearTimer(timer); timer = null; };
   const schedule = (delay: number) => {
     clear();
@@ -41,12 +42,13 @@ export function startPolling(load: () => unknown, intervalMs: number, env: Polle
     if (inFlight) return;
     inFlight = true;
     lastLoad = env.now();
-    Promise.resolve().then(load).catch(() => undefined).finally(() => { inFlight = false; });
+    Promise.resolve(controller.signal).then(load).catch(() => undefined).finally(() => { inFlight = false; });
   }
   const unsubscribe = env.onVisibilityChange(() => {
     if (!env.visible()) return clear();
     schedule(lastLoad + intervalMs - env.now());
   });
   if (env.visible()) tick();
-  return () => { stopped = true; clear(); unsubscribe(); };
+  // Stopping (page change, manual refresh, unmount) cancels the request in flight.
+  return () => { stopped = true; clear(); unsubscribe(); controller.abort(); };
 }

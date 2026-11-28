@@ -111,3 +111,13 @@ test("a failed load does not stop polling", async () => {
   await settle();
   assert.equal(calls, 2);
 });
+
+test("stopping cancels the request in flight", async () => {
+  const env = fakeEnv();
+  let received;
+  const stop = startPolling(signal => { received = signal; return new Promise(() => {}); }, 60000, env);
+  await settle();
+  assert.equal(received.aborted, false);
+  stop();
+  assert.equal(received.aborted, true);
+});

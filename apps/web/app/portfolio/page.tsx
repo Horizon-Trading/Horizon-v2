@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getPortfolio, getOrders, getTrades } from "@/lib/api/portfolio";
+import { isAbort } from "@/lib/api/client";
 import LineChart from "@/app/components/LineChart";
 import { object } from "@/app/components/QuantResults";
 import { startPolling } from "@/lib/poller";
@@ -18,11 +19,11 @@ export default function PortfolioPage() {
   const [offset,setOffset]=useState(0);
   useEffect(()=>{
     let active=true;
-    async function load() {
+    async function load(signal: AbortSignal) {
       try {
-        const [portfolio,orderRows,tradeRows]=await Promise.all([getPortfolio(),getOrders(offset),getTrades(offset)]);
+        const [portfolio,orderRows,tradeRows]=await Promise.all([getPortfolio(signal),getOrders(offset,signal),getTrades(offset,signal)]);
         if(active){setData(portfolio);setOrders(orderRows);setTrades(tradeRows);setError("");}
-      } catch(err){if(active)setError(err instanceof Error ? err.message : "Portfolio unavailable");}
+      } catch(err){if(active&&!isAbort(err))setError(err instanceof Error ? err.message : "Portfolio unavailable");}
     }
     const stop=startPolling(load,POLL_INTERVAL_MS);
     return ()=>{active=false;stop();};

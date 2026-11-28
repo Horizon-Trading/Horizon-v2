@@ -2,6 +2,7 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { getSignal, getSignalHistory } from "@/lib/api/signals";
+import { isAbort } from "@/lib/api/client";
 import type { Signal } from "@/lib/types/Signal";
 import SignalCard from "@/app/components/SignalCard";
 import QuantResults, { object } from "@/app/components/QuantResults";
@@ -12,9 +13,10 @@ export default function SignalPage({ params }: { params: Promise<{id: string}> }
   const [history, setHistory] = useState<Awaited<ReturnType<typeof getSignalHistory>>>([]);
   useEffect(() => {
     let active = true;
-    Promise.all([getSignal(id), getSignalHistory(id)]).then(([value, revisions]) => { if (active) { setSignal(value); setHistory(revisions); } })
-      .catch(err => { if (active) setError(err instanceof Error ? err.message : "Unable to load signal"); });
-    return () => { active = false; };
+    const controller = new AbortController();
+    Promise.all([getSignal(id, controller.signal), getSignalHistory(id, controller.signal)]).then(([value, revisions]) => { if (active) { setSignal(value); setHistory(revisions); } })
+      .catch(err => { if (active && !isAbort(err)) setError(err instanceof Error ? err.message : "Unable to load signal"); });
+    return () => { active = false; controller.abort(); };
   }, [id]);
   return <main className="mx-auto w-full max-w-4xl space-y-6 p-6">
     <Link className="text-blue-600 underline" href="/">Back to dashboard</Link>

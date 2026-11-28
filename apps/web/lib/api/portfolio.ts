@@ -7,6 +7,6 @@ export type Portfolio = {
   closed_trades: number; win_rate: number | null; realized_pnl: number;
   managed_positions: Tables["positions"]["Row"][];
 };
-export const getPortfolio = () => getJson<Portfolio>("/portfolio");
-export const getOrders = (offset=0) => getJson<Tables["orders"]["Row"][]>("/portfolio/orders?limit=50&offset="+offset);
-export const getTrades = (offset=0) => getJson<Tables["positions"]["Row"][]>("/portfolio/trades?limit=50&offset="+offset);
+export const getPortfolio = (signal?: AbortSignal) => getJson<Portfolio>("/portfolio", signal);
+export const getOrders = (offset=0, signal?: AbortSignal) => getJson<Tables["orders"]["Row"][]>("/portfolio/orders?limit=50&offset="+offset, signal);
+export const getTrades = (offset=0, signal?: AbortSignal) => getJson<Tables["positions"]["Row"][]>("/portfolio/trades?limit=50&offset="+offset, signal);
