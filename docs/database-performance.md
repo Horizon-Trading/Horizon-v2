@@ -347,3 +347,28 @@ and `GET /signals/{id}/history` puts the current revision first (`id` 0)
 and drops legacy copies of it, so the response is unchanged.
 Tests: `supabase/tests/signal_history_revisions.sql`, `signal_history.sql`
 and `apps/api/tests/test_signals.py`.
+
+## 51. PostgreSQL maintenance
+
+Reviewed with `pg_stat_user_tables` (`n_dead_tup`, `n_mod_since_analyze`,
+`last_autovacuum`, `n_tup_hot_upd`) on the representative data set.
+Autovacuum and global memory settings are left as Supabase configures them.
+
+| Table | Write pattern | Setting |
+| --- | --- | --- |
+| `worker_status` | a few rows rewritten every heartbeat | `fillfactor = 70` so updates stay HOT |
+| `portfolio_trade_totals` | one row, updated per fill | `fillfactor = 50` |
+| `news_events`, `market_snapshots` | append, then one or two flag/attempt updates per row | vacuum/analyze at 2% instead of 20% |
+| `signals` | append-mostly | insert-triggered vacuum at 5% to keep the visibility map current |
+
+Flag updates on `news_events` cannot be HOT because the flags are in the
+partial index predicates; that is the cost of index-only recovery
+discovery (sections 28–33) and is far smaller than the scans it replaced.
+
+Check after deployment:
+
+```sql
+select relname, n_live_tup, n_dead_tup, n_tup_upd, n_tup_hot_upd,
+       last_autovacuum, last_autoanalyze
+from pg_stat_user_tables where schemaname = 'public' order by n_dead_tup desc;
+```
