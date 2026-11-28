@@ -23,20 +23,25 @@ export function browserEnv(): PollerEnv {
 // Loads now, then every intervalMs while the page is visible. Hidden
 // (background) tabs make no requests. When a tab becomes visible again it
 // refreshes at once only if the last load is at least one interval old, so
-// quick tab switches do not trigger extra requests. Returns a stop function.
+// quick tab switches do not trigger extra requests. At most one load runs at
+// a time; ticks during a slow load are skipped. Returns a stop function.
 export function startPolling(load: () => unknown, intervalMs: number, env: PollerEnv = browserEnv()): () => void {
   let timer: unknown = null;
   let stopped = false;
   let lastLoad = -Infinity;
+  let inFlight = false;
   const clear = () => { if (timer !== null) env.clearTimer(timer); timer = null; };
   const schedule = (delay: number) => {
     clear();
     if (!stopped && env.visible()) timer = env.setTimer(tick, Math.max(0, delay));
   };
   function tick() {
-    lastLoad = env.now();
-    void load();
     schedule(intervalMs);
+    // A slow response must not stack a second request behind it.
+    if (inFlight) return;
+    inFlight = true;
+    lastLoad = env.now();
+    Promise.resolve().then(load).catch(() => undefined).finally(() => { inFlight = false; });
   }
   const unsubscribe = env.onVisibilityChange(() => {
     if (!env.visible()) return clear();
