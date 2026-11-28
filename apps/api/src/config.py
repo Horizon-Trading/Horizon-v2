@@ -1,5 +1,5 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pathlib import Path
 
 
@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     supabase_secret_key: str
     horizon_api_token: str = ""
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    # Seconds read-only feed/portfolio responses are shared between requests;
+    # 0 disables. Kept well below the 60 s dashboard polling interval.
+    api_cache_seconds: float = Field(default=10, ge=0, le=60)
 
     @model_validator(mode="after")
     def production_requires_token(self):

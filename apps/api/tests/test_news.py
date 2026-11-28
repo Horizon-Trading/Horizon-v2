@@ -1,3 +1,5 @@
+import os
+os.environ.setdefault("API_CACHE_SECONDS", "0")  # route tests reuse paths with new mock data
 import sys
 import unittest
 from types import ModuleType

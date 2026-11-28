@@ -1,5 +1,6 @@
 from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query, Response
+from ..cache import cached
 from ..db import supabase
 from ..domain import SIGNAL_RELATIONS, SIGNAL_SUMMARY_COLUMNS, encode_cursor, keyset, news_with_latency
 
@@ -25,7 +26,8 @@ def get_signals(response: Response, limit: int = Query(50, ge=1, le=100), offset
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid cursor")
     query = query.order("created_at", desc=True).order("id")
-    rows = (query.limit(limit) if cursor else query.range(offset, offset + limit - 1)).execute().data
+    page = query.limit(limit) if cursor else query.range(offset, offset + limit - 1)
+    rows = cached(("signals", limit, offset, cursor), lambda: page.execute().data)
     if len(rows) == limit:
         response.headers["X-Next-Cursor"] = encode_cursor(rows[-1]["created_at"], rows[-1]["id"])
     return [enrich_signal(row) for row in rows]
