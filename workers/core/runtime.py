@@ -82,6 +82,8 @@ def run_exclusive(name, operation):
         _running.add(name)
     try:
         operation()
+        from core import throughput
+        throughput.count("cycles." + name)
         return True
     finally:
         with _running_lock:

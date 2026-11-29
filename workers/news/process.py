@@ -2,6 +2,7 @@ import logging
 import re
 from datetime import datetime
 
+from core import throughput
 from .repository import (save_article, save_event, save_events, record_snapshot_attempt,
                          record_signal_failure, pending_snapshot_events)
 from .analysis import classify_event, summarize
@@ -15,10 +16,12 @@ logger = logging.getLogger(__name__)
 
 
 def process_news(article: dict) -> None:
+    throughput.count("articles_received")
     try:
         events = normalize_article(article)
         record = article_record(article, events)
     except (ValueError, TypeError, KeyError):
+        throughput.count("articles_malformed")
         logger.warning("Skipping malformed news article")
         return
     if not events:
@@ -46,8 +49,10 @@ def process_news(article: dict) -> None:
             saved_event = saved_by_ticker.get(event["ticker"])
             if saved_event is None:
                 saved_event = retry_persistence(lambda: save_event(event))
+            throughput.count("events_saved")
             process_saved_event(saved_event)
         except Exception as exc:
+            throughput.count("event_failures")
             # A provider/persistence failure must not discard other symbols.
             # Do not log response bodies, raw articles or credentials.
             logger.error(
@@ -65,7 +70,7 @@ def process_saved_event(event: dict) -> None:
         return
     snapshot = capture_snapshot(event)
     if snapshot is not None:
-        save_signal(score_signal(event, snapshot))
+        throughput.count("signals_written" if save_signal(score_signal(event, snapshot)) else "signals_unchanged")
 
 
 def capture_snapshot(event: dict) -> dict | None:
@@ -92,10 +97,13 @@ def capture_snapshot(event: dict) -> dict | None:
         # for recovery until their initial grace period has passed.
         record_snapshot_attempt(event)
     try:
-        return save_snapshot(event["id"], get_market_snapshot(event["ticker"]))
+        snapshot = save_snapshot(event["id"], get_market_snapshot(event["ticker"]))
     except Exception as exc:
+        throughput.count("snapshot_failures")
         record_snapshot_attempt(event, type(exc).__name__)
         raise
+    throughput.count("snapshots_captured")
+    return snapshot
 
 
 def recover_snapshots(batch_size: int = 20) -> dict[str, int]:

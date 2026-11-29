@@ -269,6 +269,20 @@ class PipelineTests(unittest.TestCase):
         with patch.object(repository, "supabase", db):
             self.assertEqual(repository.save_article(record)["id"], "existing")
 
+    def test_pipeline_stages_are_counted(self):
+        from core import throughput
+        throughput.take()
+        event = {"id": "e", "ticker": "AAA", "awaiting_snapshot": True, "awaiting_signal": True, "snapshot_attempts": 0}
+        with (
+            patch.object(self.process, "get_market_snapshot", return_value={"price": 1}),
+            patch.object(self.process, "save_snapshot", return_value={"id": "s"}),
+            patch.object(self.process, "score_signal", return_value={}),
+            patch.object(self.process, "save_signal", side_effect=[{"id": "sig"}, None]),
+        ):
+            self.process.process_saved_event(event)
+            self.process.process_saved_event(event)
+        self.assertEqual(throughput.take(), {"signals_unchanged": 1, "signals_written": 1, "snapshots_captured": 2})
+
     def test_skipped_event_replays_are_read_back(self):
         repository = importlib.import_module("news.repository")
         db = MagicMock()
