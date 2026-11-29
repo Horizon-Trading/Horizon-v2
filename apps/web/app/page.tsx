@@ -10,6 +10,7 @@ import type { NewsEvent } from "@/lib/types/NewsEvent";
 import SignalCard from "./components/SignalCard";
 import NewsCard from "./components/NewsCard";
 import FreshnessNote from "./components/FreshnessNote";
+import DegradedBanner from "./components/DegradedBanner";
 import { startPolling } from "@/lib/poller";
 import { POLL_INTERVAL_MS, POLL_INTERVAL_SECONDS } from "@/lib/polling";
 
@@ -40,7 +41,8 @@ export default function Home() {
   function navigate(next: number) {
     setLoading(true); setSignals(emptySection()); setNews(emptySection()); setOffset(next);
   }
-  const failures = [signals.error && "signals: " + signals.error, news.error && "news: " + news.error].filter(Boolean);
+  const failures = [health.error && "API readiness: " + health.error, signals.error && "Signals: " + signals.error,
+    news.error && "News: " + news.error].filter(Boolean) as string[];
   return <main className="mx-auto w-full max-w-6xl space-y-6 p-6">
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div><h1 className="text-3xl font-bold">Horizon 2.0</h1><p>News-driven research and paper trading</p></div>
@@ -49,7 +51,7 @@ export default function Home() {
     <Link className="inline-block text-blue-600 underline" href="/portfolio">Paper portfolio, positions and trade history</Link>
     <p className="text-sm">API: {health.error ? (health.error.includes("503") ? "Database unavailable" : "Unreachable") : health.value ? "Ready" : "Connecting"} · Updates every {POLL_INTERVAL_SECONDS} seconds · Page {offset / 20 + 1}</p>
     {loading && <p role="status">Loading dashboard…</p>}
-    {failures.length > 0 && <p role="alert" className="rounded border border-red-500 p-3">Could not refresh {failures.join("; ")}. Previously loaded data may be stale.</p>}
+    <DegradedBanner failures={failures} busy={loading} retry={() => { setLoading(true); setRevision(revision + 1); }} />
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="space-y-4"><h2 className="text-2xl font-semibold">Signals</h2>
         <FreshnessNote section={signals} now={checkedAt} />

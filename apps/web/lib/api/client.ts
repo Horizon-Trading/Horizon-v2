@@ -7,11 +7,25 @@ export const REQUEST_TIMEOUT_MS = 20000;
 export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   const base = "/api";
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-  const response = await fetch(base.replace(/\/$/, "") + path, {
-    cache: "no-store", signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-  });
-  if (!response.ok) throw new Error(response.status === 404 ? "Not found" : "API request failed (" + response.status + ")");
+  let response: Response;
+  try {
+    response = await fetch(base.replace(/\/$/, "") + path, {
+      cache: "no-store", signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError") throw new Error("Request timed out");
+    if (error instanceof TypeError) throw new Error("API unreachable");
+    throw error; // cancellations propagate unchanged
+  }
+  if (!response.ok) throw new Error(describeStatus(response.status));
   return response.json() as Promise<T>;
+}
+
+export function describeStatus(status: number): string {
+  if (status === 404) return "Not found";
+  if (status === 503) return "Data service unavailable (503)";
+  if (status === 502 || status === 504) return "API unreachable (" + status + ")";
+  return "API request failed (" + status + ")";
 }
 
 export const isAbort = (error: unknown) => error instanceof DOMException && error.name === "AbortError";

@@ -36,3 +36,11 @@ test("freshness reports loading, current, stale and failed data", () => {
   assert.equal(describeFreshness({ ...loaded, error: "offline" }, 3 * 3600000, minute).label,
     "Showing data updated 3 h ago; refresh failed: offline");
 });
+
+test("status codes map to readable degraded-state messages", async () => {
+  const { describeStatus } = await import("../lib/api/client.ts");
+  assert.equal(describeStatus(503), "Data service unavailable (503)");
+  assert.equal(describeStatus(504), "API unreachable (504)");
+  assert.equal(describeStatus(404), "Not found");
+  assert.equal(describeStatus(500), "API request failed (500)");
+});

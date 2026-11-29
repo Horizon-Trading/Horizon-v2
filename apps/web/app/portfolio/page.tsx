@@ -5,6 +5,7 @@ import { getPortfolio, getOrders, getTrades, type Portfolio } from "@/lib/api/po
 import { applyResult, emptySection, type Section } from "@/lib/sections";
 import LineChart from "@/app/components/LineChart";
 import FreshnessNote from "@/app/components/FreshnessNote";
+import DegradedBanner from "@/app/components/DegradedBanner";
 import { object } from "@/app/components/QuantResults";
 import { startPolling } from "@/lib/poller";
 import { POLL_INTERVAL_MS } from "@/lib/polling";
@@ -18,6 +19,7 @@ export default function PortfolioPage() {
   const [tradePage,setTradePage]=useState<Section<Awaited<ReturnType<typeof getTrades>>>>(emptySection);
   const [offset,setOffset]=useState(0);
   const [checkedAt,setCheckedAt]=useState(0);
+  const [revision,setRevision]=useState(0);
   useEffect(()=>{
     let active=true;
     async function load(signal: AbortSignal) {
@@ -31,19 +33,19 @@ export default function PortfolioPage() {
     }
     const stop=startPolling(load,POLL_INTERVAL_MS);
     return ()=>{active=false;stop();};
-  },[offset]);
+  },[offset,revision]);
   function navigate(next:number){setOrderPage(emptySection());setTradePage(emptySection());setOffset(next);}
   const data=portfolio.value;
   const orders=orderPage.value??[];
   const trades=tradePage.value??[];
-  const failures=[portfolio.error&&"account: "+portfolio.error,orderPage.error&&"orders: "+orderPage.error,tradePage.error&&"trades: "+tradePage.error].filter(Boolean);
+  const failures=[portfolio.error&&"Account: "+portfolio.error,orderPage.error&&"Orders: "+orderPage.error,tradePage.error&&"Trades: "+tradePage.error].filter(Boolean) as string[];
   const snapshot=data?.snapshot;
   const brokerPositions=Array.isArray(snapshot?.broker_positions)?snapshot.broker_positions:[];
   return <main className="mx-auto w-full max-w-6xl space-y-6 p-6">
     <Link href="/" className="text-blue-600 underline">Back to dashboard</Link>
     <h1 className="text-3xl font-bold">Paper portfolio</h1>
     <FreshnessNote section={portfolio} now={checkedAt} />
-    {failures.length>0 && <p role="alert">Could not refresh {failures.join("; ")}. Previously loaded information may be stale.</p>}
+    <DegradedBanner failures={failures} retry={()=>setRevision(revision+1)} />
     {!data && !portfolio.error && <p role="status">Loading portfolio…</p>}
     {data && <>
       <p>Automatic paper submissions: {snapshot?.trading_enabled ? "Enabled" : "Disabled"}. Last recorded account change: {snapshot ? new Date(snapshot.captured_at).toLocaleString() : "Unavailable; start the worker"} (unchanged balances are re-recorded every six hours).</p>
