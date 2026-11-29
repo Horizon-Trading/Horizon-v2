@@ -11,7 +11,7 @@ import httpx
 
 def settings(**overrides):
     values = dict(
-        supabase_url="http://localhost", supabase_secret_key="test", alpaca_api_key_id="test",
+        supabase_url="http://localhost", supabase_secret_key="test", database_timeout_seconds=15, alpaca_api_key_id="test",
         alpaca_api_secret_key="test", alpaca_data_url="https://data.alpaca.markets/v2",
         alpaca_paper_url="https://paper-api.alpaca.markets/v2", paper_trading_enabled=False,
         trading_interval_seconds=30, recovery_interval_seconds=300,

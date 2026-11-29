@@ -1,4 +1,6 @@
-export const REQUEST_TIMEOUT_MS = 15000;
+// Longer than the proxy (15 s), which is longer than the API database timeout
+// (10 s), so the innermost layer fails first with a clear error.
+export const REQUEST_TIMEOUT_MS = 20000;
 
 // `signal` cancels a request the page no longer needs (page change, refresh,
 // unmount); the timeout bounds every request either way.

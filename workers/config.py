@@ -35,6 +35,7 @@ class Settings(BaseSettings):
 
     # Recurring schedules, in seconds. Bounds keep a typo from hammering the
     # database or silently stopping a loop.
+    database_timeout_seconds: float = Field(default=15, ge=1, le=120)
     recovery_interval_seconds: int = Field(default=300, ge=5, le=3600)
     # Used instead while the previous recovery cycle found due work.
     recovery_busy_interval_seconds: int = Field(default=30, ge=5, le=3600)

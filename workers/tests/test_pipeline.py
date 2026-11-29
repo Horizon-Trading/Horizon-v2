@@ -14,7 +14,7 @@ class PipelineTests(unittest.TestCase):
         config = ModuleType("config")
         config.settings = SimpleNamespace(
             supabase_url="http://localhost:54321",
-            supabase_secret_key="test",
+            supabase_secret_key="test", database_timeout_seconds=15,
             alpaca_data_url="https://data.alpaca.markets/v2",
             alpaca_news_url="wss://example.invalid",
             alpaca_api_key_id="test",

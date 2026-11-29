@@ -31,6 +31,7 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(settings.recovery_interval_seconds, 300)
         self.assertEqual(settings.trading_interval_seconds, 30)
         self.assertEqual(settings.recovery_batch_size, 20)
+        self.assertEqual(settings.database_timeout_seconds, 15)
 
     def test_schedule_intervals_are_configurable_and_bounded(self):
         with patch.dict(os.environ, {"RECOVERY_INTERVAL_SECONDS": "120", "TRADING_INTERVAL_SECONDS": "45"}, clear=True):

@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     # Seconds read-only feed/portfolio responses are shared between requests;
     # 0 disables. Kept well below the 60 s dashboard polling interval.
     api_cache_seconds: float = Field(default=10, ge=0, le=60)
+    # Upper bound for one database (PostgREST) request.
+    database_timeout_seconds: float = Field(default=10, ge=1, le=60)
 
     @model_validator(mode="after")
     def production_requires_token(self):

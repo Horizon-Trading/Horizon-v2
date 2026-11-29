@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 class FeatureRecoveryTests(unittest.TestCase):
     def setUp(self):
         config = ModuleType("config")
-        config.settings = SimpleNamespace(supabase_url="http://localhost", supabase_secret_key="test")
+        config.settings = SimpleNamespace(supabase_url="http://localhost", supabase_secret_key="test", database_timeout_seconds=15)
         repository = ModuleType("news.repository")
         self.db = repository.supabase = MagicMock()
         modules = patch.dict(sys.modules, {"config": config, "news.repository": repository})
@@ -67,7 +67,7 @@ class FeatureRecoveryTests(unittest.TestCase):
 class SnapshotFlagTests(unittest.TestCase):
     def test_complete_features_are_not_queued_for_recovery(self):
         config = ModuleType("config")
-        config.settings = SimpleNamespace(supabase_url="http://localhost", supabase_secret_key="test")
+        config.settings = SimpleNamespace(supabase_url="http://localhost", supabase_secret_key="test", database_timeout_seconds=15)
         with patch.dict(sys.modules, {"config": config}), patch("supabase.create_client", return_value=MagicMock()):
             sys.modules.pop("market_data.repository", None)
             repository = importlib.import_module("market_data.repository")

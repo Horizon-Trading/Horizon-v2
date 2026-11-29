@@ -1,7 +1,7 @@
 from typing import Any, cast
 from datetime import datetime, timedelta, timezone
 
-from supabase import create_client
+from supabase import ClientOptions, create_client
 from config import settings
 
 # The worker's only Supabase client: every repository imports it so the
@@ -9,6 +9,9 @@ from config import settings
 supabase = create_client(
     settings.supabase_url,
     settings.supabase_secret_key,
+    # Bounded: a stalled request fails as a transient error and is retried
+    # with backoff instead of blocking a cycle for the client default (120 s).
+    options=ClientOptions(postgrest_client_timeout=settings.database_timeout_seconds),
 )
 
 

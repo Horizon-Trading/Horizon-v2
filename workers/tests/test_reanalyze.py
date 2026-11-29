@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 class ReanalyzeTests(unittest.TestCase):
     def setUp(self):
         config = ModuleType("config")
-        config.settings = SimpleNamespace(supabase_url="http://localhost", supabase_secret_key="test")
+        config.settings = SimpleNamespace(supabase_url="http://localhost", supabase_secret_key="test", database_timeout_seconds=15)
         repository = ModuleType("news.repository")
         self.db = repository.supabase = MagicMock()
         modules = patch.dict(sys.modules, {"config": config, "news.repository": repository})
