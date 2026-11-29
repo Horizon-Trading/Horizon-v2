@@ -1,4 +1,7 @@
+import threading
+import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 from src import cache
@@ -33,3 +36,42 @@ class CacheTests(unittest.TestCase):
         for index in range(cache.MAX_ENTRIES + 50):
             cache.cached(index, lambda: index, ttl=60)
         self.assertLessEqual(len(cache._entries), cache.MAX_ENTRIES)
+
+    def test_concurrent_identical_requests_share_one_query(self):
+        started, release, calls = threading.Event(), threading.Event(), []
+
+        def slow():
+            calls.append(1)
+            started.set()
+            release.wait(5)
+            return "rows"
+
+        with ThreadPoolExecutor(4) as pool:
+            first = pool.submit(cache.cached, "feed", slow, 0)
+            started.wait(5)
+            followers = [pool.submit(cache.cached, "feed", slow, 0) for _ in range(3)]
+            time.sleep(0.2)  # let followers reach the pending result
+            release.set()
+            results = [first.result(5)] + [f.result(5) for f in followers]
+        self.assertEqual(results, ["rows"] * 4)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(cache._pending, {})
+
+    def test_followers_receive_the_leaders_error(self):
+        started, release = threading.Event(), threading.Event()
+
+        def failing():
+            started.set()
+            release.wait(5)
+            raise RuntimeError("timeout")
+
+        with ThreadPoolExecutor(2) as pool:
+            first = pool.submit(cache.cached, "feed", failing, 10)
+            started.wait(5)
+            follower = pool.submit(cache.cached, "feed", failing, 10)
+            time.sleep(0.2)
+            release.set()
+            for future in (first, follower):
+                with self.assertRaises(RuntimeError):
+                    future.result(5)
+        self.assertEqual(cache.cached("feed", lambda: "recovered", 10), "recovered")
