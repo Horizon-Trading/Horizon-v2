@@ -9,6 +9,8 @@ from trader.portfolio import capture_portfolio
 from core.runtime import configure_logging, record_status
 from core.recovery import recover_features
 from core.schedule import run_periodic
+from core import db_metrics
+from news.repository import supabase
 
 
 _recovery_found_work = False
@@ -41,11 +43,19 @@ async def report_portfolio():
     await run_periodic("portfolio", capture_portfolio, 60, settings.failure_backoff_max_seconds)
 
 
+async def report_database_metrics():
+    while True:
+        await asyncio.sleep(settings.heartbeat_interval_seconds)
+        db_metrics.log_summary()
+
+
 async def main():
+    db_metrics.install(supabase)
     recovery = asyncio.create_task(recover_pending())
     trading = asyncio.create_task(run_trader())
     portfolio = asyncio.create_task(report_portfolio())
-    background = (recovery, trading, portfolio)
+    metrics = asyncio.create_task(report_database_metrics())
+    background = (recovery, trading, portfolio, metrics)
     try:
         async for article in stream_news():
             await asyncio.to_thread(process_news, article)

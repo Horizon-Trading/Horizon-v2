@@ -7,14 +7,16 @@ import time
 
 class JsonFormatter(logging.Formatter):
     def format(self, record):
-        return json.dumps(
-            {
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-                "level": record.levelname,
-                "logger": record.name,
-                "message": record.getMessage(),
-            }
-        )
+        entry = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        # Structured measurements passed with extra={"metrics": {...}}.
+        if isinstance(getattr(record, "metrics", None), dict):
+            entry["metrics"] = record.metrics
+        return json.dumps(entry)
 
 
 def configure_logging(level):
