@@ -46,3 +46,35 @@ class RetryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RetryStormTests(unittest.TestCase):
+    def test_degraded_database_gets_a_single_attempt(self):
+        from core import db_metrics
+        operation = Mock(side_effect=httpx.ConnectError("offline"))
+        with patch.object(db_metrics, "degraded", return_value=True), patch("core.retry.time.sleep") as sleep:
+            with self.assertRaises(httpx.ConnectError):
+                retry_persistence(operation)
+        self.assertEqual(operation.call_count, 1)
+        sleep.assert_not_called()
+
+    def test_burst_during_outage_is_bounded(self):
+        # 20 articles during an outage: without the breaker each would make
+        # three attempts; once degraded, each makes one.
+        from core import db_metrics
+        db_metrics._failures.clear()
+        db_metrics._degraded = False
+        self.addCleanup(db_metrics._failures.clear)
+        attempts = []
+
+        def write():
+            attempts.append(1)
+            db_metrics.record("news_articles:POST", 0.01, True, overloaded=True)
+            raise httpx.ConnectError("offline")
+
+        with patch("core.retry.time.sleep"), self.assertLogs("core.db_metrics", "WARNING"):
+            for _ in range(20):
+                with self.assertRaises(httpx.ConnectError):
+                    retry_persistence(write)
+        self.assertEqual(len(attempts), 3 + 19)
+        db_metrics._degraded = False

@@ -34,11 +34,18 @@ def backoff_delay(failures: int, base: float, maximum: float, rng=None) -> float
 
 
 def retry_persistence(operation):
-    """Retry only idempotent persistence, never broker order submissions."""
+    """Retry only idempotent persistence, never broker order submissions.
+
+    While the database is already marked degraded, make a single attempt:
+    retrying every write of a news burst against a failing database would
+    multiply its load (a retry storm) without improving the outcome.
+    """
+    from core import db_metrics
+
     for attempt in range(3):
         try:
             return operation()
         except Exception as exc:
-            if attempt == 2 or not is_transient_failure(exc):
+            if attempt == 2 or not is_transient_failure(exc) or db_metrics.degraded():
                 raise
             time.sleep(backoff_delay(attempt + 1, 0.5, 4))
