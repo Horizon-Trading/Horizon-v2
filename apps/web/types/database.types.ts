@@ -707,6 +707,7 @@ export type Database = {
         Returns: string
       }
       portfolio_trade_stats: { Args: never; Returns: Json }
+      recovery_backlog: { Args: never; Returns: Json }
     }
     Enums: {
       [_ in never]: never

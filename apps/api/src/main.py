@@ -81,4 +81,6 @@ def ready():
 
 @app.get("/status")
 def status():
-    return {"workers": supabase.table("worker_status").select(WORKER_STATUS_COLUMNS).execute().data}
+    """Worker heartbeats and recovery queue sizes (served by partial indexes)."""
+    return {"workers": supabase.table("worker_status").select(WORKER_STATUS_COLUMNS).execute().data,
+            "recovery_backlog": supabase.rpc("recovery_backlog").execute().data}

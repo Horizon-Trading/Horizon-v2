@@ -98,8 +98,8 @@ def capture_snapshot(event: dict) -> dict | None:
         raise
 
 
-def recover_snapshots(batch_size: int = 20) -> int:
-    """Process due snapshot and signal work; returns how many events were due."""
+def recover_snapshots(batch_size: int = 20) -> dict[str, int]:
+    """Process due snapshot and signal work; returns how many events were due per queue."""
     # Bounded batches: a large backlog drains over successive cycles instead
     # of being loaded into memory at once.
     snapshot_events = pending_snapshot_events(batch_size)
@@ -128,7 +128,7 @@ def recover_snapshots(batch_size: int = 20) -> int:
             except Exception as bookkeeping:
                 logger.warning("Signal retry bookkeeping failed event_id=%s error=%s",
                                event["id"], type(bookkeeping).__name__)
-    return len(snapshot_events) + len(signal_events)
+    return {"snapshots": len(snapshot_events), "signals": len(signal_events)}
 
 
 def article_record(article: dict, events: list[dict] | None = None) -> dict:

@@ -36,4 +36,19 @@ begin
         raise exception 'pending signal discovery does not use its index: %', plan;
     end if;
 end $$;
+-- Backlog counts read only the pending partial indexes.
+do $$
+declare plan text := ''; line text; backlog jsonb := public.recovery_backlog();
+begin
+    for line in execute $q$explain (costs off) select count(*) from public.news_events
+        where awaiting_snapshot and snapshot_attempts < 5$q$ loop
+        plan := plan || line || E'\n';
+    end loop;
+    if plan not like '%news_events_awaiting_snapshot_idx%' then
+        raise exception 'snapshot backlog count does not use its index: %', plan;
+    end if;
+    if not backlog ?& array['snapshots', 'snapshots_due', 'signals', 'features', 'oldest_pending_snapshot'] then
+        raise exception 'unexpected backlog shape %', backlog;
+    end if;
+end $$;
 rollback;

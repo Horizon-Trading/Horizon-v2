@@ -114,12 +114,21 @@ class AdaptiveRecoveryTests(unittest.TestCase):
 
     def interval_after(self, snapshots, features):
         with (
-            patch.object(self.run_module, "recover_snapshots", return_value=snapshots),
+            patch.object(self.run_module, "recover_snapshots", return_value={"snapshots": snapshots, "signals": 0}),
             patch.object(self.run_module, "recover_features", return_value=features),
             patch.object(self.run_module, "record_status"),
         ):
             self.run_module.recovery_cycle()
         return self.run_module.recovery_interval()
+
+    def test_backlog_is_logged_and_saturation_warns(self):
+        with self.assertLogs("core.run", level="INFO") as logs:
+            self.interval_after(2, 0)
+        self.assertEqual(logs.records[0].levelname, "INFO")
+        self.assertEqual(logs.records[0].metrics["recovery_due"], {"snapshots": 2, "signals": 0, "features": 0})
+        with self.assertLogs("core.run", level="WARNING") as logs:
+            self.interval_after(20, 0)
+        self.assertEqual(logs.records[0].metrics["saturated"], ["snapshots"])
 
     def test_empty_queues_use_idle_interval(self):
         self.assertEqual(self.interval_after(0, 0), 300)

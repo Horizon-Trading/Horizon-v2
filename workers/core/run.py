@@ -12,15 +12,23 @@ from core.schedule import run_periodic
 from core import db_metrics
 from news.repository import supabase
 
+logger = logging.getLogger(__name__)
+
 
 _recovery_found_work = False
 
 
 def recovery_cycle():
     global _recovery_found_work
-    due = recover_snapshots(settings.recovery_batch_size)
-    due += recover_features(settings.recovery_batch_size)
-    _recovery_found_work = due > 0
+    batch = settings.recovery_batch_size
+    due = {**recover_snapshots(batch), "features": recover_features(batch)}
+    _recovery_found_work = any(due.values())
+    # A full batch means more work is waiting than one cycle handles.
+    saturated = sorted(queue for queue, count in due.items() if count >= batch)
+    log = logger.warning if saturated else logger.info
+    log("Recovery cycle due_snapshots=%s due_signals=%s due_features=%s saturated=%s",
+        due["snapshots"], due["signals"], due["features"], ",".join(saturated) or "none",
+        extra={"metrics": {"recovery_due": due, "batch_size": batch, "saturated": saturated}})
     record_status("recovery", "ok")
 
 
