@@ -27,7 +27,7 @@ def get_signals(response: Response, limit: int = Query(50, ge=1, le=100), offset
         raise HTTPException(status_code=422, detail="Invalid cursor")
     query = query.order("created_at", desc=True).order("id")
     page = query.limit(limit) if cursor else query.range(offset, offset + limit - 1)
-    rows = cached(("signals", limit, offset, cursor), lambda: page.execute().data)
+    rows = cached(("signals", limit, offset, cursor), lambda: page.execute().data, response=response)
     if len(rows) == limit:
         response.headers["X-Next-Cursor"] = encode_cursor(rows[-1]["created_at"], rows[-1]["id"])
     return [enrich_signal(row) for row in rows]

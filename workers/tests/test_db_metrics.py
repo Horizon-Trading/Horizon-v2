@@ -1,6 +1,8 @@
 import json
 import logging
+import time
 import unittest
+import unittest.mock
 
 import httpx
 
@@ -17,7 +19,14 @@ class FakeClient:
 
 class DatabaseMetricsTests(unittest.TestCase):
     def setUp(self):
+        self.reset()
+        self.addCleanup(self.reset)
+
+    @staticmethod
+    def reset():
         db_metrics.take_summary()
+        db_metrics._failures.clear()
+        db_metrics._degraded = False
 
     def test_requests_are_counted_per_operation(self):
         client = FakeClient(lambda request: httpx.Response(503 if "rpc" in request.url.path else 200, json=[]))
@@ -43,6 +52,20 @@ class DatabaseMetricsTests(unittest.TestCase):
             client.postgrest.session.get("/signals")
         summary = db_metrics.take_summary()
         self.assertEqual((summary["requests"], summary["errors"]), (1, 1))
+
+    def test_repeated_server_failures_mark_the_database_degraded(self):
+        client = FakeClient(lambda request: httpx.Response(503 if "signals" in request.url.path else 400))
+        db_metrics.install(client)
+        for _ in range(5):
+            client.postgrest.session.get("/orders")  # client errors are not overload
+        self.assertFalse(db_metrics.degraded())
+        with self.assertLogs("core.db_metrics", level="WARNING"):
+            for _ in range(3):
+                client.postgrest.session.get("/signals")
+            self.assertTrue(db_metrics.degraded())
+        with unittest.mock.patch.object(db_metrics.time, "monotonic", return_value=time.monotonic() + 121):
+            with self.assertLogs("core.db_metrics", level="INFO"):
+                self.assertFalse(db_metrics.degraded(), "recovers once failures age out")
 
     def test_summary_is_logged_as_structured_json(self):
         db_metrics.record("signals:POST", 0.02, False)

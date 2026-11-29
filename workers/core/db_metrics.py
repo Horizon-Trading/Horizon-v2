@@ -7,6 +7,7 @@ Nothing is written to the database, so measuring adds no database load.
 import logging
 import threading
 import time
+from collections import deque
 
 import httpx
 
@@ -14,6 +15,12 @@ logger = logging.getLogger(__name__)
 _lock = threading.Lock()
 _window_started = time.monotonic()
 _stats: dict[str, dict[str, float]] = {}
+# Recent database-side failures (5xx, 429, timeouts, connection errors),
+# used to shed nonessential work while the database is struggling.
+DEGRADED_WINDOW_SECONDS = 120
+DEGRADED_FAILURES = 3
+_failures: deque[float] = deque(maxlen=64)
+_degraded = False
 
 
 def operation_name(request: httpx.Request) -> str:
@@ -22,8 +29,10 @@ def operation_name(request: httpx.Request) -> str:
     return path.replace("/", ".") + ":" + request.method
 
 
-def record(operation: str, seconds: float, failed: bool) -> None:
+def record(operation: str, seconds: float, failed: bool, overloaded: bool = False) -> None:
     with _lock:
+        if overloaded:
+            _failures.append(time.monotonic())
         stats = _stats.setdefault(operation, {"count": 0, "errors": 0, "total_ms": 0.0, "max_ms": 0.0})
         stats["count"] += 1
         stats["errors"] += int(failed)
@@ -45,13 +54,35 @@ def install(client) -> None:
         try:
             response = send(request, *args, **kwargs)
         except Exception:
-            record(operation_name(request), time.perf_counter() - started, True)
+            record(operation_name(request), time.perf_counter() - started, True, overloaded=True)
             raise
-        record(operation_name(request), time.perf_counter() - started, response.status_code >= 400)
+        status = response.status_code
+        record(operation_name(request), time.perf_counter() - started, status >= 400,
+               overloaded=status >= 500 or status == 429)
         return response
 
     measured_send.horizon_measured = True  # type: ignore[attr-defined]
     session.send = measured_send
+
+
+def degraded() -> bool:
+    """True while recent requests show the database failing or overloaded.
+
+    Logs once when the state changes. Nonessential work checks this and
+    steps aside; ingestion, recovery of snapshots/signals and trading
+    safety never do.
+    """
+    global _degraded
+    with _lock:
+        cutoff = time.monotonic() - DEGRADED_WINDOW_SECONDS
+        recent = sum(1 for at in _failures if at >= cutoff)
+        now_degraded = recent >= DEGRADED_FAILURES
+        changed, _degraded = now_degraded != _degraded, now_degraded
+    if changed:
+        (logger.warning if now_degraded else logger.info)(
+            "Database degraded=%s recent_failures=%s; nonessential work %s",
+            now_degraded, recent, "paused" if now_degraded else "resumed")
+    return now_degraded
 
 
 def take_summary() -> dict:

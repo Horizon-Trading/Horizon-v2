@@ -142,6 +142,20 @@ class AdaptiveRecoveryTests(unittest.TestCase):
         features.assert_not_called()
         snapshots.assert_called_once()
 
+    def test_degraded_database_sheds_nonessential_work(self):
+        with (
+            patch.object(self.run_module.db_metrics, "degraded", return_value=True),
+            patch.object(self.run_module, "recover_snapshots", return_value={"snapshots": 1, "signals": 0}) as snapshots,
+            patch.object(self.run_module, "recover_features") as features,
+            patch.object(self.run_module, "capture_portfolio") as capture,
+            patch.object(self.run_module, "record_status"),
+        ):
+            self.run_module.recovery_cycle()
+            self.run_module.portfolio_cycle()
+        snapshots.assert_called_once()
+        features.assert_not_called()
+        capture.assert_not_called()
+
     def test_portfolio_capture_can_be_suspended(self):
         self.run_module.settings.portfolio_capture_enabled = False
         with patch.object(self.run_module, "run_periodic") as periodic, self.assertLogs("core.run", "WARNING"):

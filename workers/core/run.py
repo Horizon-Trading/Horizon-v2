@@ -22,7 +22,8 @@ def recovery_cycle():
     global _recovery_found_work
     batch = settings.recovery_batch_size
     # Historical features only enrich scores; they can be suspended under load.
-    features = recover_features(batch) if settings.feature_recovery_enabled else 0
+    run_features = settings.feature_recovery_enabled and not db_metrics.degraded()
+    features = recover_features(batch) if run_features else 0
     due = {**recover_snapshots(batch), "features": features}
     _recovery_found_work = any(due.values())
     # A full batch means more work is waiting than one cycle handles.
@@ -53,7 +54,13 @@ async def report_portfolio():
     if not settings.portfolio_capture_enabled:
         logger.warning("Portfolio capture suspended by PORTFOLIO_CAPTURE_ENABLED=false")
         return
-    await run_periodic("portfolio", capture_portfolio, 60, settings.failure_backoff_max_seconds)
+    await run_periodic("portfolio", portfolio_cycle, 60, settings.failure_backoff_max_seconds)
+
+
+def portfolio_cycle():
+    # Reporting is nonessential: skip it while the database is failing.
+    if not db_metrics.degraded():
+        capture_portfolio()
 
 
 def log_throughput():

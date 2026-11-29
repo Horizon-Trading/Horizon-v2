@@ -75,3 +75,23 @@ class CacheTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     future.result(5)
         self.assertEqual(cache.cached("feed", lambda: "recovered", 10), "recovered")
+
+    def test_database_failure_serves_recent_value_marked_stale(self):
+        from fastapi import Response
+        from postgrest.exceptions import APIError
+        def down():
+            raise APIError({"code": "57014", "message": "timeout", "details": None, "hint": None})
+        with patch.object(cache, "monotonic", side_effect=[0, 30, 30 + cache.STALE_SECONDS + 20]):
+            cache.cached("feed", lambda: ["rows"], ttl=10)
+            response = Response()
+            self.assertEqual(cache.cached("feed", down, ttl=10, response=response), ["rows"])
+            self.assertEqual(response.headers["X-Data-Stale"], "true")
+            self.assertEqual(response.headers["X-Data-Age-Seconds"], "20")
+            with self.assertRaises(APIError):
+                cache.cached("feed", down, ttl=10)
+
+    def test_programming_errors_are_never_hidden_by_stale_data(self):
+        cache.cached("feed", lambda: ["rows"], ttl=0.001)
+        time.sleep(0.01)
+        with self.assertRaises(KeyError):
+            cache.cached("feed", lambda: {}["missing"], ttl=10)
