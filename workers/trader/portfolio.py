@@ -89,7 +89,8 @@ def capture_portfolio() -> None:
     row["trading_enabled"]=settings.paper_trading_enabled
     fields=("symbol","qty","avg_entry_price","current_price","market_value","unrealized_pl")
     row["broker_positions"]=[{key:position.get(key) for key in fields} for position in positions]
-    if _history_checked is None or (now-_history_checked).total_seconds()>=settings.portfolio_history_refresh_seconds:
+    if settings.portfolio_history_enabled and (
+            _history_checked is None or (now-_history_checked).total_seconds()>=settings.portfolio_history_refresh_seconds):
         refresh_history(now, row)
     _last_capture=now
     state={key:value for key,value in row.items() if key!="history_error"}

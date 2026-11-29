@@ -44,6 +44,11 @@ class Settings(BaseSettings):
     heartbeat_interval_seconds: int = Field(default=300, ge=30, le=3600)
     # Rows fetched per recovery query; a backlog drains over several cycles.
     recovery_batch_size: int = Field(default=20, ge=1, le=100)
+    # Workload controls for incidents: suspend nonessential work without
+    # touching ingestion, snapshot/signal recovery or trading safety.
+    feature_recovery_enabled: bool = True
+    portfolio_capture_enabled: bool = True
+    portfolio_history_enabled: bool = True
     # Upper bound for exponential backoff after transient database failures.
     failure_backoff_max_seconds: int = Field(default=600, ge=30, le=3600)
     # Minimum spacing between portfolio snapshots while the market is open.

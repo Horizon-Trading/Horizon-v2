@@ -96,7 +96,8 @@ class DisabledTradingTests(unittest.TestCase):
 class AdaptiveRecoveryTests(unittest.TestCase):
     def setUp(self):
         config = ModuleType("config")
-        config.settings = settings(recovery_busy_interval_seconds=30, recovery_batch_size=20)
+        config.settings = settings(recovery_busy_interval_seconds=30, recovery_batch_size=20,
+                                   feature_recovery_enabled=True, portfolio_capture_enabled=True)
         stream = ModuleType("news.stream")
         stream.stream_news = MagicMock()
         modules = patch.dict(sys.modules, {"config": config, "news.stream": stream})
@@ -129,6 +130,23 @@ class AdaptiveRecoveryTests(unittest.TestCase):
         with self.assertLogs("core.run", level="WARNING") as logs:
             self.interval_after(20, 0)
         self.assertEqual(logs.records[0].metrics["saturated"], ["snapshots"])
+
+    def test_feature_recovery_can_be_suspended(self):
+        self.run_module.settings.feature_recovery_enabled = False
+        with (
+            patch.object(self.run_module, "recover_snapshots", return_value={"snapshots": 0, "signals": 0}) as snapshots,
+            patch.object(self.run_module, "recover_features") as features,
+            patch.object(self.run_module, "record_status"),
+        ):
+            self.run_module.recovery_cycle()
+        features.assert_not_called()
+        snapshots.assert_called_once()
+
+    def test_portfolio_capture_can_be_suspended(self):
+        self.run_module.settings.portfolio_capture_enabled = False
+        with patch.object(self.run_module, "run_periodic") as periodic, self.assertLogs("core.run", "WARNING"):
+            asyncio.run(self.run_module.report_portfolio())
+        periodic.assert_not_called()
 
     def test_empty_queues_use_idle_interval(self):
         self.assertEqual(self.interval_after(0, 0), 300)

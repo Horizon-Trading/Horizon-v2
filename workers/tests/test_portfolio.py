@@ -13,7 +13,7 @@ class PortfolioCaptureTests(unittest.TestCase):
         config = ModuleType("config")
         config.settings = SimpleNamespace(paper_trading_enabled=True, portfolio_open_interval_seconds=300,
                                           portfolio_closed_interval_seconds=3600,
-                                          portfolio_history_refresh_seconds=3600,
+                                          portfolio_history_refresh_seconds=3600, portfolio_history_enabled=True,
                                           portfolio_unchanged_max_seconds=21600,
                                           alpaca_paper_url="https://paper-api.alpaca.markets/v2")
         self.settings = config.settings
@@ -135,6 +135,13 @@ class PortfolioCaptureTests(unittest.TestCase):
         self.portfolio.capture_portfolio()
         history_calls = [c for c in self.broker.call_args_list if c.args[1] == "/account/portfolio/history"]
         self.assertEqual(len(history_calls), 2)
+
+    def test_history_refresh_can_be_suspended(self):
+        self.settings.portfolio_history_enabled = False
+        self.latest(301)
+        self.portfolio.capture_portfolio()
+        self.assertEqual(self.inserts(), 1, "account snapshots continue")
+        self.assertFalse([c for c in self.broker.call_args_list if c.args[1] == "/account/portfolio/history"])
 
     def test_unchanged_account_is_skipped_until_max_age(self):
         global ACCOUNT
