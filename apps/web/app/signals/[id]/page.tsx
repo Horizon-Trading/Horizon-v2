@@ -21,7 +21,7 @@ export default function SignalPage({ params }: { params: Promise<{id: string}> }
   return <main className="mx-auto w-full max-w-4xl space-y-6 p-6">
     <Link className="text-blue-600 underline" href="/">Back to dashboard</Link>
     <h1 className="text-2xl font-bold">Signal detail</h1>
-    {error ? <p role="alert" className="rounded border border-amber-500 bg-amber-50 p-3">{error === "Not found" ? "This signal does not exist." : "Signal could not be loaded: " + error + ". Reload the page to try again."}</p> : signal ? <>
+    {error ? <p role="alert" className="rounded border border-amber-500 bg-amber-50 p-3 text-amber-950 dark:bg-amber-950 dark:text-amber-50">{error === "Not found" ? "This signal does not exist." : "Signal could not be loaded: " + error + ". Reload the page to try again."}</p> : signal ? <>
       <SignalCard signal={signal} />
       <QuantResults signal={signal} />
       <section className="space-y-3"><h2 className="text-xl font-semibold">Analysis history</h2>
