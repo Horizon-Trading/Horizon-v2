@@ -394,3 +394,20 @@ Check connection use in production (read-only):
 select usename, application_name, state, count(*)
 from pg_stat_activity group by 1, 2, 3 order by 4 desc;
 ```
+
+## 79. Trading safety verification
+
+The optimizations change how often and how much the trader reads, not what
+it decides. Verified by `workers/tests/test_trading_safety.py`,
+`test_trading.py` and `test_schedule.py`:
+
+| Safety property | Status |
+| --- | --- |
+| Reconciliation runs every trading cycle, including when trading is disabled with open orders | unchanged (`DisabledTradingTests`) |
+| Disabled trading with no tracked orders rechecks hourly instead of every 30 s | new, no orders can exist to manage |
+| Entries are blocked on broker/local position mismatch, a possibly truncated open-order list, or any exit-processing error | unchanged, re-tested against the batched lookups |
+| Exits and reconciliation ignore the degraded-database heuristic | tested; only reporting and feature backfill shed load |
+| Stale live entries are cancelled | unchanged, now with one batched signal lookup |
+| Broker submissions are never retried by persistence retries; the trader never reads API-cached data | tested |
+| Order idempotency (client order ids, one entry per signal, one active exit per entry) | unchanged database constraints |
+| Signal scoring and qualification rules | unchanged; the trader reads `analysis->>direction` instead of the whole JSON and rebuilds the same shape |
