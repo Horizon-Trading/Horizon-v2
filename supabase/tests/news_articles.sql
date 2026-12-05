@@ -115,4 +115,23 @@ begin
         raise exception 'replayed ticker event must not duplicate';
     end if;
 end $$;
+-- New-shape writes: one payload per article, ticker events reference it.
+do $$
+declare article uuid;
+begin
+    insert into public.news_articles (provider, provider_article_id, title, url, published_at, symbols, raw_data)
+    values ('alpaca', 'shared-1', 'H', 'https://example.invalid', now(), array['AAA', 'BBB', 'CCC'],
+            jsonb_build_object('content', repeat('x', 4000)))
+    returning id into article;
+    insert into public.news_events (provider, provider_event_id, ticker, title, url, published_at, article_id)
+    select 'alpaca', 'shared-1', t, 'H', 'https://example.invalid', now(), article
+    from unnest(array['AAA', 'BBB', 'CCC']) t;
+    if (select count(*) from public.news_events where provider_event_id = 'shared-1' and raw_data is null
+        and article_id = article) <> 3 then
+        raise exception 'new ticker events must reference the article without a payload copy';
+    end if;
+    if (select count(*) from public.news_articles where provider_article_id = 'shared-1' and raw_data ? 'content') <> 1 then
+        raise exception 'the payload must be stored exactly once';
+    end if;
+end $$;
 rollback;

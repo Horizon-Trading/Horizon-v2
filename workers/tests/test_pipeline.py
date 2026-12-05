@@ -206,6 +206,32 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(record["symbols"], ["NVDA", "AMD", "TSM"])
         self.assertEqual([c.args[0]["article_id"] for c in save.call_args_list], ["article-1"] * 3)
 
+    def test_replayed_processed_article_touches_no_provider_or_scoring(self):
+        # A full stream replay: the article and both ticker events already
+        # exist and are complete, so nothing downstream runs again.
+        self.save_events.side_effect = lambda events: [
+            {**e, "id": "id-" + e["ticker"], "awaiting_snapshot": False, "awaiting_signal": False} for e in events]
+        with (
+            patch.object(self.process, "get_market_snapshot") as provider,
+            patch.object(self.process, "save_snapshot") as snapshot,
+            patch.object(self.process, "save_signal") as signal,
+        ):
+            self.process.process_news(self.article(["NVDA", "AMD"]))
+            self.process.process_news(self.article(["NVDA", "AMD"]))
+        self.assertEqual(self.save_article.call_count, 2)
+        provider.assert_not_called()
+        snapshot.assert_not_called()
+        signal.assert_not_called()
+        self.get_saved.assert_not_called()
+
+    def test_ticker_events_carry_no_provider_payload(self):
+        self.save_events.side_effect = lambda events: [{**e, "id": "id-" + e["ticker"]} for e in events]
+        with patch.object(self.process, "process_saved_event"):
+            self.process.process_news({**self.article(["NVDA", "AMD"]), "content": "x" * 5000})
+        events = self.save_events.call_args.args[0]
+        self.assertTrue(all("raw_data" not in event for event in events))
+        self.assertEqual(self.save_article.call_args.args[0]["raw_data"]["content"], "x" * 5000)
+
     def test_article_events_are_written_in_one_batch(self):
         self.save_events.side_effect = lambda events: [{**e, "id": "id-" + e["ticker"]} for e in events]
         with (
