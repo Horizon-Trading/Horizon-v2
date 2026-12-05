@@ -136,6 +136,43 @@ class PortfolioCaptureTests(unittest.TestCase):
         history_calls = [c for c in self.broker.call_args_list if c.args[1] == "/account/portfolio/history"]
         self.assertEqual(len(history_calls), 2)
 
+    def history_responses(self, *series):
+        responses = iter(series)
+        def respond(method, path, params=None):
+            if path == "/account/portfolio/history":
+                value = next(responses)
+                if isinstance(value, Exception):
+                    raise value
+                return value
+            return PortfolioCaptureTests.respond(self, method, path, params)
+        self.broker.side_effect = respond
+
+    def test_changed_history_is_stored_and_identical_history_is_not(self):
+        self.portfolio._last_history = None
+        first = {"timestamp": [1762300800], "equity": [100], "profit_loss_pct": [0], "base_value": 100}
+        second = {**first, "timestamp": [1762300800, 1762387200], "equity": [100, 101], "profit_loss_pct": [0, .01]}
+        self.history_responses(first, first, second)
+        for _ in range(3):
+            self.portfolio._history_checked = None
+            self.latest(4000)
+            self.portfolio.capture_portfolio()
+        self.assertEqual(self.db.table.return_value.upsert.call_count, 2)
+
+    def test_failed_history_is_reported_retried_and_does_not_block_snapshots(self):
+        self.portfolio._last_history = None
+        rows = []
+        self.db.table.return_value.insert.side_effect = lambda row: rows.append(row) or MagicMock()
+        self.history_responses(RuntimeError("broker down"), {"timestamp": [1762300800], "equity": [100],
+                                                              "profit_loss_pct": [0], "base_value": 100})
+        with self.assertLogs("trader.portfolio", "WARNING"):
+            self.latest(4000)
+            self.portfolio.capture_portfolio()
+        self.assertEqual(rows[0]["history_error"], "RuntimeError")
+        self.assertIsNone(self.portfolio._history_checked, "a failed refresh is retried next capture")
+        self.latest(4000)
+        self.portfolio.capture_portfolio()
+        self.assertEqual(self.db.table.return_value.upsert.call_count, 1)
+
     def test_history_refresh_can_be_suspended(self):
         self.settings.portfolio_history_enabled = False
         self.latest(301)
