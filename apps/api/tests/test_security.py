@@ -54,3 +54,15 @@ class SecurityTests(unittest.TestCase):
             db.supabase.table.assert_not_called()
             with self.assertLogs("src.main", level="WARNING"):
                 self.assertEqual(client.get("/ready").status_code, 503)
+
+
+class DatabaseTimeoutTests(unittest.TestCase):
+    def test_api_database_requests_are_bounded(self):
+        config = ModuleType("src.config")
+        config.settings = SimpleNamespace(supabase_url="http://localhost", supabase_secret_key="t",
+                                          database_timeout_seconds=10)
+        with patch.dict(sys.modules, {"src.config": config}), patch("supabase.create_client") as create:
+            sys.modules.pop("src.db", None)
+            import src.db  # noqa: F401
+            sys.modules.pop("src.db", None)
+        self.assertEqual(create.call_args.kwargs["options"].postgrest_client_timeout, 10)
