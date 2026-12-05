@@ -5,6 +5,10 @@ from types import ModuleType, SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 
+class Killed(BaseException):
+    """Stands in for the process dying mid-operation (not caught as Exception)."""
+
+
 class FeatureRecoveryTests(unittest.TestCase):
     def setUp(self):
         config = ModuleType("config")
@@ -57,6 +61,15 @@ class FeatureRecoveryTests(unittest.TestCase):
         self.assertEqual(len(self.updates()), 1)
         self.assertEqual(self.updates()[0]["feature_attempts"], 3)
         save.assert_not_called()
+
+    def test_kill_during_calculation_leaves_attempt_counted_and_work_pending(self):
+        self.query.execute.return_value.data = [self.snapshot(feature_attempts=1)]
+        with patch.object(self.recovery, "get_features", side_effect=Killed()):
+            with self.assertRaises(Killed):
+                self.recovery.recover_features()
+        self.assertEqual(len(self.updates()), 1, "only the pre-written attempt reached the database")
+        self.assertEqual(self.updates()[0]["feature_attempts"], 2)
+        self.assertNotIn("awaiting_features", self.updates()[0])
 
     def test_non_provider_snapshot_leaves_queue(self):
         self.query.execute.return_value.data = [self.snapshot(news_event={"provider": "seed"})]

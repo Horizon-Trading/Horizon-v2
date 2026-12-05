@@ -65,4 +65,24 @@ begin
         raise exception 'exhausted feature work must leave the queue';
     end if;
 end $$;
+-- Runbook transition (docs/incident-recovery.md): resetting an exhausted
+-- event's budget returns it to the snapshot queue; capture completes it.
+do $$
+declare event uuid;
+begin
+    insert into public.news_events(provider, provider_event_id, ticker, title, url, published_at,
+                                   snapshot_attempts, next_snapshot_attempt_at)
+    values ('alpaca', 'reset-1', 'GGG', 'T', 'https://example.invalid', now(), 5, now()) returning id into event;
+    if (select public.processing_state(n) from public.news_events n where id = event) <> 'snapshot_failed' then
+        raise exception 'exhausted event should be snapshot_failed';
+    end if;
+    update public.news_events set snapshot_attempts = 0, next_snapshot_attempt_at = now() where id = event;
+    if not exists (select 1 from public.pending_snapshot_events(100) p where p.id = event) then
+        raise exception 'reset event must be discoverable again';
+    end if;
+    insert into public.market_snapshots(news_event_id, ticker, price) values (event, 'GGG', 5);
+    if (select public.processing_state(n) from public.news_events n where id = event) <> 'pending_signal' then
+        raise exception 'captured event should move to pending_signal';
+    end if;
+end $$;
 rollback;

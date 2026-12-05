@@ -232,6 +232,41 @@ class PipelineTests(unittest.TestCase):
         self.assertTrue(all("raw_data" not in event for event in events))
         self.assertEqual(self.save_article.call_args.args[0]["raw_data"]["content"], "x" * 5000)
 
+    def test_kill_during_snapshot_retry_keeps_the_attempt_and_propagates(self):
+        class Killed(BaseException):
+            pass
+        event = {"id": "e", "ticker": "AAA", "awaiting_snapshot": True, "awaiting_signal": True,
+                 "snapshot_attempts": 2, "next_snapshot_attempt_at": "2000-01-01T00:00:00Z"}
+        with patch.object(self.process, "get_market_snapshot", side_effect=Killed()):
+            with self.assertRaises(Killed):
+                self.process.process_saved_event(event)
+        self.attempt.assert_called_once_with(event)  # written before the provider call
+
+    def test_kill_between_snapshot_and_signal_resumes_from_stored_snapshot(self):
+        class Killed(BaseException):
+            pass
+        event = {"id": "e", "ticker": "AAA", "awaiting_snapshot": True, "awaiting_signal": True, "snapshot_attempts": 0}
+        with (
+            patch.object(self.process, "get_market_snapshot", return_value={"price": 1}) as provider,
+            patch.object(self.process, "save_snapshot", return_value={"id": "s"}) as stored,
+            patch.object(self.process, "score_signal", side_effect=Killed()),
+        ):
+            with self.assertRaises(Killed):
+                self.process.process_saved_event(event)
+        stored.assert_called_once()
+        # The insert trigger cleared awaiting_snapshot; signal recovery resumes
+        # from the stored snapshot without another provider request.
+        resumed = {**event, "awaiting_snapshot": False}
+        self.get_saved.return_value = {"id": "s", "price": 1}
+        with (
+            patch.object(self.process, "get_market_snapshot") as provider,
+            patch.object(self.process, "score_signal", return_value={"score": 1}),
+            patch.object(self.process, "save_signal") as signal,
+        ):
+            self.process.process_saved_event(resumed)
+        provider.assert_not_called()
+        signal.assert_called_once_with({"score": 1})
+
     def test_article_events_are_written_in_one_batch(self):
         self.save_events.side_effect = lambda events: [{**e, "id": "id-" + e["ticker"]} for e in events]
         with (
