@@ -1,0 +1,82 @@
+# Rollback procedures: database performance changes
+
+No rollback step deletes historical data. Choose the smallest rollback
+that addresses the problem.
+
+## 1. Configuration rollback (no deploy)
+
+Most behaviour changes are settings. Restoring the old cadence, if a new
+interval turns out to be wrong:
+
+| Behaviour | Setting | Old value |
+| --- | --- | --- |
+| Idle recovery cadence | `RECOVERY_INTERVAL_SECONDS` | 30 |
+| Heartbeat writes | `HEARTBEAT_INTERVAL_SECONDS` | 30 (minimum allowed) |
+| Portfolio snapshots | `PORTFOLIO_OPEN_INTERVAL_SECONDS` / `PORTFOLIO_CLOSED_INTERVAL_SECONDS` | 60 / 300 (minimums) |
+| API response cache | `API_CACHE_SECONDS` | 0 |
+| Dashboard polling | `NEXT_PUBLIC_POLL_INTERVAL_SECONDS` | 30 (rebuild web) |
+| Feature recovery, portfolio capture/history | `*_ENABLED` | true |
+
+## 2. Code rollback (keep the new schema)
+
+Old code (commit `9d69efb`) runs against the new schema once two triggers
+are changed back:
+
+1. Stop the workers.
+2. Apply `supabase/rollback/performance_code_rollback.sql` as a new
+   migration (`npx supabase migration new rollback_performance_triggers`,
+   paste the file, `npx supabase db push --linked`). It removes the
+   skip-unchanged triggers (old code expects every upsert to return a row)
+   and restores insert-time signal history.
+3. Deploy the old API, web and worker code; start the workers.
+
+What remains and why it is safe:
+
+- New tables (`news_articles`, `portfolio_history`,
+  `portfolio_trade_totals`) keep their data; old code does not read them.
+- Event payloads released by the backfill stay on `news_articles`; the old
+  code never reads `news_events.raw_data` (the API strips it, reanalysis
+  uses title and summary). If a consumer needs per-event copies again:
+
+  ```sql
+  -- repeat until 0 rows; restores identical copies from the article
+  update public.news_events n set raw_data = a.raw_data
+  from public.news_articles a
+  where n.id in (select n2.id from public.news_events n2
+                 where n2.raw_data is null and n2.article_id is not null limit 2000)
+    and a.id = n.article_id;
+  ```
+
+  This re-duplicates payloads and costs I/O; run it in batches off-peak.
+- Recovery RPCs keep their signatures; their pending flags are maintained
+  by triggers, so they stay correct with old worker code.
+- The old portfolio page reads history from the newest snapshot; old
+  workers write it again on their next capture.
+
+Tested locally on the upgraded benchmark database
+(`docs/database-performance.md`, section 84).
+
+## 3. Rolling forward again
+
+Migrations already recorded as applied do not run twice. To re-enable the
+skip-unchanged triggers and revision-only history after a code rollback,
+create a new migration with the bodies of
+`20261122000400_skip_unchanged_writes.sql` (triggers only; the function
+still exists) and `20261122000500_signal_history_revisions.sql`, then
+deploy the new code as in `docs/migration-runbook.md`.
+
+## 4. Full schema rollback
+
+Not provided. Dropping the new tables or columns would delete articles,
+portfolio history and recovery bookkeeping that the rest of the system now
+relies on, which this project does not do. If a specific migration causes
+a problem, write a targeted forward migration (for example, drop one index
+or restore one function definition) and test it with the upgrade procedure
+in `docs/database-performance.md`, section 82.
+
+## 5. Restore from backup (last resort)
+
+Only for data corruption, and only with the project owner's explicit
+authorization: Supabase point-in-time recovery to a time before the
+migration window. Everything written after that point (news, orders,
+fills) is lost and must be reconciled against the broker.

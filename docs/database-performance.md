@@ -520,3 +520,12 @@ The portfolio history backfill time scales with the number of snapshots
 that embed history (one month of per-minute snapshots is roughly 43,000
 rows). It reads `portfolio_snapshots` with an ordinary shared lock, so the
 worker's inserts are not blocked.
+
+## 84. Rollback verification
+
+`supabase/rollback/performance_code_rollback.sql` was applied to the
+upgraded benchmark database (section 82). Afterwards, identical event
+replays and unchanged rescoring return a row again (as the old code
+expects), new signals get an insert-time history row, the recovery RPCs and
+`portfolio_trade_stats()` keep their shapes, and the optional payload
+restore statement in `docs/migration-rollback.md` runs. No rows were deleted.
