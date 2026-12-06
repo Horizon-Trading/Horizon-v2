@@ -454,3 +454,34 @@ Notes:
   which the planner cannot estimate, and showed a sequential scan. The
   trader (through PostgREST) sends the cutoff as a literal, which uses
   `signals_feed_idx`; the benchmark now does the same.
+
+## 81. Workload benchmark
+
+`supabase/benchmarks/workload.sql` replays one hour of steady-state work
+(no new news; ingestion is unchanged) and reads the database's own
+counters (`pg_stat_database` block accesses, WAL position). Same data as
+section 80; two runs each, warm cache.
+
+| Workload (per hour) | Before | After |
+| --- | ---: | ---: |
+| Buffers touched | 15,852,945 / 15,852,427 | 23,421 / 23,431 |
+| WAL written | 469 kB / 167 kB | 17 kB / 10 kB |
+| Recovery scans | 120 × 3 | 12 × 3 (idle) |
+| Trading cycles | 120 | 120 |
+| Heartbeat writes | 240 | 24 |
+| Portfolio snapshots | 60, each with a month of history | 12, without history |
+| Dashboard polls (one visible tab) | 120 | 60 |
+
+Steady-state buffer accesses fall by a factor of about 680.
+
+The hour is much worse than 120 × the single-query costs of section 80
+predict: run repeatedly, the old `pending_snapshot_events` read 65,692
+buffers per call instead of 4,916. Repeated calls get a generic plan, in
+which the parameterised `limit` is unknown, so the old anti-join plans for
+the full result. PostgREST also uses prepared statements, so production
+likely paid this higher cost. The new recovery queries use partial-index
+predicates that are constants and stay index-driven under generic plans
+(78–205 buffers per call in the same loop).
+
+These are local measurements on synthetic data. Production effect must be
+confirmed with Supabase's Disk I/O and memory reports after deployment.

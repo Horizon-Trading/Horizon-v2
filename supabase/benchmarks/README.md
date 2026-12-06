@@ -9,6 +9,7 @@ Never run these against production: the data scripts insert synthetic rows.
 | `measure.sql` | `pg_temp.measure(label, query)`: buffers, execution time and JSON response size of a warm run |
 | `queries_before.sql` | query shapes of the code at the branch base (`9d69efb`) |
 | `queries_after.sql` | query shapes of the optimized code |
+| `workload.sql` + `workload_before.sql` / `workload_after.sql` | one hour of steady-state worker and dashboard work; reports buffers and WAL |
 
 Reproduce (two empty local databases):
 
@@ -22,4 +23,11 @@ psql -d bench_after -c "select public.release_event_raw_data(2000)"   # repeat u
 psql -d bench_after -c "vacuum analyze" -f queries_after.sql
 ```
 
-Results are recorded in `docs/database-performance.md`, section 80.
+Workload (each database after the steps above):
+
+```sh
+psql -d bench_before -v workload=workload_before.sql -f workload.sql
+psql -d bench_after  -v workload=workload_after.sql  -f workload.sql
+```
+
+Results are recorded in `docs/database-performance.md`, sections 80 and 81.
