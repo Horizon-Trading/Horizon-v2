@@ -376,6 +376,19 @@ Only after the full pipeline works:
 - production Supabase
 - README screenshots/results
 
+## Database I/O
+
+The hosted database is constrained by disk I/O and memory, not storage.
+
+- Never delete historical news, signals, orders, trades or snapshots to save load.
+- Select explicit columns; never `select("*")` in a recurring path.
+- New periodic work needs a configurable interval and must not scan whole
+  tables: use flags with partial indexes, keyset pagination, or maintained totals.
+- Do not rewrite unchanged rows; compare first or rely on the existing
+  skip-unchanged triggers.
+- Measure before and after (`supabase/benchmarks`, `supabase/diagnostics`) and
+  record results in `docs/database-performance.md`.
+
 ## Scope Control
 
 This project needs to reach a finished state quickly.
