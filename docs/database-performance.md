@@ -411,3 +411,46 @@ it decides. Verified by `workers/tests/test_trading_safety.py`,
 | Broker submissions are never retried by persistence retries; the trader never reads API-cached data | tested |
 | Order idempotency (client order ids, one entry per signal, one active exit per entry) | unchanged database constraints |
 | Signal scoring and qualification rules | unchanged; the trader reads `analysis->>direction` instead of the whole JSON and rebuilds the same shape |
+
+## 80. Query benchmarks before and after
+
+Same synthetic data (60,000 events, 7 days of per-minute portfolio
+snapshots, 5,000 closed trades) on PostgreSQL 18, warm cache.
+"Before": migrations up to the branch base and the branch-base query
+shapes. "After": all migrations, articles backfilled and event payloads
+released, optimized query shapes. Reproduce with `supabase/benchmarks/`.
+
+| Operation | Buffers before | Buffers after | ms before | ms after | Response bytes before | after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| recovery: pending snapshots | 4,916 | 73 | 13.65 | 0.18 | 57,010 | 6,576 |
+| recovery: pending signals | 4,991 | 93 | 12.99 | 0.18 | 28,508 | 3,298 |
+| recovery: features | 5,453 | 1 | 9.15 | 0.01 | 0 | 0 |
+| `GET /news` page 1 | 7 | 20 | 0.11 | 0.06 | 57,010 | 10,576 |
+| `GET /signals` page 1 | 146 | 165 | 0.72 | 0.16 | 120,418 | 14,698 |
+| `GET /portfolio` snapshot | 3 | 3 | 0.02 | 0.01 | 1,577 | 479 |
+| `GET /portfolio` trade stats | 57 | 41 | 0.56 | 0.01 | 120 | 120 |
+| trader: entry candidates | 52 | 60 | 0.26 | 0.05 | 42,145 | 2,791 |
+
+Cadence matters as much as cost per call. Recovery ran all three scans
+every 30 s: 15,360 buffers × 2,880 cycles ≈ 44.2 M buffers (≈ 338 GiB of
+logical reads) per day at this size, growing with history. Idle recovery
+now runs every 300 s at 167 buffers ≈ 48 k buffers (≈ 0.37 GiB) per day and
+no longer grows with history; when work is pending it runs every 30 s on
+the same index-only paths.
+
+Notes:
+
+- Trade stats now read a one-row totals table; the remaining 41 buffers
+  are function-call overhead and stay constant, while the old aggregate
+  grows with every trade (433 buffers at 20,000 trades, section 48).
+- `/news` and `/signals` read slightly more buffers after the one-time
+  backfill because linking articles and releasing payloads rewrote every
+  event row, scattering the newest rows across pages. New events are
+  inserted contiguously, so this fades as news arrives; responses are
+  5–8× smaller and the API shares one read per 10 s across all viewers.
+- Entry-candidate buffers are equal within noise; the response shrinks
+  15× because the analysis JSON is no longer transferred every 30 s.
+- A first version of this benchmark used a subquery for the entry cutoff,
+  which the planner cannot estimate, and showed a sequential scan. The
+  trader (through PostgREST) sends the cutoff as a literal, which uses
+  `signals_feed_idx`; the benchmark now does the same.
