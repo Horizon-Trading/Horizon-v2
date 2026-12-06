@@ -95,3 +95,12 @@ class CacheTests(unittest.TestCase):
         time.sleep(0.01)
         with self.assertRaises(KeyError):
             cache.cached("feed", lambda: {}["missing"], ttl=10)
+
+
+class EnvironmentExampleTests(unittest.TestCase):
+    def test_every_api_setting_is_documented(self):
+        from pathlib import Path
+        from src.config import Settings
+        root = Path(__file__).resolve().parents[1]
+        examples = (root / ".env.example").read_text() + (root.parents[1] / ".env.example").read_text()
+        self.assertEqual([name for name in Settings.model_fields if name.upper() not in examples], [])

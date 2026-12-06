@@ -44,3 +44,13 @@ class ConfigTests(unittest.TestCase):
             with self.subTest(name=name, value=value), patch.dict(os.environ, {}, clear=True):
                 with self.assertRaises(ValidationError):
                     Settings(_env_file=None, **{**CREDENTIALS, name: value})
+
+
+class EnvironmentExampleTests(unittest.TestCase):
+    def test_every_worker_setting_is_documented_in_env_example(self):
+        from pathlib import Path
+        example = (Path(__file__).resolve().parents[2] / ".env.example").read_text()
+        # APP_HOST/APP_PORT belong to the API and are documented there.
+        missing = [name for name in Settings.model_fields
+                   if name.upper() not in example and name not in ("app_host", "app_port")]
+        self.assertEqual(missing, [])
