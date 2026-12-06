@@ -485,3 +485,38 @@ predicates that are constants and stay index-driven under generic plans
 
 These are local measurements on synthetic data. Production effect must be
 confirmed with Supabase's Disk I/O and memory reports after deployment.
+
+## 82. Local migration validation
+
+Two paths, on a disposable PostgreSQL 18 cluster (the project's Supabase
+config targets 17; no 18-only features are used). `npx supabase db reset`
+was not run because it discards the local Supabase database; run it before
+deploying.
+
+**Clean database:** all migrations, `seed.sql` and the 12 files in
+`supabase/tests/` pass.
+
+**Upgrade of a populated database:** the branch-base schema with the
+benchmark data (60,000 events, 59,980 snapshots, 59,970 signals, 10,200
+portfolio snapshots with embedded history, 5,000 trades), then every new
+migration in order:
+
+| Migration | Time |
+| --- | ---: |
+| `20261114000100_portfolio_history` (backfills daily rows from embedded snapshot history) | 4,276 ms |
+| `20261115000700_pending_signal_flag` (marks the pending tail) | 156 ms |
+| `20261115000400_backfill_news_articles` (function and partial index) | 185 ms |
+| each of the remaining 18 migrations | 34–80 ms |
+| `backfill_news_articles` + `release_event_raw_data` (run after, in batches) | 13,230 ms |
+
+- Row counts of events, snapshots, signals, signal history, portfolio
+  snapshots, positions and orders are identical before and after.
+- `supabase/diagnostics/09_upgrade_integrity.sql` reports all 8 checks ok:
+  flags match snapshot/signal existence, every event is linked to its
+  article, released payloads remain on the article, trade totals equal a
+  full aggregate, and portfolio history covers the embedded history.
+
+The portfolio history backfill time scales with the number of snapshots
+that embed history (one month of per-minute snapshots is roughly 43,000
+rows). It reads `portfolio_snapshots` with an ordinary shared lock, so the
+worker's inserts are not blocked.
