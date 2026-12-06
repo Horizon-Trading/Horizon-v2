@@ -146,7 +146,8 @@ back off when the database fails. Local benchmarks (synthetic data) show about
 680× fewer buffer accesses per steady-state hour; production effect is not yet
 confirmed.
 
-- [Database performance notes and benchmarks](docs/database-performance.md)
+- [Optimization report](docs/optimization-report.md) and
+  [performance notes and benchmarks](docs/database-performance.md)
 - [Incident recovery](docs/incident-recovery.md) and
   [diagnostic queries](supabase/diagnostics/README.md)
 - [Production migration runbook](docs/migration-runbook.md) and
