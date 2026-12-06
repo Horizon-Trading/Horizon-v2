@@ -23,6 +23,17 @@ Mocked broker tests are not evidence of real fills. Vercel configuration is
 prepared for review; production deployment and Supabase selection remain
 outstanding. See [Vercel setup](docs/vercel.md).
 
+Validation on December 6, 2026 (database performance changes, macOS, local
+PostgreSQL 18):
+
+- 131 worker and 26 API tests passed.
+- All 33 migrations, seed data and 12 SQL regression suites passed on a clean
+  database; the 21 new migrations also upgraded a populated pre-change
+  database with unchanged row counts (see `docs/database-performance.md`).
+- TypeScript, ESLint, 15 web unit tests and the production webpack build passed.
+- C++ Release / CTest passed (AppleClang).
+- Not re-run on this date: Docker builds, npm audit, a live Alpaca session.
+
 Validation on November 4–5, 2026:
 
 - 33 worker and 8 API tests passed.
