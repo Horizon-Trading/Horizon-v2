@@ -1,4 +1,12 @@
-# ABG Horizon v2
+# Horizon 2
+
+https://horizon.yousefkart.com
+
+User: demo
+
+Password: 86b66a2c7ffd8a86
+
+## Overview
 
 A news-driven quantitative paper-trading monorepo:
 
