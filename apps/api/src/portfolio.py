@@ -1,8 +1,24 @@
 import math
+from datetime import datetime
 
 
 def finite(value) -> bool:
     return not isinstance(value,bool) and isinstance(value,(float,int)) and math.isfinite(value)
+
+
+def history_from_rows(rows: list[dict]) -> dict | None:
+    """Convert normalized portfolio_history rows into Alpaca's response shape."""
+    if not rows:
+        return None
+    def number(value):
+        try:
+            return float(value) if value is not None else None
+        except (TypeError, ValueError):
+            return None
+    return {"timestamp":[int(datetime.fromisoformat(row["observed_at"].replace("Z","+00:00")).timestamp()) for row in rows],
+            "equity":[number(row.get("equity")) for row in rows],
+            "profit_loss_pct":[number(row.get("profit_loss_pct")) for row in rows],
+            "base_value":number(rows[-1].get("base_value"))}
 
 
 def performance(history: dict | None) -> dict:

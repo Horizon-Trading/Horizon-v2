@@ -4,18 +4,25 @@ import asyncio
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_UP
 import logging
+import time
 
 from config import settings
 from market_data.market_data import get_latest_quote
 from . import broker
 from .decisions import age_seconds, exit_reason, order_quantity, qualifies
 from .reconcile import reconcile_orders, send_reserved_order
-from .repository import TERMINAL, reserve_order, supabase
-from .portfolio import capture_portfolio
-from core.runtime import record_status
+from .repository import ORDER_COLUMNS, TERMINAL, reserve_order, supabase
+from core.runtime import record_status, run_exclusive
+from core.retry import backoff_delay, is_transient_failure
 
 logger = logging.getLogger(__name__)
-JOIN = "*,news_event:news_events(*),market_snapshot:market_snapshots!signals_market_snapshot_id_fkey(*)"
+# Only the fields entry qualification reads; analysis JSON is reduced to its
+# direction instead of transferring simulation histograms every cycle.
+JOIN = ("id,ticker,score,probability_profit,expected_return,model_version,created_at,"
+        "direction:analysis->>direction,"
+        "news_event:news_events(provider,source,published_at),"
+        "market_snapshot:market_snapshots!signals_market_snapshot_id_fkey(price_observed_at)")
+POSITION_COLUMNS = "entry_order_id,ticker,quantity,avg_entry_price,opened_at"
 
 
 def fresh_quote(ticker: str, now: datetime) -> dict | None:
@@ -24,13 +31,19 @@ def fresh_quote(ticker: str, now: datetime) -> dict | None:
     return quote if age is not None and age <= settings.max_quote_age_seconds else None
 
 
+_disabled_idle_until = 0.0
+
+
 def trading_cycle() -> None:
-    reconcile_orders()
-    try:
-        capture_portfolio()
-    except Exception as exc:
-        logger.warning("Portfolio capture failed error=%s", type(exc).__name__)
+    global _disabled_idle_until
+    if not settings.paper_trading_enabled and time.monotonic() < _disabled_idle_until:
+        return
+    tracked = reconcile_orders()
     if not settings.paper_trading_enabled:
+        # Disabled workers create no orders, so with nothing left to reconcile
+        # only an occasional recheck is needed instead of a query every cycle.
+        if tracked == 0:
+            _disabled_idle_until = time.monotonic() + settings.portfolio_closed_interval_seconds
         return
     clock = broker.request("GET", "/clock")
     if not clock["is_open"]:
@@ -46,7 +59,19 @@ def trading_cycle() -> None:
     # Refuse new entries if the bounded broker list may be truncated.
     can_enter = len(open_orders) < 500
     occupied = set(remote_positions) | {row["symbol"] for row in open_orders}
-    positions = supabase.table("positions").select("*").gt("quantity", 0).execute().data
+    positions = supabase.table("positions").select(POSITION_COLUMNS).gt("quantity", 0).execute().data
+    # One query for every open position's entry and exit orders instead of
+    # two per position.
+    exits_by_entry: dict[str, list[dict]] = {}
+    entries_by_id: dict[str, dict] = {}
+    if positions:
+        ids = ",".join(sorted({row["entry_order_id"] for row in positions}))
+        for row in (supabase.table("orders").select(ORDER_COLUMNS)
+                    .or_(f"id.in.({ids}),entry_order_id.in.({ids})").execute().data):
+            if row["purpose"] == "exit":
+                exits_by_entry.setdefault(row["entry_order_id"], []).append(row)
+            else:
+                entries_by_id[row["id"]] = row
     for position in positions:
         try:
             ticker = position["ticker"]
@@ -59,13 +84,7 @@ def trading_cycle() -> None:
                 )
                 can_enter = False
                 continue
-            exits = (
-                supabase.table("orders")
-                .select("*")
-                .eq("entry_order_id", position["entry_order_id"])
-                .execute()
-                .data
-            )
+            exits = exits_by_entry.get(position["entry_order_id"], [])
             active_exit = next(
                 (row for row in exits if row["status"] not in TERMINAL), None
             )
@@ -78,14 +97,9 @@ def trading_cycle() -> None:
             )
             if not reason:
                 continue
-            entry = (
-                supabase.table("orders")
-                .select("*")
-                .eq("id", position["entry_order_id"])
-                .single()
-                .execute()
-                .data
-            )
+            entry = entries_by_id.get(position["entry_order_id"])
+            if entry is None:
+                raise ValueError("Entry order missing for open position")
             if entry["status"] not in TERMINAL:
                 # Wait for confirmed cancellation before selling a partial entry.
                 if entry["broker_order_id"]:
@@ -112,24 +126,21 @@ def trading_cycle() -> None:
         return
     intents = (
         supabase.table("orders")
-        .select("*")
+        .select(ORDER_COLUMNS)
         .eq("purpose", "entry")
         .eq("exposure_closed", False)
         .execute()
         .data
     )
-    for intent in intents:
-        if intent["status"] in TERMINAL or not intent.get("broker_order_id"):
-            continue
-        original = (
-            supabase.table("signals")
-            .select("news_event:news_events(published_at)")
-            .eq("id", intent["signal_id"])
-            .single()
-            .execute()
-            .data
-        )
-        age = age_seconds((original.get("news_event") or {}).get("published_at"), now)
+    live = [row for row in intents if row["status"] not in TERMINAL and row.get("broker_order_id")]
+    published: dict[str, str | None] = {}
+    if live:
+        # One lookup for every live entry's originating news time.
+        for row in (supabase.table("signals").select("id,news_event:news_events(published_at)")
+                    .in_("id", sorted({row["signal_id"] for row in live})).execute().data):
+            published[row["id"]] = (row.get("news_event") or {}).get("published_at")
+    for intent in live:
+        age = age_seconds(published.get(intent["signal_id"]), now)
         if age is None or age > settings.max_signal_age_seconds:
             broker.request("DELETE", "/orders/" + intent["broker_order_id"])
     occupied.update(row["ticker"] for row in intents)
@@ -144,6 +155,7 @@ def trading_cycle() -> None:
         .data
     )
     for signal in signals:
+        signal["analysis"] = {"direction": signal.pop("direction", None)}
         try:
             if not qualifies(signal, now, settings):
                 continue
@@ -200,20 +212,28 @@ def trading_cycle() -> None:
 
 
 async def run_trader():
+    failures = 0
     while True:
         try:
-            await asyncio.to_thread(trading_cycle)
-            await asyncio.to_thread(
-                record_status,
-                "paper_trader",
-                "enabled" if settings.paper_trading_enabled else "disabled",
-            )
+            if await asyncio.to_thread(run_exclusive, "trading", trading_cycle):
+                await asyncio.to_thread(
+                    record_status,
+                    "paper_trader",
+                    "enabled" if settings.paper_trading_enabled else "disabled",
+                )
+            failures = 0
         except Exception as exc:
-            logger.error("Trading cycle failed error=%s", type(exc).__name__)
+            failures = failures + 1 if is_transient_failure(exc) else 0
+            logger.error("Trading cycle failed error=%s consecutive_transient=%s",
+                         type(exc).__name__, failures)
             await asyncio.to_thread(
                 record_status, "paper_trader", "error", type(exc).__name__
             )
-        await asyncio.sleep(30)
+        # Trading backs off less aggressively so exits resume quickly.
+        await asyncio.sleep(backoff_delay(
+            failures, settings.trading_interval_seconds,
+            min(300, max(settings.trading_interval_seconds, settings.failure_backoff_max_seconds)),
+        ))
 
 
 if __name__ == "__main__":

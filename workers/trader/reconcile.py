@@ -5,8 +5,10 @@ from .repository import TERMINAL, apply_broker_order, record_error, tracked_orde
 logger = logging.getLogger(__name__)
 
 
-def reconcile_orders() -> None:
-    for local in tracked_orders():
+def reconcile_orders() -> int:
+    """Reconcile open Horizon exposure; returns how many orders were tracked."""
+    tracked = tracked_orders()
+    for local in tracked:
         if local["purpose"] == "exit" and local["status"] in TERMINAL:
             continue
         try:
@@ -14,8 +16,9 @@ def reconcile_orders() -> None:
             if remote is not None:
                 apply_broker_order(local, remote)
         except Exception as exc:
-            record_error(local["id"], type(exc).__name__)
+            record_error(local["id"], type(exc).__name__, local.get("error"))
             logger.warning("Order reconciliation failed order_id=%s error=%s", local["id"], type(exc).__name__)
+    return len(tracked)
 
 
 def send_reserved_order(local: dict) -> None:
@@ -35,5 +38,5 @@ def send_reserved_order(local: dict) -> None:
     except Exception as exc:
         # Preserve the intent on ambiguous network/HTTP failures. Future cycles
         # look up the same ID before considering resubmission.
-        record_error(local["id"], type(exc).__name__)
+        record_error(local["id"], type(exc).__name__, local.get("error"))
         logger.warning("Order submission unresolved order_id=%s error=%s", local["id"], type(exc).__name__)

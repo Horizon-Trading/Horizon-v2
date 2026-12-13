@@ -1,3 +1,5 @@
+import os
+os.environ.setdefault("API_CACHE_SECONDS", "0")  # route tests reuse paths with new mock data
 import sys
 import unittest
 from types import ModuleType
@@ -33,5 +35,45 @@ class NewsTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.json()[0]["id"], "test")
             query.range.assert_called_once_with(5, 14)
+            columns = db.supabase.table.return_value.select.call_args.args[0]
+            self.assertNotIn("*", columns)
+            self.assertNotIn("raw_data", columns)
             for path in ("/news?limit=101", "/news?limit=0", "/news?offset=-1"):
                 self.assertEqual(client.get(path).status_code, 422)
+
+
+class CursorTests(unittest.TestCase):
+    def setUp(self):
+        db = ModuleType("src.db")
+        db.supabase = MagicMock()
+        self.db = db.supabase
+        with patch.dict(sys.modules, {"src.db": db}):
+            sys.modules.pop("src.routes.news", None)
+            from src.routes import news
+        patcher = patch.object(news, "supabase", db.supabase)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        app = FastAPI()
+        app.include_router(news.router)
+        self.client = TestClient(app)
+
+    def test_cursor_round_trip_and_keyset_filter(self):
+        from src.domain import decode_cursor, encode_cursor
+        cursor = encode_cursor("2026-11-04T15:00:00+00:00", "11111111-1111-1111-1111-111111111111")
+        self.assertEqual(decode_cursor(cursor), ("2026-11-04T15:00:00+00:00", "11111111-1111-1111-1111-111111111111"))
+        select = self.db.table.return_value.select.return_value
+        page = select.lte.return_value.or_.return_value.order.return_value.order.return_value.limit.return_value
+        page.execute.return_value.data = [{"id": "22222222-2222-2222-2222-222222222222",
+                                           "published_at": "2026-11-04T14:00:00+00:00"}]
+        response = self.client.get("/news?limit=1&cursor=" + cursor)
+        self.assertEqual(response.status_code, 200)
+        select.lte.assert_called_once_with("published_at", "2026-11-04T15:00:00+00:00")
+        select.lte.return_value.or_.assert_called_once_with(
+            'published_at.lt."2026-11-04T15:00:00+00:00",id.gt.11111111-1111-1111-1111-111111111111')
+        self.assertEqual(decode_cursor(response.headers["X-Next-Cursor"])[1], "22222222-2222-2222-2222-222222222222")
+
+    def test_invalid_cursor_is_rejected(self):
+        for cursor in ("not-a-cursor", "aGVsbG8", ""):
+            with self.subTest(cursor=cursor):
+                status = self.client.get("/news?cursor=" + cursor).status_code
+                self.assertIn(status, (422,))

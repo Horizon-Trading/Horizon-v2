@@ -3,7 +3,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from secrets import compare_digest
 from .config import settings
+from .cache import cached
 from .db import supabase
+from .domain import WORKER_STATUS_COLUMNS
 from postgrest.exceptions import APIError
 import httpx
 import logging
@@ -59,15 +61,26 @@ app.add_exception_handler(httpx.HTTPError, dependency_error)
 
 @app.get("/health")
 def health():
+    """Liveness: the process serves requests. No dependencies are checked, so
+    a database incident does not make the platform restart healthy API
+    processes."""
     return {"status": "ok"}
+
+
+def check_database():
+    supabase.table("signals").select("id").limit(1).execute()
+    return {"status": "ready", "database": "ok"}
 
 
 @app.get("/ready")
 def ready():
-    supabase.table("signals").select("id").limit(1).execute()
-    return {"status": "ready"}
+    """Readiness: the API can reach the database (503 otherwise). Probes and
+    dashboards share one check per cache window instead of one query each."""
+    return cached(("ready",), check_database, ttl=getattr(settings, "api_cache_seconds", 0))
 
 
 @app.get("/status")
 def status():
-    return {"workers": supabase.table("worker_status").select("*").execute().data}
+    """Worker heartbeats and recovery queue sizes (served by partial indexes)."""
+    return {"workers": supabase.table("worker_status").select(WORKER_STATUS_COLUMNS).execute().data,
+            "recovery_backlog": supabase.rpc("recovery_backlog").execute().data}

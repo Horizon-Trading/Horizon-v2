@@ -74,6 +74,7 @@ export type Database = {
       }
       market_snapshots: {
         Row: {
+          awaiting_features: boolean
           captured_at: string
           feature_attempts: number
           feature_data: Json
@@ -92,6 +93,7 @@ export type Database = {
           volume: number | null
         }
         Insert: {
+          awaiting_features?: boolean
           captured_at?: string
           feature_attempts?: number
           feature_data?: Json
@@ -110,6 +112,7 @@ export type Database = {
           volume?: number | null
         }
         Update: {
+          awaiting_features?: boolean
           captured_at?: string
           feature_attempts?: number
           feature_data?: Json
@@ -137,18 +140,80 @@ export type Database = {
           },
         ]
       }
-      news_events: {
+      news_articles: {
         Row: {
           author: string | null
           created_at: string
           event_type: string | null
           id: string
+          provider: string
+          provider_article_id: string
+          provider_updated_at: string | null
+          published_at: string
+          raw_data: Json | null
+          received_at: string
+          source: string | null
+          summary: string | null
+          symbols: string[]
+          title: string
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          author?: string | null
+          created_at?: string
+          event_type?: string | null
+          id?: string
+          provider: string
+          provider_article_id: string
+          provider_updated_at?: string | null
+          published_at: string
+          raw_data?: Json | null
+          received_at?: string
+          source?: string | null
+          summary?: string | null
+          symbols?: string[]
+          title: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          author?: string | null
+          created_at?: string
+          event_type?: string | null
+          id?: string
+          provider?: string
+          provider_article_id?: string
+          provider_updated_at?: string | null
+          published_at?: string
+          raw_data?: Json | null
+          received_at?: string
+          source?: string | null
+          summary?: string | null
+          symbols?: string[]
+          title?: string
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
+      news_events: {
+        Row: {
+          article_id: string | null
+          author: string | null
+          awaiting_signal: boolean
+          awaiting_snapshot: boolean
+          created_at: string
+          event_type: string | null
+          id: string
+          next_signal_attempt_at: string
           next_snapshot_attempt_at: string
           provider: string
           provider_event_id: string
           published_at: string
           raw_data: Json | null
           received_at: string
+          signal_attempts: number
           snapshot_attempts: number
           snapshot_error: string | null
           source: string | null
@@ -158,16 +223,21 @@ export type Database = {
           url: string
         }
         Insert: {
+          article_id?: string | null
           author?: string | null
+          awaiting_signal?: boolean
+          awaiting_snapshot?: boolean
           created_at?: string
           event_type?: string | null
           id?: string
+          next_signal_attempt_at?: string
           next_snapshot_attempt_at?: string
           provider: string
           provider_event_id: string
           published_at: string
           raw_data?: Json | null
           received_at?: string
+          signal_attempts?: number
           snapshot_attempts?: number
           snapshot_error?: string | null
           source?: string | null
@@ -177,16 +247,21 @@ export type Database = {
           url: string
         }
         Update: {
+          article_id?: string | null
           author?: string | null
+          awaiting_signal?: boolean
+          awaiting_snapshot?: boolean
           created_at?: string
           event_type?: string | null
           id?: string
+          next_signal_attempt_at?: string
           next_snapshot_attempt_at?: string
           provider?: string
           provider_event_id?: string
           published_at?: string
           raw_data?: Json | null
           received_at?: string
+          signal_attempts?: number
           snapshot_attempts?: number
           snapshot_error?: string | null
           source?: string | null
@@ -195,7 +270,15 @@ export type Database = {
           title?: string
           url?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "news_events_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "news_articles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       orders: {
         Row: {
@@ -280,6 +363,57 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      portfolio_trade_totals: {
+        Row: {
+          closed_trades: number
+          id: boolean
+          realized_pnl: number
+          winning_trades: number
+        }
+        Insert: {
+          closed_trades?: number
+          id?: boolean
+          realized_pnl?: number
+          winning_trades?: number
+        }
+        Update: {
+          closed_trades?: number
+          id?: boolean
+          realized_pnl?: number
+          winning_trades?: number
+        }
+        Relationships: []
+      }
+      portfolio_history: {
+        Row: {
+          base_value: number | null
+          equity: number | null
+          observed_at: string
+          profit_loss: number | null
+          profit_loss_pct: number | null
+          refreshed_at: string
+          timeframe: string
+        }
+        Insert: {
+          base_value?: number | null
+          equity?: number | null
+          observed_at: string
+          profit_loss?: number | null
+          profit_loss_pct?: number | null
+          refreshed_at?: string
+          timeframe: string
+        }
+        Update: {
+          base_value?: number | null
+          equity?: number | null
+          observed_at?: string
+          profit_loss?: number | null
+          profit_loss_pct?: number | null
+          refreshed_at?: string
+          timeframe?: string
+        }
+        Relationships: []
       }
       portfolio_snapshots: {
         Row: {
@@ -477,7 +611,18 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      portfolio_daily_snapshots: {
+        Row: {
+          buying_power: number | null
+          captured_at: string | null
+          cash: number | null
+          equity: number | null
+          id: string | null
+          trading_day: string | null
+          trading_enabled: boolean | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       apply_paper_order_state: {
@@ -494,60 +639,75 @@ export type Database = {
       pending_signal_events: {
         Args: { batch_size?: number }
         Returns: {
+        SetofOptions: {
+          article_id: string | null
           author: string | null
+          awaiting_signal: boolean
+          awaiting_snapshot: boolean
           created_at: string
           event_type: string | null
+          from: "*"
           id: string
+          isOneToOne: false
+          isSetofReturn: true
+          next_signal_attempt_at: string
           next_snapshot_attempt_at: string
           provider: string
           provider_event_id: string
           published_at: string
           raw_data: Json | null
           received_at: string
+          signal_attempts: number
           snapshot_attempts: number
           snapshot_error: string | null
           source: string | null
           summary: string | null
           ticker: string
           title: string
+          to: "news_events"
           url: string
         }[]
-        SetofOptions: {
-          from: "*"
-          to: "news_events"
-          isOneToOne: false
-          isSetofReturn: true
         }
       }
       pending_snapshot_events: {
         Args: { batch_size?: number }
         Returns: {
+        SetofOptions: {
+          article_id: string | null
           author: string | null
+          awaiting_signal: boolean
+          awaiting_snapshot: boolean
           created_at: string
           event_type: string | null
+          from: "*"
           id: string
+          isOneToOne: false
+          isSetofReturn: true
+          next_signal_attempt_at: string
           next_snapshot_attempt_at: string
           provider: string
           provider_event_id: string
           published_at: string
           raw_data: Json | null
           received_at: string
+          signal_attempts: number
           snapshot_attempts: number
           snapshot_error: string | null
           source: string | null
           summary: string | null
           ticker: string
           title: string
+          to: "news_events"
           url: string
         }[]
-        SetofOptions: {
-          from: "*"
-          to: "news_events"
-          isOneToOne: false
-          isSetofReturn: true
         }
       }
+      processing_state: {
+        Args: { event: Database["public"]["Tables"]["news_events"]["Row"] }
+        Returns: string
+      }
       portfolio_trade_stats: { Args: never; Returns: Json }
+      recovery_backlog: { Args: never; Returns: Json }
     }
     Enums: {
       [_ in never]: never

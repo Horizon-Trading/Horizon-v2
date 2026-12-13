@@ -9,7 +9,10 @@ it is not a short-lived serverless job.
 
 1. Select container hosting with HTTPS termination and a Supabase project.
 2. Apply checked-in migrations using the Supabase CLI. Do not load demonstration
-   seeds into production. Verify `/ready` after migration.
+   seeds into production. Verify `/ready` after migration. For a database that
+   predates the performance migrations, follow
+   [the migration runbook](migration-runbook.md) (stop workers first, then the
+   throttled article backfill) and keep [rollback](migration-rollback.md) at hand.
 3. Supply Supabase server and Alpaca paper credentials as runtime secrets to
    API/workers. Set `SUPABASE_DOCKER_URL` to the actual project URL. Build contexts
    exclude `.env` files.
@@ -26,7 +29,11 @@ it is not a short-lived serverless job.
    `/api/ready`, news/signals, portfolio and worker timestamps at `/api/status`.
    Run one worker. Docker health checks report unhealthy processes but do not
    restart them automatically; configure host alerts for stale/unhealthy workers.
-   Restart policies handle exited processes.
+   Restart policies handle exited processes. Container health checks should use
+   `/health` (no database access); `/ready` is for deploy verification.
+   Leave the schedule and cache settings at their defaults unless Supabase
+   metrics justify a change; see [incident recovery](incident-recovery.md) if
+   the database becomes resource-constrained.
 7. Keep execution disabled until credentials, dedicated account, fresh signals,
    risk limits and broker exposure have been checked. Disabling execution does
    not cancel orders or close positions; inspect existing exposure explicitly.

@@ -1,6 +1,31 @@
-export async function getJson<T>(path: string): Promise<T> {
+// Longer than the proxy (15 s), which is longer than the API database timeout
+// (10 s), so the innermost layer fails first with a clear error.
+export const REQUEST_TIMEOUT_MS = 20000;
+
+// `signal` cancels a request the page no longer needs (page change, refresh,
+// unmount); the timeout bounds every request either way.
+export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   const base = "/api";
-  const response = await fetch(base.replace(/\/$/, "") + path, { cache: "no-store", signal: AbortSignal.timeout(15000) });
-  if (!response.ok) throw new Error(response.status === 404 ? "Not found" : "API request failed (" + response.status + ")");
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  let response: Response;
+  try {
+    response = await fetch(base.replace(/\/$/, "") + path, {
+      cache: "no-store", signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError") throw new Error("Request timed out");
+    if (error instanceof TypeError) throw new Error("API unreachable");
+    throw error; // cancellations propagate unchanged
+  }
+  if (!response.ok) throw new Error(describeStatus(response.status));
   return response.json() as Promise<T>;
 }
+
+export function describeStatus(status: number): string {
+  if (status === 404) return "Not found";
+  if (status === 503) return "Data service unavailable (503)";
+  if (status === 502 || status === 504) return "API unreachable (" + status + ")";
+  return "API request failed (" + status + ")";
+}
+
+export const isAbort = (error: unknown) => error instanceof DOMException && error.name === "AbortError";

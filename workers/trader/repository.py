@@ -3,6 +3,10 @@ from news.repository import supabase
 from postgrest.exceptions import APIError
 
 TERMINAL = {"filled", "canceled", "expired", "rejected"}
+# Fields reconciliation, submission and exit management read.
+ORDER_COLUMNS = ("id,signal_id,entry_order_id,client_order_id,broker_order_id,ticker,purpose,side,"
+                 "quantity,limit_price,status,filled_quantity,filled_avg_price,exposure_closed,"
+                 "submission_attempts,error")
 
 
 def reserve_order(signal_id: str, ticker: str, quantity: int | Decimal, reason: str,
@@ -19,7 +23,7 @@ def reserve_order(signal_id: str, ticker: str, quantity: int | Decimal, reason: 
     except APIError as exc:
         if exc.code != "23505":
             raise
-        existing = supabase.table("orders").select("*").eq("client_order_id", client_id).execute().data
+        existing = supabase.table("orders").select(ORDER_COLUMNS).eq("client_order_id", client_id).execute().data
         return existing[0] if existing else None
 
 
@@ -38,11 +42,13 @@ def apply_broker_order(local: dict, broker: dict) -> None:
     }).execute()
 
 
-def record_error(order_id: str, error: str) -> None:
+def record_error(order_id: str, error: str, previous: str | None = None) -> None:
+    if error == previous:
+        return  # the same failure repeating every cycle needs no rewrite
     supabase.table("orders").update({"error": error}).eq("id", order_id).execute()
 
 
 def tracked_orders() -> list[dict]:
     # Filled entry orders remain tracked until their exposure is closed.
-    return (supabase.table("orders").select("*").eq("exposure_closed", False)
-            .order("created_at").limit(500).execute().data)
+    return (supabase.table("orders").select(ORDER_COLUMNS).eq("exposure_closed", False)
+            .order("created_at").order("id").limit(500).execute().data)

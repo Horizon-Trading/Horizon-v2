@@ -33,6 +33,33 @@ class Settings(BaseSettings):
     take_profit_fraction: float = Field(default=0.10, gt=0, le=10)
     max_holding_days: int = Field(default=5, ge=1, le=30)
 
+    # Recurring schedules, in seconds. Bounds keep a typo from hammering the
+    # database or silently stopping a loop.
+    database_timeout_seconds: float = Field(default=15, ge=1, le=120)
+    recovery_interval_seconds: int = Field(default=300, ge=5, le=3600)
+    # Used instead while the previous recovery cycle found due work.
+    recovery_busy_interval_seconds: int = Field(default=30, ge=5, le=3600)
+    trading_interval_seconds: int = Field(default=30, ge=5, le=300)
+    # Unchanged worker status is rewritten at most this often per component.
+    heartbeat_interval_seconds: int = Field(default=300, ge=30, le=3600)
+    # Rows fetched per recovery query; a backlog drains over several cycles.
+    recovery_batch_size: int = Field(default=20, ge=1, le=100)
+    # Workload controls for incidents: suspend nonessential work without
+    # touching ingestion, snapshot/signal recovery or trading safety.
+    feature_recovery_enabled: bool = True
+    portfolio_capture_enabled: bool = True
+    portfolio_history_enabled: bool = True
+    # Upper bound for exponential backoff after transient database failures.
+    failure_backoff_max_seconds: int = Field(default=600, ge=30, le=3600)
+    # Minimum spacing between portfolio snapshots while the market is open.
+    portfolio_open_interval_seconds: int = Field(default=300, ge=60, le=3600)
+    # Spacing outside market hours, as reported by the broker clock.
+    portfolio_closed_interval_seconds: int = Field(default=3600, ge=300, le=86400)
+    # Daily broker performance history is refreshed at most this often.
+    portfolio_history_refresh_seconds: int = Field(default=3600, ge=300, le=86400)
+    # An unchanged account is still recorded at least this often.
+    portfolio_unchanged_max_seconds: int = Field(default=21600, ge=300, le=86400)
+
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[1] / ".env",
         env_file_encoding="utf-8",

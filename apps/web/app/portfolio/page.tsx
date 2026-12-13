@@ -1,39 +1,54 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getPortfolio, getOrders, getTrades } from "@/lib/api/portfolio";
+import { getPortfolio, getOrders, getTrades, type Portfolio } from "@/lib/api/portfolio";
+import { applyResult, emptySection, type Section } from "@/lib/sections";
 import LineChart from "@/app/components/LineChart";
+import FreshnessNote from "@/app/components/FreshnessNote";
+import DegradedBanner from "@/app/components/DegradedBanner";
 import { object } from "@/app/components/QuantResults";
+import { startPolling } from "@/lib/poller";
+import { POLL_INTERVAL_MS } from "@/lib/polling";
 
 const money = (value: number | null | undefined) => value == null ? "Unavailable" : value.toLocaleString(undefined,{style:"currency",currency:"USD"});
 const percent = (value: number | null | undefined) => value == null ? "Unavailable" : (value*100).toFixed(2)+"%";
 
 export default function PortfolioPage() {
-  const [data,setData]=useState<Awaited<ReturnType<typeof getPortfolio>> | null>(null);
-  const [orders,setOrders]=useState<Awaited<ReturnType<typeof getOrders>>>([]);
-  const [trades,setTrades]=useState<Awaited<ReturnType<typeof getTrades>>>([]);
-  const [error,setError]=useState("");
+  const [portfolio,setPortfolio]=useState<Section<Portfolio>>(emptySection);
+  const [orderPage,setOrderPage]=useState<Section<Awaited<ReturnType<typeof getOrders>>>>(emptySection);
+  const [tradePage,setTradePage]=useState<Section<Awaited<ReturnType<typeof getTrades>>>>(emptySection);
   const [offset,setOffset]=useState(0);
+  const [checkedAt,setCheckedAt]=useState(0);
+  const [revision,setRevision]=useState(0);
   useEffect(()=>{
     let active=true;
-    async function load() {
-      try {
-        const [portfolio,orderRows,tradeRows]=await Promise.all([getPortfolio(),getOrders(offset),getTrades(offset)]);
-        if(active){setData(portfolio);setOrders(orderRows);setTrades(tradeRows);setError("");}
-      } catch(err){if(active)setError(err instanceof Error ? err.message : "Portfolio unavailable");}
+    async function load(signal: AbortSignal) {
+      const [portfolioResult,orderResult,tradeResult]=await Promise.allSettled([getPortfolio(signal),getOrders(offset,signal),getTrades(offset,signal)]);
+      if(!active) return;
+      const now=Date.now();
+      setPortfolio(previous=>applyResult(previous,portfolioResult,now));
+      setOrderPage(previous=>applyResult(previous,orderResult,now));
+      setTradePage(previous=>applyResult(previous,tradeResult,now));
+      setCheckedAt(now);
     }
-    void load(); const timer=setInterval(load,30000);
-    return ()=>{active=false;clearInterval(timer);};
-  },[offset]);
+    const stop=startPolling(load,POLL_INTERVAL_MS);
+    return ()=>{active=false;stop();};
+  },[offset,revision]);
+  function navigate(next:number){setOrderPage(emptySection());setTradePage(emptySection());setOffset(next);}
+  const data=portfolio.value;
+  const orders=orderPage.value??[];
+  const trades=tradePage.value??[];
+  const failures=[portfolio.error&&"Account: "+portfolio.error,orderPage.error&&"Orders: "+orderPage.error,tradePage.error&&"Trades: "+tradePage.error].filter(Boolean) as string[];
   const snapshot=data?.snapshot;
   const brokerPositions=Array.isArray(snapshot?.broker_positions)?snapshot.broker_positions:[];
   return <main className="mx-auto w-full max-w-6xl space-y-6 p-6">
     <Link href="/" className="text-blue-600 underline">Back to dashboard</Link>
     <h1 className="text-3xl font-bold">Paper portfolio</h1>
-    {error && <p role="alert">{error}. Previously loaded information may be stale.</p>}
-    {!data && !error && <p role="status">Loading portfolio…</p>}
+    <FreshnessNote section={portfolio} now={checkedAt} />
+    <DegradedBanner failures={failures} retry={()=>setRevision(revision+1)} />
+    {!data && !portfolio.error && <p role="status">Loading portfolio…</p>}
     {data && <>
-      <p>Automatic paper submissions: {snapshot?.trading_enabled ? "Enabled" : "Disabled"}. Account snapshot: {snapshot ? new Date(snapshot.captured_at).toLocaleString() : "Unavailable; start the worker"}.</p>
+      <p>Automatic paper submissions: {snapshot?.trading_enabled ? "Enabled" : "Disabled"}. Last recorded account change: {snapshot ? new Date(snapshot.captured_at).toLocaleString() : "Unavailable; start the worker"} (unchanged balances are re-recorded every six hours).</p>
       <dl className="grid gap-5 rounded border border-gray-300 p-5 sm:grid-cols-3">
         <div><dt>Paper equity</dt><dd>{money(snapshot?.equity)}</dd></div>
         <div><dt>Cash</dt><dd>{money(snapshot?.cash)}</dd></div>
@@ -51,13 +66,13 @@ export default function PortfolioPage() {
       <section className="space-y-3"><h2 className="text-xl font-semibold">Broker open positions</h2>
         {brokerPositions.length===0 ? <p>{snapshot ? "No open positions" : "Positions unavailable"}</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Symbol</th><th>Shares</th><th>Entry price</th><th>Market value</th><th>Unrealized P&amp;L</th></tr></thead><tbody>{brokerPositions.map((item,index)=>{const row=object(item);return <tr className="border-t" key={index}>{["symbol","qty","avg_entry_price","market_value","unrealized_pl"].map(key=><td className="py-2" key={key}>{String(row[key]??"Unavailable")}</td>)}</tr>;})}</tbody></table></div>}
       </section>
-      <section className="space-y-3"><h2 className="text-xl font-semibold">Horizon orders</h2>
+      <section className="space-y-3"><h2 className="text-xl font-semibold">Horizon orders</h2><FreshnessNote section={orderPage} now={checkedAt} />
         {orders.length===0 ? <p>No orders on this page.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Created</th><th>Ticker</th><th>Side</th><th>Status</th><th>Filled / requested</th><th>Reason / error</th></tr></thead><tbody>{orders.map(order=><tr className="border-t" key={order.id}><td className="py-2">{new Date(order.created_at).toLocaleString()}</td><td>{order.ticker}</td><td>{order.side}</td><td>{order.status}</td><td>{order.filled_quantity} / {order.quantity}</td><td>{order.reason}{order.error && " · "+order.error}</td></tr>)}</tbody></table></div>}
       </section>
-      <section className="space-y-3"><h2 className="text-xl font-semibold">Closed trade history</h2>
+      <section className="space-y-3"><h2 className="text-xl font-semibold">Closed trade history</h2><FreshnessNote section={tradePage} now={checkedAt} />
         {trades.length===0 ? <p>No closed trades on this page.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Ticker</th><th>Opened</th><th>Closed</th><th>Realized P&amp;L</th></tr></thead><tbody>{trades.map(trade=><tr className="border-t" key={trade.entry_order_id}><td className="py-2">{trade.ticker}</td><td>{new Date(trade.opened_at).toLocaleString()}</td><td>{trade.closed_at ? new Date(trade.closed_at).toLocaleString() : "Open"}</td><td>{money(trade.realized_pnl)}</td></tr>)}</tbody></table></div>}
       </section>
-      <nav className="flex gap-4" aria-label="Order and trade pages"><button disabled={offset===0} className="rounded border px-4 py-2 disabled:opacity-40" onClick={()=>setOffset(offset-50)}>Previous</button><button disabled={orders.length<50&&trades.length<50} className="rounded border px-4 py-2 disabled:opacity-40" onClick={()=>setOffset(offset+50)}>Next</button></nav>
+      <nav className="flex gap-4" aria-label="Order and trade pages"><button disabled={offset===0} className="rounded border px-4 py-2 disabled:opacity-40" onClick={()=>navigate(offset-50)}>Previous</button><button disabled={orders.length<50&&trades.length<50} className="rounded border px-4 py-2 disabled:opacity-40" onClick={()=>navigate(offset+50)}>Next</button></nav>
     </>}
   </main>;
 }

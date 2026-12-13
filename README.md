@@ -31,6 +31,17 @@ Mocked broker tests are not evidence of real fills. Vercel configuration is
 prepared for review; production deployment and Supabase selection remain
 outstanding. See [Vercel setup](docs/vercel.md).
 
+Validation on December 6, 2026 (database performance changes, macOS, local
+PostgreSQL 18):
+
+- 131 worker and 26 API tests passed.
+- All 33 migrations, seed data and 12 SQL regression suites passed on a clean
+  database; the 21 new migrations also upgraded a populated pre-change
+  database with unchanged row counts (see `docs/database-performance.md`).
+- TypeScript, ESLint, 15 web unit tests and the production webpack build passed.
+- C++ Release / CTest passed (AppleClang).
+- Not re-run on this date: Docker builds, npm audit, a live Alpaca session.
+
 Validation on November 4–5, 2026:
 
 - 33 worker and 8 API tests passed.
@@ -120,6 +131,36 @@ feature enrichment to three. Malformed articles/tickers are isolated. Missing
 prices cannot produce snapshots; unavailable metrics remain null. There is no
 news polling or backfill.
 
+## Database load
+
+The hosted database is limited by disk I/O, not size, so history is kept and
+the system avoids unnecessary reads and writes instead of deleting rows:
+
+| Work | Default cadence | Setting |
+| --- | --- | --- |
+| News ingestion | real time (unchanged) | – |
+| Recovery scans | 300 s idle, 30 s while work is due | `RECOVERY_INTERVAL_SECONDS`, `RECOVERY_BUSY_INTERVAL_SECONDS` |
+| Trading cycle | 30 s | `TRADING_INTERVAL_SECONDS` |
+| Portfolio snapshots | 300 s market open, 3600 s closed | `PORTFOLIO_OPEN_INTERVAL_SECONDS`, `PORTFOLIO_CLOSED_INTERVAL_SECONDS` |
+| Worker heartbeats | 300 s | `HEARTBEAT_INTERVAL_SECONDS` |
+| Dashboard polling | 60 s, paused in hidden tabs | `NEXT_PUBLIC_POLL_INTERVAL_SECONDS` |
+| API response cache | 10 s, shared by identical requests | `API_CACHE_SECONDS` |
+
+Recovery finds work through trigger-maintained flags and partial indexes;
+identical replays and rescoring write nothing; signal history stores only
+superseded revisions; trade statistics come from a maintained totals row.
+Workers log per-operation database metrics and throughput each heartbeat and
+back off when the database fails. Local benchmarks (synthetic data) show about
+680× fewer buffer accesses per steady-state hour; production effect is not yet
+confirmed.
+
+- [Optimization report](docs/optimization-report.md) and
+  [performance notes and benchmarks](docs/database-performance.md)
+- [Incident recovery](docs/incident-recovery.md) and
+  [diagnostic queries](supabase/diagnostics/README.md)
+- [Production migration runbook](docs/migration-runbook.md) and
+  [rollback](docs/migration-rollback.md)
+
 ## Data and model definitions
 
 News uniqueness is `(provider, provider_event_id, ticker)`. Each valid provider
@@ -148,8 +189,12 @@ unavailable. The equity chart uses actual broker equity.
 
 Endpoints: `/news`, `/signals`, `/signals/{id}`, `/signals/{id}/history`,
 `/portfolio`, `/portfolio/orders`, `/portfolio/trades`. Feeds use bounded
-`limit`/`offset`. `/health` is public liveness; `/ready` checks database access;
-`/status` exposes worker status and timestamps. From workers, run
+`limit` with a keyset `cursor` (next page in the `X-Next-Cursor` header;
+`offset` still works). `/signals` returns summaries; `/signals/{id}` the full
+analysis. Read responses are cached briefly; if the database fails, the last
+good response is served with `X-Data-Stale: true`. `/health` is public
+liveness and never touches the database; `/ready` checks database access
+(cached); `/status` exposes worker status, timestamps and the recovery backlog. From workers, run
 `uv run python -m core.health` to check heartbeats and stream connectivity.
 
 ## Tests
@@ -161,6 +206,8 @@ uv run python -m unittest discover -s tests -v
 uv run python -m unittest discover -s tests -v
 # From apps/web
 npm run lint
+npx tsc --noEmit
+node --experimental-strip-types --test tests/*.test.mjs
 npm run build -- --webpack
 npm audit --omit=dev
 # From repository root
@@ -168,7 +215,10 @@ ctest --test-dir build/engine -C Release --output-on-failure
 ```
 
 Rollback-only SQL tests in `supabase/tests` cover snapshot idempotency, signal
-relationships/history and partial/duplicate/stale fills with realized P&L.
+relationships/history, partial/duplicate/stale fills with realized P&L, recovery
+flags and query plans, shared articles, portfolio history, trade totals and
+skipped unchanged writes. Query and workload benchmarks are in
+`supabase/benchmarks` (local databases only).
 Run each against local Supabase after migrations, for example in PowerShell:
 
 ```powershell

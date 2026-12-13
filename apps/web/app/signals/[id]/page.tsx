@@ -2,6 +2,7 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { getSignal, getSignalHistory } from "@/lib/api/signals";
+import { isAbort } from "@/lib/api/client";
 import type { Signal } from "@/lib/types/Signal";
 import SignalCard from "@/app/components/SignalCard";
 import QuantResults, { object } from "@/app/components/QuantResults";
@@ -12,15 +13,16 @@ export default function SignalPage({ params }: { params: Promise<{id: string}> }
   const [history, setHistory] = useState<Awaited<ReturnType<typeof getSignalHistory>>>([]);
   useEffect(() => {
     let active = true;
-    Promise.all([getSignal(id), getSignalHistory(id)]).then(([value, revisions]) => { if (active) { setSignal(value); setHistory(revisions); } })
-      .catch(err => { if (active) setError(err instanceof Error ? err.message : "Unable to load signal"); });
-    return () => { active = false; };
+    const controller = new AbortController();
+    Promise.all([getSignal(id, controller.signal), getSignalHistory(id, controller.signal)]).then(([value, revisions]) => { if (active) { setSignal(value); setHistory(revisions); } })
+      .catch(err => { if (active && !isAbort(err)) setError(err instanceof Error ? err.message : "Unable to load signal"); });
+    return () => { active = false; controller.abort(); };
   }, [id]);
   return <main className="mx-auto w-full max-w-4xl space-y-6 p-6">
     <Link className="text-blue-600 underline" href="/">Back to dashboard</Link>
     <h1 className="text-2xl font-bold">Signal detail</h1>
-    {error ? <p role="alert">{error}</p> : signal ? <>
-      <SignalCard signal={signal} detail />
+    {error ? <p role="alert" className="rounded border border-amber-500 bg-amber-50 p-3 text-amber-950 dark:bg-amber-950 dark:text-amber-50">{error === "Not found" ? "This signal does not exist." : "Signal could not be loaded: " + error + ". Reload the page to try again."}</p> : signal ? <>
+      <SignalCard signal={signal} />
       <QuantResults signal={signal} />
       <section className="space-y-3"><h2 className="text-xl font-semibold">Analysis history</h2>
         <p className="text-sm">Latest 50 recorded changes. Reanalysis does not make the original news or quote fresh.</p>
