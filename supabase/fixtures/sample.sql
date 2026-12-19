@@ -88,6 +88,7 @@ create temporary table sample_input on commit drop as select $sample$
         "market_cap": null,
         "float_shares": null,
         "captured_at": "2026-10-05T14:30:06+00:00",
+        "available_at": "2026-10-05T14:30:06.4+00:00",
         "price_observed_at": "2026-10-05T14:30:05+00:00",
         "price_change": 0.002121,
         "market_adjusted_return": 0.002801,
@@ -210,6 +211,7 @@ create temporary table sample_input on commit drop as select $sample$
         "market_cap": null,
         "float_shares": null,
         "captured_at": "2026-10-05T14:30:06+00:00",
+        "available_at": "2026-10-05T14:30:06.4+00:00",
         "price_observed_at": "2026-10-05T14:30:05+00:00",
         "price_change": 0.007742,
         "market_adjusted_return": 0.008422,
@@ -353,9 +355,9 @@ begin
 end $$;
 
 insert into public.market_snapshots
-    (id, news_event_id, ticker, price, volume, relative_volume, captured_at, price_observed_at,
+    (id, news_event_id, ticker, price, volume, relative_volume, captured_at, available_at, price_observed_at,
      price_change, market_adjusted_return, volatility, feature_data)
-select m.id, m.news_event_id, m.ticker, m.price, m.volume, m.relative_volume, m.captured_at, m.price_observed_at,
+select m.id, m.news_event_id, m.ticker, m.price, m.volume, m.relative_volume, m.captured_at, m.available_at, m.price_observed_at,
        m.price_change, m.market_adjusted_return, m.volatility, m.feature_data
 from sample_input, jsonb_array_elements(data->'signals') as s,
      jsonb_populate_record(null::public.market_snapshots, s->'market_snapshot') as m

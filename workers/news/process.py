@@ -1,6 +1,6 @@
 import logging
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 
 from core import throughput
 from .repository import (save_article, save_event, save_events, record_snapshot_attempt,
@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 def process_news(article: dict) -> None:
+    received_at = datetime.now(timezone.utc).isoformat()
     throughput.count("articles_received")
     try:
         events = normalize_article(article)
@@ -26,6 +27,9 @@ def process_news(article: dict) -> None:
         return
     if not events:
         return
+    # The database keeps the first value when an article is delivered again.
+    for row in (record, *events):
+        row["received_at"] = received_at
     try:
         saved_article = retry_persistence(lambda: save_article(record))
     except Exception as exc:

@@ -42,6 +42,32 @@ class NewsTests(unittest.TestCase):
                 self.assertEqual(client.get(path).status_code, 422)
 
 
+class TimingTests(unittest.TestCase):
+    def stages(self, received="2026-12-01T15:10:00Z", available="2026-12-01T15:10:02Z", created="2026-12-01T10:10:03-05:00"):
+        from src.domain import signal_timing
+        return {row["stage"]: row for row in signal_timing({
+            "created_at": created, "market_snapshot": {"available_at": available},
+            "news_event": {"published_at": "2026-12-01T15:00:00Z", "received_at": received}})}
+
+    def test_delayed_event_shows_latency_in_utc(self):
+        stages = self.stages()
+        self.assertEqual([row["seconds_since_published"] for row in stages.values()], [0, 600, 602, 603])
+        self.assertEqual(stages["signal_created"]["at"], "2026-12-01T15:10:03+00:00")
+        self.assertFalse(any(row["out_of_order"] for row in stages.values()))
+
+    def test_missing_times_are_unknown(self):
+        stages = self.stages(available=None)
+        self.assertIsNone(stages["snapshot_available"]["at"])
+        self.assertIsNone(stages["snapshot_available"]["seconds_since_published"])
+        self.assertFalse(stages["signal_created"]["out_of_order"])
+
+    def test_out_of_order_times_are_flagged(self):
+        self.assertTrue(self.stages(received="2026-12-01T14:59:57Z")["received"]["out_of_order"])
+        # Compared with the latest known earlier stage, even across a gap.
+        stages = self.stages(available=None, created="2026-12-01T15:05:00Z")
+        self.assertTrue(stages["signal_created"]["out_of_order"])
+
+
 class CursorTests(unittest.TestCase):
     def setUp(self):
         db = ModuleType("src.db")

@@ -1,13 +1,13 @@
 import binascii
 from base64 import urlsafe_b64decode, urlsafe_b64encode
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import UUID
 
 # Public news event fields. Never includes raw_data (the provider payload).
 NEWS_COLUMNS = ("id,provider,provider_event_id,article_id,ticker,title,url,published_at,received_at,"
                 "source,author,event_type,summary,created_at,snapshot_attempts,snapshot_error")
 SNAPSHOT_COLUMNS = ("id,news_event_id,ticker,price,volume,relative_volume,market_cap,float_shares,captured_at,"
-                    "price_observed_at,price_change,market_adjusted_return,volatility,feature_data")
+                    "available_at,price_observed_at,price_change,market_adjusted_return,volatility,feature_data")
 # Nested resources for joined signal reads: no provider payloads, no
 # recovery bookkeeping columns.
 SIGNAL_RELATIONS = (f"news_event:news_events({NEWS_COLUMNS}),"
@@ -30,18 +30,43 @@ ORDER_COLUMNS = ("id,signal_id,entry_order_id,client_order_id,broker_order_id,ti
                  "reason,error,submission_attempts,created_at,updated_at")
 
 
+def parse_time(value: str | None) -> datetime | None:
+    try:
+        at = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return at.astimezone(timezone.utc) if at.tzinfo else None
+    except (ValueError, AttributeError):
+        return None
+
+
 def news_with_latency(row: dict) -> dict:
     """Signed latency exposes clock skew instead of silently replacing it."""
     result = dict(row)
-    try:
-        received = datetime.fromisoformat(row["received_at"].replace("Z", "+00:00"))
-        published = datetime.fromisoformat(row["published_at"].replace("Z", "+00:00"))
-        result["ingestion_latency_seconds"] = (received - published).total_seconds()
-    except (KeyError, ValueError, TypeError, AttributeError):
-        result["ingestion_latency_seconds"] = None
+    received, published = parse_time(row.get("received_at")), parse_time(row.get("published_at"))
+    known = received is not None and published is not None
+    result["ingestion_latency_seconds"] = (received - published).total_seconds() if known else None
     # Original provider payload stays in storage, not in public feed responses.
     result.pop("raw_data", None)
     return result
+
+
+def signal_timing(signal: dict) -> list[dict]:
+    """The stages behind a signal, in order, in UTC.
+
+    `seconds_since_published` is null when either time is unknown. A stage is
+    `out_of_order` when it is earlier than a stage that should precede it.
+    """
+    event, snapshot = signal.get("news_event") or {}, signal.get("market_snapshot") or {}
+    published = latest = parse_time(event.get("published_at"))
+    stages = []
+    for stage, value in (("published", event.get("published_at")), ("received", event.get("received_at")),
+                         ("snapshot_available", snapshot.get("available_at")),
+                         ("signal_created", signal.get("created_at"))):
+        at = parse_time(value)
+        stages.append({"stage": stage, "at": at.isoformat() if at else None,
+                       "seconds_since_published": (at - published).total_seconds() if at and published else None,
+                       "out_of_order": bool(at and latest and at < latest)})
+        latest = max((time for time in (latest, at) if time), default=None)
+    return stages
 
 
 def encode_cursor(timestamp: str, row_id: str) -> str:

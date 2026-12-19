@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getSampleSignal } from "@/lib/api/sample";
 import { isAbort } from "@/lib/api/client";
 import SignalCard from "@/app/components/SignalCard";
+import SignalTiming from "@/app/components/SignalTiming";
 import QuantResults from "@/app/components/QuantResults";
 import SampleNotice from "@/app/components/SampleNotice";
 import SampleOutcome from "@/app/components/SampleOutcome";
@@ -26,6 +27,7 @@ export default function SampleSignalPage({ params }: { params: Promise<{ id: str
       : !detail ? <p role="status">Loading signal…</p> : <>
         <SignalCard signal={detail.signal} basePath="/sample/signals/" />
         <section className="space-y-3"><h2 className="text-xl font-semibold">Simulated outcome</h2><SampleOutcome trade={detail.trades[0]} /></section>
+        <SignalTiming timing={detail.signal.timing} />
         <QuantResults signal={detail.signal} />
       </>}
   </main>;

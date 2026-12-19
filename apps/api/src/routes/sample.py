@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
 
-from ..domain import news_with_latency
+from ..domain import news_with_latency, signal_timing
 from ..exposure import PUBLIC, expose
 
 router = APIRouter(prefix="/sample", tags=["sample"])
@@ -38,4 +38,4 @@ def get_sample_signal(signal_id: UUID):
     if signal is None:
         raise HTTPException(status_code=404, detail="Signal not found")
     trades = [row for row in (sample_trade(),) if row["signal_id"] == signal["id"]]
-    return {"signal": expose("signal", signal, PUBLIC), "trades": expose("trade", trades, PUBLIC)}
+    return {"signal": expose("signal", {**signal, "timing": signal_timing(signal)}, PUBLIC), "trades": expose("trade", trades, PUBLIC)}

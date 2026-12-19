@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 5 done, 17 partial, 21 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 6 done, 16 partial, 21 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H06 and H27.
+> Ready to start: H07, H09 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -55,10 +55,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
 
 ## 2. Reliable data collection
 
-- [ ] **H06 · Record event timing**  
+- [x] **H06 · Record event timing**  
   Needs H02. Capture source publication, first receipt, snapshot availability and signal creation in UTC. Preserve original timestamps on retries.  
   **Check** — A delayed event shows the correct latency. Missing times display as unknown. An out-of-order timestamp is flagged.  
-  **Status: Partial** — `published_at`, `received_at`, `captured_at` and `created_at` are stored in UTC and survive replays. Latency is shown, with "Unavailable" when missing. `received_at` is insert time, and negative latency is not flagged.
+  **Status: Done** — Receipt, snapshot and signal times are stored in UTC and survive replays (`20261219000100_event_timing.sql`). `signal_timing()` in `apps/api/src/domain.py` reports delays, unknown times and out-of-order stages, shown on the signal page. Snapshots stored before this change have no availability time.
 
 - [ ] **H07 · Make event processing repeatable**  
   Needs H06. Use stable provider, article, ticker and strategy identifiers where appropriate. Distinguish legitimate updates from duplicate deliveries.  

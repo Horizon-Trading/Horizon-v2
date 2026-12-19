@@ -19,6 +19,7 @@ def columns(text: str, **nested) -> dict:
     return fields(*text.split(","), **nested)
 
 
+_timing = fields("stage", "at", "seconds_since_published", "out_of_order")
 _news = columns(domain.NEWS_COLUMNS, ingestion_latency_seconds=None)
 _snapshot = columns(domain.SNAPSHOT_COLUMNS, feature_data=WHOLE)
 _portfolio_snapshot = columns(domain.PORTFOLIO_SNAPSHOT_COLUMNS, broker_positions=WHOLE)
@@ -28,7 +29,8 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
     # Signed-in dashboard: everything the screens use.
     (OWNER, WEB): {
         "news": _news,
-        "signal": columns(domain.SIGNAL_COLUMNS, analysis=WHOLE, news_event=_news, market_snapshot=_snapshot),
+        "signal": columns(domain.SIGNAL_COLUMNS, analysis=WHOLE, news_event=_news, market_snapshot=_snapshot,
+                          timing=_timing),
         "signal_history": fields("id", "signal_id", "recorded_at", data=_revision),
         "portfolio": fields("closed_trades", "win_rate", "realized_pnl", snapshot=_portfolio_snapshot,
                             performance=WHOLE, managed_positions=columns(domain.POSITION_COLUMNS)),
@@ -40,7 +42,7 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
     (PUBLIC, WEB): {
         "signal": fields(
             "id", "ticker", "score", "confidence", "expected_return", "probability_profit",
-            "model_version", "created_at",
+            "model_version", "created_at", timing=_timing,
             analysis=fields("event_type", "score_kind", "confidence_kind", "direction", "explanation",
                             model=fields("expected_return", "probability_profit", "p05", "median", "p95",
                                          "histogram_edges", "histogram_counts", "rolling_5_session_volatility",
@@ -48,6 +50,7 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
             news_event=fields("id", "provider", "ticker", "title", "summary", "event_type", "source",
                               "published_at", "received_at", "ingestion_latency_seconds"),
             market_snapshot=fields("id", "ticker", "price", "volume", "relative_volume", "captured_at",
+                                   "available_at",
                                    "price_observed_at", "price_change", "market_adjusted_return", "volatility",
                                    feature_data=fields("status", "feed", "benchmark", "as_of",
                                                        bars=fields("date", "close"))),

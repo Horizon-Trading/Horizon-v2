@@ -60,6 +60,7 @@ are Horizon's; the rest come from the provider unless noted.
 | `event_type` (keyword rule on the title) | Pending | Pending | Pending | Unused | Unused | Pending |
 | `published_at`, `provider_updated_at` | Pending | Pending | Pending | Unused | Unused | Pending |
 | `ingestion_latency_seconds` (receipt minus publication) | Pending | Pending | Unused | Unused | Unused | Unused |
+| `timing`: stage times and delays since publication | Pending | Pending | Unused | Unused | Unused | Unused |
 | `raw_data` (whole provider payload) | Never | Never | Never | Never | Never | Never |
 | `id`, `article_id`, `created_at`, `received_at`, `updated_at` | Own | Own | Own | Own | Own | Own |
 | `snapshot_attempts`, `snapshot_error` | Own | Never | Never | Unused | Own | Own |
@@ -77,7 +78,7 @@ Table `market_snapshots`.
 | `volatility` | Pending | Pending | Unused | Unused | Unused | Unused |
 | `feature_data`: stock and SPY daily bars, daily returns, status | Pending | Pending | Unused | Unused | Unused | Unused |
 | `market_cap`, `float_shares` (always empty; no source) | Pending | Never | Unused | Unused | Unused | Unused |
-| `news_event_id`, `captured_at` | Own | Own | Own | Own | Unused | Own |
+| `news_event_id`, `captured_at`, `available_at` | Own | Own | Own | Own | Unused | Own |
 
 ## Signals
 
