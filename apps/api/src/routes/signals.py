@@ -2,9 +2,10 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query, Response
 from ..cache import cached
 from ..db import supabase
-from ..domain import SIGNAL_RELATIONS, SIGNAL_SUMMARY_COLUMNS, encode_cursor, keyset, news_with_latency
+from ..domain import (HISTORY_FIELDS, SIGNAL_COLUMNS, SIGNAL_RELATIONS, SIGNAL_SUMMARY_COLUMNS, encode_cursor,
+                      keyset, news_with_latency)
+from ..exposure import expose
 
-HISTORY_FIELDS = ("model_version", "score", "confidence", "expected_return", "probability_profit", "updated_at")
 HISTORY_COLUMNS = "id,signal_id,recorded_at," + ",".join(f"{key}:data->{key}" for key in HISTORY_FIELDS)
 
 router = APIRouter(
@@ -30,14 +31,14 @@ def get_signals(response: Response, limit: int = Query(50, ge=1, le=100), offset
     rows = cached(("signals", limit, offset, cursor), lambda: page.execute().data, response=response)
     if len(rows) == limit:
         response.headers["X-Next-Cursor"] = encode_cursor(rows[-1]["created_at"], rows[-1]["id"])
-    return [enrich_signal(row) for row in rows]
+    return expose("signal", [enrich_signal(row) for row in rows])
 
 
 @router.get("/{signal_id}")
 def get_signal(signal_id: UUID):
     response = (
         supabase.table("signals")
-        .select("*," + SIGNAL_RELATIONS)
+        .select(SIGNAL_COLUMNS + "," + SIGNAL_RELATIONS)
         .eq("id", str(signal_id))
         .limit(1)
         .execute()
@@ -45,7 +46,7 @@ def get_signal(signal_id: UUID):
 
     if not response.data:
         raise HTTPException(status_code=404, detail="Signal not found")
-    return enrich_signal(response.data[0])
+    return expose("signal", enrich_signal(response.data[0]))
 
 
 @router.get("/{signal_id}/history")
@@ -70,7 +71,7 @@ def get_signal_history(signal_id: UUID, limit: int = Query(50, ge=1, le=100)):
             continue  # rows recorded before history kept only superseded revisions
         revisions.append({"id": row["id"], "signal_id": row["signal_id"], "recorded_at": row["recorded_at"],
                           "data": data})
-    return revisions[:limit]
+    return expose("signal_history", revisions[:limit])
 
 
 def enrich_signal(row: dict) -> dict:

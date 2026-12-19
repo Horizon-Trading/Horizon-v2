@@ -28,7 +28,8 @@ class SignalApiTests(unittest.TestCase):
         detail.execute.return_value.data = [{"id": "s", "analysis": {}, "news_event": {"id": "n"}}]
         self.assertEqual(self.client.get("/signals/11111111-1111-1111-1111-111111111111").status_code, 200)
         select = self.db.table.return_value.select.call_args.args[0]
-        self.assertTrue(select.startswith("*,"))
+        self.assertNotIn("*", select)
+        self.assertIn(",analysis,", select)
         self.assertIn("feature_data", select)
         self.assertNotIn("raw_data", select)
 

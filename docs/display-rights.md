@@ -5,7 +5,9 @@ it. **No written permission from any provider is on file**, so every provider va
 and every value calculated from one, is pending owner review. Only the synthetic
 sample (`supabase/fixtures/sample.sql`) is cleared for the public.
 
-This records what the code does. It is not legal advice.
+`apps/api/src/exposure.py` enforces this list: every feed, signal and portfolio response
+is cut to the fields permitted for its audience and channel. This records what the code
+does. It is not legal advice.
 
 ## Status words
 

@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from ..cache import cached
 from ..db import supabase
 from ..domain import NEWS_COLUMNS, encode_cursor, keyset, news_with_latency
+from ..exposure import expose
 
 router = APIRouter(
     prefix="/news",
@@ -23,4 +24,4 @@ def get_news(response: Response, limit: int = Query(50, ge=1, le=100), offset: i
     rows = cached(("news", limit, offset, cursor), lambda: page.execute().data, response=response)
     if len(rows) == limit:
         response.headers["X-Next-Cursor"] = encode_cursor(rows[-1]["published_at"], rows[-1]["id"])
-    return [news_with_latency(row) for row in rows]
+    return expose("news", [news_with_latency(row) for row in rows])

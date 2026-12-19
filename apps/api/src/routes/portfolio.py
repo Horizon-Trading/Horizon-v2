@@ -1,21 +1,21 @@
 from fastapi import APIRouter, Query, Response
 from ..cache import cached
 from ..db import supabase
-from ..domain import ORDER_COLUMNS, POSITION_COLUMNS
+from ..domain import ORDER_COLUMNS, PORTFOLIO_SNAPSHOT_COLUMNS, POSITION_COLUMNS
+from ..exposure import expose
 from ..portfolio import history_from_rows, performance
 
 router=APIRouter(prefix="/portfolio",tags=["portfolio"])
-SNAPSHOT_COLUMNS="id,captured_at,equity,cash,buying_power,trading_enabled,broker_positions,history_error"
 
 
 @router.get("")
 def get_portfolio(response: Response):
-    return cached(("portfolio",), load_portfolio, response=response)
+    return expose("portfolio",cached(("portfolio",), load_portfolio, response=response))
 
 
 def load_portfolio():
     # Legacy rows may carry a month of history JSON; never transfer it here.
-    rows=(supabase.table("portfolio_snapshots").select(SNAPSHOT_COLUMNS)
+    rows=(supabase.table("portfolio_snapshots").select(PORTFOLIO_SNAPSHOT_COLUMNS)
           .order("captured_at",desc=True).limit(1).execute().data)
     snapshot=rows[0] if rows else None
     history=latest_history()
@@ -42,13 +42,13 @@ def latest_history() -> dict | None:
 
 @router.get("/orders")
 def get_orders(response:Response,limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0)):
-    return cached(("orders",limit,offset),response=response,compute=lambda:(
+    return expose("order",cached(("orders",limit,offset),response=response,compute=lambda:(
         supabase.table("orders").select(ORDER_COLUMNS).order("created_at",desc=True).order("id")
-        .range(offset,offset+limit-1).execute().data))
+        .range(offset,offset+limit-1).execute().data)))
 
 
 @router.get("/trades")
 def get_trades(response:Response,limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0)):
-    return cached(("trades",limit,offset),response=response,compute=lambda:(
+    return expose("trade",cached(("trades",limit,offset),response=response,compute=lambda:(
         supabase.table("positions").select(POSITION_COLUMNS).not_.is_("closed_at","null")
-        .order("closed_at",desc=True).order("entry_order_id").range(offset,offset+limit-1).execute().data))
+        .order("closed_at",desc=True).order("entry_order_id").range(offset,offset+limit-1).execute().data)))

@@ -1,0 +1,81 @@
+"""Which fields each audience may receive, per channel.
+
+Routes pass every response through `expose` last, after any caching, so a field
+reaches a client only if it is listed here. Queries in domain.py may read more
+for internal use. docs/display-rights.md records the permission for each field.
+"""
+from . import domain
+
+WHOLE = object()  # pass a nested value through unfiltered (private dashboard only)
+OWNER, PUBLIC = "owner", "public"
+WEB = "web"
+
+
+def fields(*names: str, **nested) -> dict:
+    return {**dict.fromkeys(names), **nested}
+
+
+def columns(text: str, **nested) -> dict:
+    return fields(*text.split(","), **nested)
+
+
+_news = columns(domain.NEWS_COLUMNS, ingestion_latency_seconds=None)
+_snapshot = columns(domain.SNAPSHOT_COLUMNS, feature_data=WHOLE)
+_portfolio_snapshot = columns(domain.PORTFOLIO_SNAPSHOT_COLUMNS, broker_positions=WHOLE)
+_revision = fields(*domain.HISTORY_FIELDS)
+
+PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
+    # Signed-in dashboard: everything the screens use.
+    (OWNER, WEB): {
+        "news": _news,
+        "signal": columns(domain.SIGNAL_COLUMNS, analysis=WHOLE, news_event=_news, market_snapshot=_snapshot),
+        "signal_history": fields("id", "signal_id", "recorded_at", data=_revision),
+        "portfolio": fields("closed_trades", "win_rate", "realized_pnl", snapshot=_portfolio_snapshot,
+                            performance=WHOLE, managed_positions=columns(domain.POSITION_COLUMNS)),
+        "order": columns(domain.ORDER_COLUMNS),
+        "trade": columns(domain.POSITION_COLUMNS),
+    },
+    # Anyone, without signing in. Real provider data is not cleared for this
+    # audience: only synthetic records may be passed with it.
+    (PUBLIC, WEB): {
+        "signal": fields(
+            "id", "ticker", "score", "confidence", "expected_return", "probability_profit",
+            "model_version", "created_at",
+            analysis=fields("event_type", "score_kind", "confidence_kind", "direction", "explanation",
+                            model=fields("expected_return", "probability_profit", "p05", "median", "p95",
+                                         "histogram_edges", "histogram_counts", "rolling_5_session_volatility",
+                                         "paths", "horizon_days", "observations", "assumptions")),
+            news_event=fields("id", "provider", "ticker", "title", "summary", "event_type", "source",
+                              "published_at", "received_at", "ingestion_latency_seconds"),
+            market_snapshot=fields("id", "ticker", "price", "volume", "relative_volume", "captured_at",
+                                   "price_observed_at", "price_change", "market_adjusted_return", "volatility",
+                                   feature_data=fields("status", "feed", "benchmark", "as_of",
+                                                       bars=fields("date", "close"))),
+        ),
+        "order": fields("id", "signal_id", "ticker", "purpose", "side", "quantity", "limit_price", "status",
+                        "filled_quantity", "filled_avg_price", "reason", "created_at"),
+        "trade": fields("signal_id", "ticker", "quantity", "avg_entry_price", "avg_exit_price", "realized_pnl",
+                        "opened_at", "closed_at"),
+    },
+}
+
+
+def expose(resource: str, value, audience: str = OWNER, channel: str = WEB):
+    """Copy of `value` (one record or a list) holding only permitted fields.
+
+    Raises KeyError for an audience, channel or resource with no policy.
+    """
+    return _filter(value, PERMITTED[audience, channel][resource])
+
+
+def _filter(value, allowed):
+    if allowed is WHOLE:
+        return value
+    if isinstance(value, list):
+        return [_filter(item, allowed) for item in value]
+    if allowed is None:
+        # A plain field. An object here is unexpected, so drop its contents.
+        return None if isinstance(value, dict) else value
+    if not isinstance(value, dict):
+        return None
+    return {name: _filter(value[name], nested) for name, nested in allowed.items() if name in value}

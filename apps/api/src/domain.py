@@ -12,12 +12,17 @@ SNAPSHOT_COLUMNS = ("id,news_event_id,ticker,price,volume,relative_volume,market
 # recovery bookkeeping columns.
 SIGNAL_RELATIONS = (f"news_event:news_events({NEWS_COLUMNS}),"
                     f"market_snapshot:market_snapshots!signals_market_snapshot_id_fkey({SNAPSHOT_COLUMNS})")
+# Full signal row for the detail page.
+SIGNAL_COLUMNS = ("id,news_event_id,market_snapshot_id,ticker,score,confidence,expected_return,"
+                  "probability_profit,model_version,analysis,created_at,updated_at")
 # Lightweight feed shape: no analysis JSON, feature history or article text.
 SIGNAL_SUMMARY_COLUMNS = ("id,news_event_id,market_snapshot_id,ticker,score,confidence,expected_return,"
                           "probability_profit,model_version,created_at,updated_at,"
                           "news_event:news_events(id,provider,ticker,title,published_at),"
                           "market_snapshot:market_snapshots!signals_market_snapshot_id_fkey"
                           "(id,price,volume,relative_volume,captured_at)")
+HISTORY_FIELDS = ("model_version", "score", "confidence", "expected_return", "probability_profit", "updated_at")
+PORTFOLIO_SNAPSHOT_COLUMNS = "id,captured_at,equity,cash,buying_power,trading_enabled,broker_positions,history_error"
 WORKER_STATUS_COLUMNS = "component,status,error,updated_at"
 POSITION_COLUMNS = "entry_order_id,ticker,quantity,avg_entry_price,realized_pnl,opened_at,closed_at,updated_at"
 ORDER_COLUMNS = ("id,signal_id,entry_order_id,client_order_id,broker_order_id,ticker,purpose,side,quantity,"
