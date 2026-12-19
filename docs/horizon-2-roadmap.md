@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 2 done, 18 partial, 23 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 3 done, 18 partial, 22 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H03, H06 and H27.
+> Ready to start: H04, H06 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -37,10 +37,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — Run twice against a disposable database. Counts stay stable and the fixture needs no provider credentials.  
   **Status: Done** — `supabase/fixtures/sample.sql` loads the records with fixed IDs and no credentials. `supabase/tests/sample_fixture.sql` runs it twice and compares counts.
 
-- [ ] **H03 · Inventory display rights**  
+- [x] **H03 · Inventory display rights**  
   Needs H01. List every provider field and derived value used in UI, alerts, exports, logs and caches. Record source, audience, delay, retention and permission evidence.  
   **Check** — Every field has a documented status for each intended use. Unknown rights remain pending owner review.  
-  **Status: Missing** — `apps/api/src/domain.py` lists the served columns, but nothing records source, audience, retention or permission.
+  **Status: Done** — [display-rights.md](display-rights.md) gives every field a status for six uses, and `apps/api/tests/test_display_rights.py` fails if a served column is missing. All provider rights are pending owner review.
 
 - [ ] **H04 · Control data exposure**  
   Needs H03. Centralize the permitted field list by audience and channel at the server boundary. Keep internal processing separate.  
