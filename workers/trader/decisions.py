@@ -16,7 +16,7 @@ def qualifies(signal: dict, now: datetime, settings) -> bool:
     snapshot = signal.get("market_snapshot") or {}
     age = age_seconds(event.get("published_at"), now)
     quote_age = age_seconds(snapshot.get("price_observed_at"), now)
-    if (event.get("provider") != "alpaca" or event.get("source") == "test"
+    if (event.get("provider") != "alpaca" or event.get("source") == "test" or event.get("recovered")
             or signal.get("model_version") != "normal-log-returns-v1"
             or (signal.get("analysis") or {}).get("direction") != "long"
             or age is None or age > settings.max_signal_age_seconds

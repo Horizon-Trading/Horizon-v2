@@ -33,7 +33,7 @@ The uses are:
 
 | Source | Used for | Delay as displayed | Kept | Permission evidence |
 | --- | --- | --- | --- | --- |
-| Alpaca news WebSocket | Articles and tickers | Seconds; no delay is added | Indefinitely, including the raw payload | None on file |
+| Alpaca news WebSocket, and its history API after a gap | Articles and tickers | Seconds; no delay is added | Indefinitely, including the raw payload | None on file |
 | Alpaca market data, IEX feed | Latest trade, session volume, daily bars, SPY bars | Seconds for price; prior sessions for bars | Indefinitely | None on file |
 | Alpaca paper account API | Balances, positions, orders, fills, performance | Up to 5 minutes when open, 1 hour when closed | Indefinitely | None on file |
 | Horizon calculation | Categories, features, scores, simulations | Seconds after the snapshot | Indefinitely | Derived; follows its inputs |
@@ -64,6 +64,7 @@ are Horizon's; the rest come from the provider unless noted.
 | `timing`: stage times and delays since publication | Pending | Pending | Unused | Unused | Unused | Unused |
 | `raw_data` (whole provider payload) | Never | Never | Never | Never | Never | Never |
 | `id`, `article_id`, `created_at`, `received_at`, `updated_at` | Own | Own | Own | Own | Own | Own |
+| `recovered` (arrived through backfill) | Own | Own | Own | Own | Unused | Own |
 | `snapshot_attempts`, `snapshot_error` | Own | Never | Never | Unused | Own | Own |
 
 ## Market snapshots
@@ -118,6 +119,7 @@ real values are never public even if the provider allows display.
 | Field | Dashboard | Public | Alerts | Exports | Logs | Cache |
 | --- | --- | --- | --- | --- | --- | --- |
 | `component`, `status`, `updated_at`, `error` | Own | Never | Never | Never | Own | Unused |
+| `feed_gaps`: `started_at`, `ended_at`, `articles_checked`, `attempts`, `resolved_at` | Own | Never | Never | Never | Own | Unused |
 | `recovery_backlog` | Own | Never | Never | Never | Own | Unused |
 
 Logs hold tickers, provider event IDs, Horizon IDs, counts and error type names. They

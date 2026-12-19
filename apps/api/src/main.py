@@ -5,7 +5,7 @@ from secrets import compare_digest
 from .config import settings
 from .cache import cached
 from .db import supabase
-from .domain import WORKER_STATUS_COLUMNS
+from .domain import FEED_GAP_COLUMNS, WORKER_STATUS_COLUMNS
 from postgrest.exceptions import APIError
 import httpx
 import logging
@@ -83,6 +83,8 @@ def ready():
 
 @app.get("/status")
 def status():
-    """Worker heartbeats and recovery queue sizes (served by partial indexes)."""
+    """Worker heartbeats, recovery queue sizes and the latest news feed gaps."""
     return {"workers": supabase.table("worker_status").select(WORKER_STATUS_COLUMNS).execute().data,
-            "recovery_backlog": supabase.rpc("recovery_backlog").execute().data}
+            "recovery_backlog": supabase.rpc("recovery_backlog").execute().data,
+            "feed_gaps": (supabase.table("feed_gaps").select(FEED_GAP_COLUMNS).order("id", desc=True)
+                          .limit(20).execute().data)}

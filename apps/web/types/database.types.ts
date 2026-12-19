@@ -72,6 +72,69 @@ export type Database = {
           },
         ]
       }
+      feed_checkpoints: {
+        Row: {
+          complete_through: string
+          feed: string
+          updated_at: string
+        }
+        Insert: {
+          complete_through: string
+          feed: string
+          updated_at?: string
+        }
+        Update: {
+          complete_through?: string
+          feed?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      feed_gaps: {
+        Row: {
+          articles_checked: number
+          attempts: number
+          created_at: string
+          ended_at: string
+          error: string | null
+          feed: string
+          id: number
+          next_attempt_at: string
+          resolved_at: string | null
+          resume_from: string | null
+          started_at: string
+          status: string
+        }
+        Insert: {
+          articles_checked?: number
+          attempts?: number
+          created_at?: string
+          ended_at: string
+          error?: string | null
+          feed: string
+          id?: never
+          next_attempt_at?: string
+          resolved_at?: string | null
+          resume_from?: string | null
+          started_at: string
+          status?: string
+        }
+        Update: {
+          articles_checked?: number
+          attempts?: number
+          created_at?: string
+          ended_at?: string
+          error?: string | null
+          feed?: string
+          id?: never
+          next_attempt_at?: string
+          resolved_at?: string | null
+          resume_from?: string | null
+          started_at?: string
+          status?: string
+        }
+        Relationships: []
+      }
       market_snapshots: {
         Row: {
           available_at: string | null
@@ -231,6 +294,7 @@ export type Database = {
       }
       news_events: {
         Row: {
+          recovered: boolean
           provider_updated_at: string | null
           article_id: string | null
           author: string | null
@@ -256,6 +320,7 @@ export type Database = {
           url: string
         }
         Insert: {
+          recovered?: boolean
           provider_updated_at?: string | null
           article_id?: string | null
           author?: string | null
@@ -281,6 +346,7 @@ export type Database = {
           url: string
         }
         Update: {
+          recovered?: boolean
           provider_updated_at?: string | null
           article_id?: string | null
           author?: string | null

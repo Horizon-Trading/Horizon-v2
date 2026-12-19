@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     supabase_secret_key: str
 
     alpaca_news_url: str = "wss://stream.data.alpaca.markets/v1beta1/news"
+    alpaca_news_history_url: str = "https://data.alpaca.markets/v1beta1/news"
     alpaca_data_url: str = "https://data.alpaca.markets/v2"
     alpaca_paper_url: str = "https://paper-api.alpaca.markets/v2"
     alpaca_api_key_id: str
@@ -44,6 +45,13 @@ class Settings(BaseSettings):
     heartbeat_interval_seconds: int = Field(default=300, ge=30, le=3600)
     # Rows fetched per recovery query; a backlog drains over several cycles.
     recovery_batch_size: int = Field(default=20, ge=1, le=100)
+    # News feed: how often to save progress and look for gaps to fill.
+    news_feed_check_seconds: int = Field(default=60, ge=10, le=3600)
+    # Backfill re-reads this much before each gap; duplicates are ignored.
+    news_gap_overlap_seconds: int = Field(default=120, ge=0, le=3600)
+    # Older missing time is recorded as unresolved instead of requested.
+    news_gap_max_hours: int = Field(default=24, ge=1, le=168)
+    news_gap_recovery_enabled: bool = True
     # Workload controls for incidents: suspend nonessential work without
     # touching ingestion, snapshot/signal recovery or trading safety.
     feature_recovery_enabled: bool = True

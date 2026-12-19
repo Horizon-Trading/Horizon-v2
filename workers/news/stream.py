@@ -5,6 +5,7 @@ import websockets
 from websockets.exceptions import WebSocketException
 from config import settings
 from core.runtime import record_status
+from news.gaps import progress
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +58,7 @@ async def stream_news():
                 await wait_for_control(websocket, "success", "authenticated")
                 await websocket.send(json.dumps({"action": "subscribe", "news": ["*"]}))
                 await wait_for_control(websocket, "subscription")
+                progress.connected()
                 await asyncio.to_thread(record_status, "news_stream", "connected")
                 logger.info("News stream authenticated and subscribed")
                 async for message in websocket:
@@ -72,6 +74,7 @@ async def stream_news():
                 type(exc).__name__,
                 delay,
             )
+            progress.disconnected()
             await asyncio.to_thread(
                 record_status, "news_stream", "reconnecting", type(exc).__name__
             )

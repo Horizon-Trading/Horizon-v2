@@ -100,7 +100,8 @@ Never expose the secret key to the frontend.
 
 The primary news source is Alpaca's real-time news WebSocket.
 
-Do not implement polling/backfill unless explicitly requested.
+Do not implement polling/backfill unless explicitly requested. The one exception is
+`workers/news/gaps.py`, which fills gaps left by a disconnect or failed write.
 
 Alpaca already provides ticker symbols in the `symbols` array. Do not reintroduce LLM/manual ticker extraction.
 

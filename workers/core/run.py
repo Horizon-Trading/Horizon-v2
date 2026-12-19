@@ -2,6 +2,7 @@ import asyncio
 import logging
 
 from config import settings
+from news.gaps import progress
 from news.stream import stream_news
 from news.process import process_news, recover_snapshots
 from trader.trader import run_trader
@@ -47,6 +48,12 @@ async def recover_pending():
                        settings.failure_backoff_max_seconds)
 
 
+async def track_feed():
+    # Saves the checkpoint and fills gaps left by disconnects and failed writes.
+    await run_periodic("news_feed", progress.tick, settings.news_feed_check_seconds,
+                       settings.failure_backoff_max_seconds)
+
+
 async def report_portfolio():
     # Reporting has its own schedule so broker/database latency here never
     # delays the trading cycle. capture_portfolio enforces open/closed spacing
@@ -80,13 +87,16 @@ async def report_metrics():
 async def main():
     db_metrics.install(supabase)
     recovery = asyncio.create_task(recover_pending())
+    feed = asyncio.create_task(track_feed())
     trading = asyncio.create_task(run_trader())
     portfolio = asyncio.create_task(report_portfolio())
     metrics = asyncio.create_task(report_metrics())
-    background = (recovery, trading, portfolio, metrics)
+    background = (recovery, feed, trading, portfolio, metrics)
     try:
         async for article in stream_news():
-            await asyncio.to_thread(process_news, article)
+            progress.processing(article)
+            stored = await asyncio.to_thread(process_news, article)
+            progress.processed(article, stored)
     finally:
         for task in background:
             task.cancel()

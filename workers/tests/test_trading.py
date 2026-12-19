@@ -25,6 +25,8 @@ class TradingTests(unittest.TestCase):
                 self.assertFalse(qualifies({**self.signal,key:value},self.now,self.settings))
         for provider in ("seed","test"):
             self.assertFalse(qualifies({**self.signal,"news_event":{**self.signal["news_event"],"provider":provider}},self.now,self.settings))
+        # Backfilled news is never traded, however recent it is.
+        self.assertFalse(qualifies({**self.signal,"news_event":{**self.signal["news_event"],"recovered":True}},self.now,self.settings))
         self.assertFalse(qualifies(self.signal,self.now+timedelta(minutes=20),self.settings))
         self.assertFalse(qualifies({**self.signal,"market_snapshot":{"price_observed_at":None}},self.now,self.settings))
 

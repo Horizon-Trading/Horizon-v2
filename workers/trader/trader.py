@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 # direction instead of transferring simulation histograms every cycle.
 JOIN = ("id,ticker,score,probability_profit,expected_return,model_version,created_at,"
         "direction:analysis->>direction,"
-        "news_event:news_events(provider,source,published_at),"
+        "news_event:news_events(provider,source,published_at,recovered),"
         "market_snapshot:market_snapshots!signals_market_snapshot_id_fkey(price_observed_at)")
 POSITION_COLUMNS = "entry_order_id,ticker,quantity,avg_entry_price,opened_at"
 

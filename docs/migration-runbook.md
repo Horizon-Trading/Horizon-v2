@@ -20,7 +20,7 @@ So: stop workers, migrate, deploy API/web, deploy and start workers.
 
 1. Pick a window outside US market hours (weekend preferred): trading is
    idle and news volume is low. News published while workers are stopped
-   is not backfilled.
+   is recovered on restart, up to `NEWS_GAP_MAX_HOURS`.
 2. Confirm a recent backup / point-in-time recovery point exists
    (Supabase dashboard → Database → Backups).
 3. Rehearse locally: `npx supabase db reset`, then the steps below against

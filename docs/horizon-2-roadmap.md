@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 7 done, 15 partial, 21 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 8 done, 14 partial, 21 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H08, H09, H10 and H27.
+> Ready to start: H09, H10 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -65,10 +65,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — Replay the two-ticker fixture concurrently. Both symbols survive, retries create no duplicate signals and a real revision remains traceable.  
   **Status: Done** — Late replays can no longer revert event text, and `news_article_revisions` keeps each replaced version (`20261219000200_article_revisions.sql`). `supabase/tests/concurrent_replay.sh` replays two-ticker articles from eight sessions at once.
 
-- [ ] **H08 · Recover from a feed gap**  
+- [x] **H08 · Recover from a feed gap**  
   Needs H07. Persist a checkpoint and resume with a bounded overlap where backfill is supported. Record unresolved gaps and label recovered data.  
   **Check** — Simulate a disconnect and restart. Each recoverable event appears once, gaps remain visible and stale events trigger no retrospective paper orders.  
-  **Status: Partial** — The stream reconnects with backoff, and `qualifies()` rejects news older than 15 minutes. No checkpoint, backfill or gap record. `AGENTS.md` rules out backfill unless requested, so confirm before starting.
+  **Status: Done** — `workers/news/gaps.py` saves how far the feed is complete, records each gap in `feed_gaps` and fills it from the Alpaca news history with an overlap (`20261219000300_feed_gaps.sql`). Gaps older than `NEWS_GAP_MAX_HOURS` or that keep failing stay visible as unresolved in `GET /status`. Backfilled events are labelled and never traded. Not yet run against the live Alpaca history API.
 
 - [ ] **H09 · Expose feed freshness**  
   Needs H06. Track worker heartbeats, latest successful ingestion, delayed work and error counts. Distinguish a quiet market from a stopped worker.  

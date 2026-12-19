@@ -15,7 +15,12 @@ from core.retry import retry_persistence
 logger = logging.getLogger(__name__)
 
 
-def process_news(article: dict) -> None:
+def process_news(article: dict, recovered: bool = False) -> bool:
+    """Store and process one article; `recovered` marks backfilled deliveries.
+
+    Returns False when it still has to be delivered again because a write failed.
+    Malformed articles return True: another delivery would not help.
+    """
     received_at = datetime.now(timezone.utc).isoformat()
     throughput.count("articles_received")
     try:
@@ -24,9 +29,9 @@ def process_news(article: dict) -> None:
     except (ValueError, TypeError, KeyError):
         throughput.count("articles_malformed")
         logger.warning("Skipping malformed news article")
-        return
+        return True
     if not events:
-        return
+        return True
     # The database keeps the first value when an article is delivered again.
     for row in (record, *events):
         row["received_at"] = received_at
@@ -35,12 +40,13 @@ def process_news(article: dict) -> None:
     except Exception as exc:
         logger.error("Article persistence failed provider_event_id=%s error=%s",
                      record["provider_article_id"], type(exc).__name__)
-        return
+        return False
 
     for event in events:
         event["article_id"] = saved_article["id"]
         # Lets the database tell a revision from a late replay of older text.
         event["provider_updated_at"] = record["provider_updated_at"]
+        event["recovered"] = recovered
     try:
         saved_events = retry_persistence(lambda: save_events(events))
     except Exception as exc:
@@ -50,7 +56,9 @@ def process_news(article: dict) -> None:
         saved_events = None
     saved_by_ticker = {row["ticker"]: row for row in saved_events or []}
 
+    stored = True
     for event in events:
+        saved_event = None
         try:
             saved_event = saved_by_ticker.get(event["ticker"])
             if saved_event is None:
@@ -59,6 +67,8 @@ def process_news(article: dict) -> None:
             process_saved_event(saved_event)
         except Exception as exc:
             throughput.count("event_failures")
+            # Once stored, an event has its own retry queues.
+            stored = stored and saved_event is not None
             # A provider/persistence failure must not discard other symbols.
             # Do not log response bodies, raw articles or credentials.
             logger.error(
@@ -67,6 +77,7 @@ def process_news(article: dict) -> None:
                 event["ticker"],
                 type(exc).__name__,
             )
+    return stored
 
 
 def process_saved_event(event: dict) -> None:

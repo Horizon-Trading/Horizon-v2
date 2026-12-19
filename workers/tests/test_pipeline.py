@@ -411,8 +411,23 @@ class PipelineTests(unittest.TestCase):
     def test_article_failure_does_not_create_orphan_events(self):
         self.save_article.side_effect = ValueError("rejected")
         with patch.object(self.process, "save_event") as save:
-            self.process.process_news(self.article())
+            self.assertFalse(self.process.process_news(self.article()), "must be delivered again")
         save.assert_not_called()
+
+    def test_result_tells_whether_a_redelivery_is_needed(self):
+        with patch.object(self.process, "process_saved_event", side_effect=ValueError()):
+            with patch.object(self.process, "save_event", side_effect=lambda e: {**e, "id": e["ticker"]}):
+                self.assertTrue(self.process.process_news(self.article()), "stored events have their own retries")
+            with patch.object(self.process, "save_event", side_effect=RuntimeError()):
+                self.assertFalse(self.process.process_news(self.article()))
+        self.assertTrue(self.process.process_news(None), "malformed articles are not retried")
+
+    def test_backfilled_events_are_labelled(self):
+        self.save_events.side_effect = lambda events: [{**e, "id": e["ticker"]} for e in events]
+        with patch.object(self.process, "process_saved_event"):
+            for recovered in (False, True):
+                self.process.process_news(self.article(), recovered=recovered)
+                self.assertEqual({e["recovered"] for e in self.save_events.call_args.args[0]}, {recovered})
 
     def snapshot(self, data):
         response = MagicMock()

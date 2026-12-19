@@ -5,7 +5,7 @@ from uuid import UUID
 
 # Public news event fields. Never includes raw_data (the provider payload).
 NEWS_COLUMNS = ("id,provider,provider_event_id,article_id,ticker,title,url,published_at,received_at,"
-                "source,author,event_type,summary,created_at,snapshot_attempts,snapshot_error")
+                "source,author,event_type,summary,recovered,created_at,snapshot_attempts,snapshot_error")
 SNAPSHOT_COLUMNS = ("id,news_event_id,ticker,price,volume,relative_volume,market_cap,float_shares,captured_at,"
                     "available_at,price_observed_at,price_change,market_adjusted_return,volatility,feature_data")
 # Nested resources for joined signal reads: no provider payloads, no
@@ -23,6 +23,7 @@ SIGNAL_SUMMARY_COLUMNS = ("id,news_event_id,market_snapshot_id,ticker,score,conf
                           "(id,price,volume,relative_volume,captured_at)")
 HISTORY_FIELDS = ("model_version", "score", "confidence", "expected_return", "probability_profit", "updated_at")
 PORTFOLIO_SNAPSHOT_COLUMNS = "id,captured_at,equity,cash,buying_power,trading_enabled,broker_positions,history_error"
+FEED_GAP_COLUMNS = "id,started_at,ended_at,status,articles_checked,attempts,error,resolved_at"
 WORKER_STATUS_COLUMNS = "component,status,error,updated_at"
 POSITION_COLUMNS = "entry_order_id,ticker,quantity,avg_entry_price,realized_pnl,opened_at,closed_at,updated_at"
 ORDER_COLUMNS = ("id,signal_id,entry_order_id,client_order_id,broker_order_id,ticker,purpose,side,quantity,"
