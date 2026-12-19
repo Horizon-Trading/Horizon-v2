@@ -215,6 +215,13 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(len(times), 1)
         self.assertTrue(times.pop().endswith("+00:00"))
 
+    def test_events_carry_the_provider_revision_time(self):
+        self.save_events.side_effect = lambda events: [{**e, "id": "id-" + e["ticker"]} for e in events]
+        with patch.object(self.process, "process_saved_event"):
+            self.process.process_news({**self.article(), "updated_at": "2026-11-04T15:05:00Z"})
+        self.assertEqual({event["provider_updated_at"] for event in self.save_events.call_args.args[0]},
+                         {"2026-11-04T15:05:00Z"})
+
     def test_replayed_processed_article_touches_no_provider_or_scoring(self):
         # A full stream replay: the article and both ticker events already
         # exist and are complete, so nothing downstream runs again.

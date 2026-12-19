@@ -39,6 +39,8 @@ def process_news(article: dict) -> None:
 
     for event in events:
         event["article_id"] = saved_article["id"]
+        # Lets the database tell a revision from a late replay of older text.
+        event["provider_updated_at"] = record["provider_updated_at"]
     try:
         saved_events = retry_persistence(lambda: save_events(events))
     except Exception as exc:

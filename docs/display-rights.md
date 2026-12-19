@@ -44,7 +44,8 @@ in the open page.
 
 ## News
 
-Tables `news_articles` and `news_events`. `article_id`, `created_at` and `received_at`
+Tables `news_articles`, `news_events` and `news_article_revisions` (text a provider
+revision replaced; stored, never served). `article_id`, `created_at` and `received_at`
 are Horizon's; the rest come from the provider unless noted.
 
 | Field | Dashboard | Public | Alerts | Exports | Logs | Cache |

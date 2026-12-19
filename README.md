@@ -237,6 +237,9 @@ loads the sample twice and leaves it in place, so use a local database:
 psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -f supabase/tests/sample_fixture.sql
 ```
 
+`supabase/tests/concurrent_replay.sh` delivers the same articles from several
+sessions at once. It takes a connection string and needs a disposable database.
+
 After schema changes regenerate types from the root:
 
 ```sh

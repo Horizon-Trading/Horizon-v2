@@ -143,6 +143,35 @@ export type Database = {
           },
         ]
       }
+      news_article_revisions: {
+        Row: {
+          article_id: string
+          data: Json
+          id: number
+          replaced_at: string
+        }
+        Insert: {
+          article_id: string
+          data: Json
+          id?: never
+          replaced_at?: string
+        }
+        Update: {
+          article_id?: string
+          data?: Json
+          id?: never
+          replaced_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "news_article_revisions_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "news_articles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       news_articles: {
         Row: {
           author: string | null
@@ -202,6 +231,7 @@ export type Database = {
       }
       news_events: {
         Row: {
+          provider_updated_at: string | null
           article_id: string | null
           author: string | null
           awaiting_signal: boolean
@@ -226,6 +256,7 @@ export type Database = {
           url: string
         }
         Insert: {
+          provider_updated_at?: string | null
           article_id?: string | null
           author?: string | null
           awaiting_signal?: boolean
@@ -250,6 +281,7 @@ export type Database = {
           url: string
         }
         Update: {
+          provider_updated_at?: string | null
           article_id?: string | null
           author?: string | null
           awaiting_signal?: boolean
