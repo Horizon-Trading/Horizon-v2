@@ -49,6 +49,7 @@ export default function Home() {
       <button className="rounded border px-4 py-2" disabled={loading} onClick={() => { setLoading(true); setRevision(revision + 1); }}>Refresh</button>
     </header>
     <Link className="inline-block text-blue-600 underline" href="/portfolio">Paper portfolio, positions and trade history</Link>
+    <p className="text-sm"><Link className="text-blue-600 underline" href="/sample">Public sample</Link>, which you can share without a login</p>
     <p className="text-sm">API: {health.error ? (health.error.includes("503") ? "Database unavailable" : "Unreachable") : health.value ? "Ready" : "Connecting"} · Updates every {POLL_INTERVAL_SECONDS} seconds · Page {offset / 20 + 1}</p>
     {loading && <p role="status">Loading dashboard…</p>}
     <DegradedBanner failures={failures} busy={loading} retry={() => { setLoading(true); setRevision(revision + 1); }} />

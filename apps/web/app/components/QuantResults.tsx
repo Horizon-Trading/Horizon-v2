@@ -16,7 +16,7 @@ export default function QuantResults({ signal }: { signal: Signal }) {
   const maximum = Math.max(1, ...counts);
   return <section className="space-y-5 rounded border border-gray-300 p-5">
     <h2 className="text-xl font-semibold">Market analysis</h2>
-    <p className="text-sm">Completed sessions through {typeof features.as_of === "string" ? features.as_of : "unavailable"}. Split-adjusted IEX data; benchmark SPY.</p>
+    <p className="text-sm">Completed sessions through {typeof features.as_of === "string" ? features.as_of : "unavailable"}. {features.feed === "synthetic" ? "Synthetic prices and benchmark." : "Split-adjusted IEX data; benchmark SPY."}</p>
     <dl className="grid gap-3 text-sm sm:grid-cols-2">
       <div><dt>Completed-session price change</dt><dd>{percent(signal.market_snapshot?.price_change)}</dd></div>
       <div><dt>Market-adjusted return</dt><dd>{percent(signal.market_snapshot?.market_adjusted_return)}</dd></div>

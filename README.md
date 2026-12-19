@@ -6,6 +6,8 @@ User: demo
 
 Password: 86b66a2c7ffd8a86
 
+A synthetic sample needs no login: open `/sample` on a running deployment.
+
 ## Overview
 
 A news-driven quantitative paper-trading monorepo:
@@ -188,7 +190,8 @@ unavailable. The equity chart uses actual broker equity.
 ## API and health
 
 Endpoints: `/news`, `/signals`, `/signals/{id}`, `/signals/{id}/history`,
-`/portfolio`, `/portfolio/orders`, `/portfolio/trades`. Feeds use bounded
+`/portfolio`, `/portfolio/orders`, `/portfolio/trades`, and the public synthetic
+`/sample` and `/sample/signals/{id}`. Feeds use bounded
 `limit` with a keyset `cursor` (next page in the `X-Next-Cursor` header;
 `offset` still works). `/signals` returns summaries; `/signals/{id}` the full
 analysis. Read responses are cached briefly; if the database fails, the last

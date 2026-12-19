@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 4 done, 17 partial, 22 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 5 done, 17 partial, 21 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H05, H06 and H27.
+> Ready to start: H06 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -47,10 +47,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — Tests show pending fields absent from public responses including nested fields, cached results and error payloads. Approved test fields still work.  
   **Status: Done** — `apps/api/src/exposure.py` lists permitted fields by audience and channel, and every feed, signal and portfolio response passes through it. `apps/api/tests/test_exposure.py` covers nested fields, cached and stale results, and errors.
 
-- [ ] **H05 · Offer a read-only preview**  
+- [x] **H05 · Offer a read-only preview**  
   Needs H02, H04. Create a shareable sample route using isolated synthetic records. Label it clearly and link it from the public entry page. Preserve existing protected routes.  
   **Check** — A fresh browser can open a sample without shared credentials. The preview cannot issue orders, mutate records or read private portfolios.  
-  **Status: Missing** — Every route sits behind the shared login in `apps/web/proxy.ts`, and that login is published in `README.md`.
+  **Status: Done** — `/sample` and `/sample/signals/{id}` serve `apps/api/src/sample.json` through the public field policy and never use the database. `apps/web/lib/public-paths.ts` lists the only paths that skip sign-in. Linked from the sign-in page, dashboard and README.
 
 
 ## 2. Reliable data collection
