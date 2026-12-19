@@ -226,6 +226,14 @@ Get-Content -Raw supabase/tests/paper_reconciliation.sql |
   docker exec -i supabase_db_Horizon-v2 psql -U postgres -d postgres -v ON_ERROR_STOP=1
 ```
 
+`supabase/fixtures/sample.sql` adds a synthetic sample (one article, two fictional
+tickers, one closed trade, one skipped signal). It can be run repeatedly. Its test
+loads the sample twice and leaves it in place, so use a local database:
+
+```sh
+psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -f supabase/tests/sample_fixture.sql
+```
+
 After schema changes regenerate types from the root:
 
 ```sh

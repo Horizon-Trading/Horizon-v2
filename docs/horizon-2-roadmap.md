@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (commit `c2c8e26`): 1 done, 19 partial, 23 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 2 done, 18 partial, 23 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H02, H03 and H27, which need only H01.
+> Ready to start: H03, H06 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -32,10 +32,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — Produce a repo-local map with real paths and symbols, baseline results and a status for every remaining task. Flag gaps and missing components explicitly.  
   **Status: Done** — Path, baseline and gaps are in [signal-trace.md](signal-trace.md). Statuses for H02 to H43 are below.
 
-- [ ] **H02 · Build a repeatable sample**  
+- [x] **H02 · Build a repeatable sample**  
   Needs H01. Add a local fixture with one article affecting two tickers, one closed paper trade, one skipped signal and a duplicate delivery.  
   **Check** — Run twice against a disposable database. Counts stay stable and the fixture needs no provider credentials.  
-  **Status: Partial** — `supabase/seed.sql` has three single-ticker signals and needs no credentials. A second run fails on a duplicate key. No two-ticker article, closed trade, skipped signal or duplicate delivery.
+  **Status: Done** — `supabase/fixtures/sample.sql` loads the records with fixed IDs and no credentials. `supabase/tests/sample_fixture.sql` runs it twice and compares counts.
 
 - [ ] **H03 · Inventory display rights**  
   Needs H01. List every provider field and derived value used in UI, alerts, exports, logs and caches. Record source, audience, delay, retention and permission evidence.  
