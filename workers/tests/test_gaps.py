@@ -82,6 +82,9 @@ class GapTests(unittest.TestCase):
         history = patch.object(self.gaps, "fetch_history", self.history)
         history.start()
         self.addCleanup(history.stop)
+        status = patch.object(self.gaps, "record_status")
+        self.record_status = status.start()
+        self.addCleanup(status.stop)
         clock = patch.object(self.gaps, "utc_now", lambda: self.now)
         clock.start()
         self.addCleanup(clock.stop)
@@ -181,6 +184,14 @@ class GapTests(unittest.TestCase):
         self.tick(400)
         self.assertEqual(self.gap()["status"], "recovered")
         self.assertEqual(self.stored, {1: True, 2: False})
+
+    def test_heartbeat_stops_with_the_connection(self):
+        self.feed.connected()
+        self.tick(0)
+        self.record_status.assert_called_once_with("news_stream", "connected")
+        self.feed.disconnected()
+        self.tick(60)
+        self.record_status.assert_called_once()
 
     def test_unfinished_article_holds_the_checkpoint(self):
         self.feed.connected()

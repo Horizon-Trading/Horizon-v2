@@ -197,7 +197,9 @@ Endpoints: `/news`, `/signals`, `/signals/{id}`, `/signals/{id}/history`,
 analysis. Read responses are cached briefly; if the database fails, the last
 good response is served with `X-Data-Stale: true`. `/health` is public
 liveness and never touches the database; `/ready` checks database access
-(cached); `/status` exposes worker status, timestamps and the recovery backlog. From workers, run
+(cached); `/status` exposes the feed state, worker status, errors, the
+recovery backlog and feed gaps. `/feed-status` is public and returns only whether
+the feed is live, quiet, delayed, reconnecting, stopped or unknown. From workers, run
 `uv run python -m core.health` to check heartbeats and stream connectivity.
 
 ## Tests

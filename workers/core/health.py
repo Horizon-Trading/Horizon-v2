@@ -5,8 +5,8 @@ from news.repository import supabase
 
 def stale_after(component):
     # A throttled heartbeat is written on the first cycle after the interval.
-    cycle = (settings.recovery_interval_seconds if component == "recovery"
-             else settings.trading_interval_seconds)
+    cycle = {"recovery": settings.recovery_interval_seconds, "paper_trader": settings.trading_interval_seconds,
+             "news_stream": settings.news_feed_check_seconds}[component]
     return settings.heartbeat_interval_seconds + cycle + 120
 
 
@@ -17,7 +17,7 @@ def healthy():
             for row in supabase.table("worker_status").select("component,status,updated_at").execute().data
         }
         now = datetime.now(timezone.utc)
-        for component in ("recovery", "paper_trader"):
+        for component in ("recovery", "paper_trader", "news_stream"):
             row = rows.get(component)
             if (
                 not row

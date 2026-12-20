@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 8 done, 14 partial, 21 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 9 done, 13 partial, 21 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H09, H10 and H27.
+> Ready to start: H10 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -70,10 +70,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — Simulate a disconnect and restart. Each recoverable event appears once, gaps remain visible and stale events trigger no retrospective paper orders.  
   **Status: Done** — `workers/news/gaps.py` saves how far the feed is complete, records each gap in `feed_gaps` and fills it from the Alpaca news history with an overlap (`20261219000300_feed_gaps.sql`). Gaps older than `NEWS_GAP_MAX_HOURS` or that keep failing stay visible as unresolved in `GET /status`. Backfilled events are labelled and never traded. Not yet run against the live Alpaca history API.
 
-- [ ] **H09 · Expose feed freshness**  
+- [x] **H09 · Expose feed freshness**  
   Needs H06. Track worker heartbeats, latest successful ingestion, delayed work and error counts. Distinguish a quiet market from a stopped worker.  
   **Check** — With a controlled clock, the status changes on worker failure and recovers on restart. Public status exposes no internals.  
-  **Status: Partial** — `worker_status`, `GET /status` and `workers/core/health.py` cover heartbeats and backlog. No latest ingestion time or error counts, a silent feed looks like a quiet market, no screen shows status, and `/status` returns internal error names.
+  **Status: Done** — `feed_status()` in `apps/api/src/feed.py` reports live, quiet, delayed, reconnecting, stopped or unknown, tested with a controlled clock. Workers send a heartbeat while connected and count recent errors (`20261219000400_worker_errors.sql`). `GET /feed-status` is public and returns only the state and times; `GET /status` has the details. No screen shows it yet (H20).
 
 - [ ] **H10 · Preserve the original prediction**  
   Needs H07. Store strategy version, score, direction if available, forecast horizon, observed inputs and model assumptions at decision time.  

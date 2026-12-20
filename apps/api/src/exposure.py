@@ -36,9 +36,10 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
                             performance=WHOLE, managed_positions=columns(domain.POSITION_COLUMNS)),
         "order": columns(domain.ORDER_COLUMNS),
         "trade": columns(domain.POSITION_COLUMNS),
+        "feed": fields("state", "checked_at", "last_ingested_at", "heartbeat_at", "open_gaps", "recent_errors"),
     },
     # Anyone, without signing in. Real provider data is not cleared for this
-    # audience: only synthetic records may be passed with it.
+    # audience: apart from "feed", only synthetic records may be passed with it.
     (PUBLIC, WEB): {
         "signal": fields(
             "id", "ticker", "score", "confidence", "expected_return", "probability_profit",
@@ -59,6 +60,8 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
                         "filled_quantity", "filled_avg_price", "reason", "created_at"),
         "trade": fields("signal_id", "ticker", "quantity", "avg_entry_price", "avg_exit_price", "realized_pnl",
                         "opened_at", "closed_at"),
+        # Our own operational times, not provider data.
+        "feed": fields("state", "checked_at", "last_ingested_at"),
     },
 }
 

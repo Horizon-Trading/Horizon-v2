@@ -1,4 +1,6 @@
-from fastapi import FastAPI, Request
+from datetime import datetime, timezone
+
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from secrets import compare_digest
@@ -6,6 +8,8 @@ from .config import settings
 from .cache import cached
 from .db import supabase
 from .domain import FEED_GAP_COLUMNS, WORKER_STATUS_COLUMNS
+from .exposure import PUBLIC, expose
+from .feed import feed_status
 from postgrest.exceptions import APIError
 import httpx
 import logging
@@ -81,10 +85,31 @@ def ready():
     return cached(("ready",), check_database, ttl=getattr(settings, "api_cache_seconds", 0))
 
 
-@app.get("/status")
-def status():
+def load_status():
     """Worker heartbeats, recovery queue sizes and the latest news feed gaps."""
-    return {"workers": supabase.table("worker_status").select(WORKER_STATUS_COLUMNS).execute().data,
-            "recovery_backlog": supabase.rpc("recovery_backlog").execute().data,
-            "feed_gaps": (supabase.table("feed_gaps").select(FEED_GAP_COLUMNS).order("id", desc=True)
-                          .limit(20).execute().data)}
+    workers = supabase.table("worker_status").select(WORKER_STATUS_COLUMNS).execute().data
+    backlog = supabase.rpc("recovery_backlog").execute().data
+    gaps = supabase.table("feed_gaps").select(FEED_GAP_COLUMNS).order("id", desc=True).limit(20).execute().data
+    latest = (supabase.table("news_articles").select("received_at").eq("provider", "alpaca")
+              .order("received_at", desc=True).limit(1).execute().data)
+    # Evaluated with the data, so a cached copy keeps the time it was true.
+    feed = feed_status(datetime.now(timezone.utc), workers, latest[0]["received_at"] if latest else None,
+                       backlog.get("oldest_pending_snapshot"), sum(gap["status"] == "open" for gap in gaps),
+                       settings.heartbeat_interval_seconds)
+    return {"feed": feed, "workers": workers, "recovery_backlog": backlog, "feed_gaps": gaps}
+
+
+def shared_status(response: Response):
+    return cached(("status",), load_status, ttl=max(15, settings.api_cache_seconds), response=response)
+
+
+@app.get("/status")
+def status(response: Response):
+    value = shared_status(response)
+    return {**value, "feed": expose("feed", value["feed"])}
+
+
+@app.get("/feed-status")
+def public_feed_status(response: Response):
+    """The only live data shown without signing in."""
+    return expose("feed", shared_status(response)["feed"], PUBLIC)

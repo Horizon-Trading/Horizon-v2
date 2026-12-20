@@ -114,13 +114,15 @@ real values are never public even if the provider allows display.
 
 ## Operations
 
-`GET /status`, `GET /ready` and `GET /health`.
+`GET /status`, `GET /feed-status`, `GET /ready` and `GET /health`.
 
 | Field | Dashboard | Public | Alerts | Exports | Logs | Cache |
 | --- | --- | --- | --- | --- | --- | --- |
-| `component`, `status`, `updated_at`, `error` | Own | Never | Never | Never | Own | Unused |
-| `feed_gaps`: `started_at`, `ended_at`, `articles_checked`, `attempts`, `resolved_at` | Own | Never | Never | Never | Own | Unused |
-| `recovery_backlog` | Own | Never | Never | Never | Own | Unused |
+| `feed`: `state`, `checked_at`, `last_ingested_at` | Own | Own | Never | Own | Own | Own |
+| `heartbeat_at`, `open_gaps`, `recent_errors`, `errors_since` | Own | Never | Never | Never | Own | Own |
+| `component`, `status`, `updated_at`, `error` | Own | Never | Never | Never | Own | Own |
+| `feed_gaps`: `started_at`, `ended_at`, `articles_checked`, `attempts`, `resolved_at` | Own | Never | Never | Never | Own | Own |
+| `recovery_backlog` | Own | Never | Never | Never | Own | Own |
 
 Logs hold tickers, provider event IDs, Horizon IDs, counts and error type names. They
 never hold article text, prices, balances, response bodies or credentials.

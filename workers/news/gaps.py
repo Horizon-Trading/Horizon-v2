@@ -12,6 +12,7 @@ import threading
 import httpx
 
 from config import settings
+from core.runtime import record_status
 from news.process import process_news
 from news.repository import supabase
 
@@ -79,6 +80,9 @@ class FeedProgress:
     def tick(self) -> None:
         """Save new gaps, move the checkpoint, then fill gaps that are due."""
         now = utc_now()
+        if self._connected:
+            # Shows that a silent feed is quiet rather than stopped.
+            record_status("news_stream", "connected")
         with self._lock:
             reconnected, failed = self._reconnected_at, self._failed_since
             connected, busy = self._connected, self._processing_since

@@ -24,7 +24,7 @@ SIGNAL_SUMMARY_COLUMNS = ("id,news_event_id,market_snapshot_id,ticker,score,conf
 HISTORY_FIELDS = ("model_version", "score", "confidence", "expected_return", "probability_profit", "updated_at")
 PORTFOLIO_SNAPSHOT_COLUMNS = "id,captured_at,equity,cash,buying_power,trading_enabled,broker_positions,history_error"
 FEED_GAP_COLUMNS = "id,started_at,ended_at,status,articles_checked,attempts,error,resolved_at"
-WORKER_STATUS_COLUMNS = "component,status,error,updated_at"
+WORKER_STATUS_COLUMNS = "component,status,error,updated_at,recent_errors,errors_since"
 POSITION_COLUMNS = "entry_order_id,ticker,quantity,avg_entry_price,realized_pnl,opened_at,closed_at,updated_at"
 ORDER_COLUMNS = ("id,signal_id,entry_order_id,client_order_id,broker_order_id,ticker,purpose,side,quantity,"
                  "limit_price,status,filled_quantity,filled_avg_price,broker_updated_at,exposure_closed,"

@@ -691,18 +691,24 @@ export type Database = {
       }
       worker_status: {
         Row: {
+          errors_since: string | null
+          recent_errors: number
           component: string
           error: string | null
           status: string
           updated_at: string
         }
         Insert: {
+          errors_since?: string | null
+          recent_errors?: number
           component: string
           error?: string | null
           status: string
           updated_at?: string
         }
         Update: {
+          errors_since?: string | null
+          recent_errors?: number
           component?: string
           error?: string | null
           status?: string

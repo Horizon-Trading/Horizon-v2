@@ -85,7 +85,7 @@ class StalenessTests(unittest.TestCase):
     def test_heartbeat_staleness_allows_one_throttled_interval(self):
         config = ModuleType("config")
         config.settings = SimpleNamespace(heartbeat_interval_seconds=300, recovery_interval_seconds=300,
-                                          trading_interval_seconds=30)
+                                          trading_interval_seconds=30, news_feed_check_seconds=60)
         repository = ModuleType("news.repository")
         repository.supabase = MagicMock()
         with patch.dict(sys.modules, {"config": config, "news.repository": repository}):
@@ -95,3 +95,4 @@ class StalenessTests(unittest.TestCase):
         with patch.object(health, "settings", config.settings):
             self.assertEqual(health.stale_after("recovery"), 720)
             self.assertEqual(health.stale_after("paper_trader"), 450)
+            self.assertEqual(health.stale_after("news_stream"), 480)

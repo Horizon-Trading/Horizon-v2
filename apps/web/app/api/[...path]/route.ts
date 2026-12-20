@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{path:string[]}> }) {
   const { path }=await params;
-  if (!path.length || !["health","ready","status","news","signals","portfolio","sample"].includes(path[0])) {
+  if (!path.length || !["health","ready","status","feed-status","news","signals","portfolio","sample"].includes(path[0])) {
     return Response.json({detail:"Not found"},{status:404});
   }
   try {
