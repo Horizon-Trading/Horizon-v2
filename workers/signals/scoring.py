@@ -1,7 +1,9 @@
 """Baseline attention score, deliberately not a direction or return forecast."""
 
 from news.analysis import classify_event
+from market_data.features import NEW_YORK
 from .native import run_quant
+from datetime import datetime
 from hashlib import sha256
 import json
 import subprocess
@@ -25,6 +27,10 @@ STRATEGY_SETTINGS = (
 )
 
 
+def new_york_date(timestamp: str) -> str:
+    return datetime.fromisoformat(timestamp.replace("Z", "+00:00")).astimezone(NEW_YORK).date().isoformat()
+
+
 def strategy() -> tuple[str, dict]:
     """The version name and the settings it stands for."""
     from config import settings
@@ -40,10 +46,13 @@ def score_signal(event: dict, snapshot: dict) -> dict:
         or snapshot["ticker"] != event["ticker"]
     ):
         raise ValueError("Signal inputs refer to different events")
+    features = snapshot.get("feature_data") or {}
+    # Daily bars are complete only for sessions before the day of the snapshot.
+    if features.get("as_of") and features["as_of"] >= new_york_date(snapshot["captured_at"]):
+        raise ValueError("Features include prices from after the snapshot")
     category = event.get("event_type") or classify_event(event["title"])
     score = EVENT_WEIGHTS.get(category, 30)
     version, strategy_settings = strategy()
-    features = snapshot.get("feature_data") or {}
     returns = features.get("daily_log_returns", [])
     recorded = {
         "inputs": {

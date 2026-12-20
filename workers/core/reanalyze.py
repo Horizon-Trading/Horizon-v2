@@ -8,12 +8,12 @@ from news.repository import supabase
 from market_data.features import get_features
 from market_data.repository import get_snapshot
 from signals.scoring import score_signal
-from signals.repository import save_signal
+from signals.repository import as_first_scored, save_signal
 
 
 def reanalyze(limit: int = 20) -> int:
     events = (supabase.table("news_events")
-              .select("id,provider,ticker,title,summary,event_type,awaiting_signal")
+              .select("id,article_id,provider,ticker,title,summary,event_type,awaiting_signal")
               .eq("provider", "alpaca")
               .order("received_at", desc=True).limit(limit).execute().data)
     updated = 0
@@ -37,7 +37,7 @@ def reanalyze(limit: int = 20) -> int:
             if features_changed:
                 supabase.table("market_snapshots").update(features).eq("id", snapshot["id"]).execute()
                 snapshot.update(features)
-            save_signal(score_signal(event, snapshot))
+            save_signal(score_signal(as_first_scored(event), snapshot))
             updated += 1
         except Exception as exc:
             logging.getLogger(__name__).warning("Reanalysis failed ticker=%s error=%s", event["ticker"], type(exc).__name__)

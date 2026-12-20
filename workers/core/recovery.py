@@ -3,13 +3,13 @@ import logging
 from news.repository import supabase
 from market_data.features import get_features
 from signals.scoring import score_signal
-from signals.repository import save_signal
+from signals.repository import as_first_scored, save_signal
 
 MAX_FEATURE_ATTEMPTS = 3
 # Only the columns scoring and feature calculation read; never raw payloads.
 COLUMNS = ("id,news_event_id,ticker,price,volume,relative_volume,market_cap,float_shares,"
            "captured_at,feature_attempts,"
-           "news_event:news_events(id,provider,ticker,title,event_type)")
+           "news_event:news_events(id,article_id,provider,ticker,title,event_type)")
 
 
 def recover_features(batch_size: int = 20) -> int:
@@ -52,7 +52,7 @@ def recover_features(batch_size: int = 20) -> int:
             supabase.table("market_snapshots").update(
                 {**calculated, "awaiting_features": False}
             ).eq("id", snapshot["id"]).execute()
-            save_signal(score_signal(event, snapshot))
+            save_signal(score_signal(as_first_scored(event), snapshot))
         except Exception as exc:
             logging.getLogger(__name__).warning(
                 "Feature recovery failed ticker=%s error=%s",

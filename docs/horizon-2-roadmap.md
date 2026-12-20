@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 10 done, 12 partial, 21 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 11 done, 11 partial, 21 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H11, H12 and H27.
+> Ready to start: H12, H16 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -80,10 +80,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — Changing strategy configuration leaves an earlier prediction unchanged. The UI can distinguish unversioned history from a new version.  
   **Status: Done** — `signal_predictions` keeps the first result of each strategy version with its inputs, horizon and settings; the database rejects changes to it (`20261220000100_signal_predictions.sql`). The version includes a hash of the scoring and trading settings. The signal page shows the original prediction and labels older signals as unversioned.
 
-- [ ] **H11 · Prevent future information entering scores**  
+- [x] **H11 · Prevent future information entering scores**  
   Needs H10. Check feature availability against decision time, including completed bars and revised articles.  
   **Check** — A fixture with a later price spike or correction leaves the original score unchanged. A valid earlier observation still affects the score.  
-  **Status: Partial** — `clean_bars()` excludes the capture day and later, with a test. Recovery and `reanalyze` score the current headline, so a later correction can change a score.
+  **Status: Done** — Rescoring uses the headline known when the signal was first created (`as_first_scored()` in `workers/signals/repository.py`), and `score_signal()` rejects daily bars from the snapshot day or later. Tested with a later price spike, a later correction and valid earlier changes. Headlines replaced before H07 were not kept, so they cannot be restored.
 
 
 ## 3. Paper trading and credible results

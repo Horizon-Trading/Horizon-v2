@@ -23,6 +23,7 @@ class ReanalyzeTests(unittest.TestCase):
                         "event_type": "earnings", "awaiting_signal": False}]
         self.snapshot = {"id": "s", "captured_at": "2026-11-04T15:00:00+00:00", "volatility": .2}
         patch.object(self.module, "get_snapshot", side_effect=lambda _id: dict(self.snapshot)).start()
+        patch.object(self.module, "as_first_scored", side_effect=lambda event: {**event, "title": "As first scored"}).start()
         self.score = patch.object(self.module, "score_signal", return_value={}).start()
         self.save = patch.object(self.module, "save_signal").start()
         self.addCleanup(patch.stopall)
@@ -38,6 +39,7 @@ class ReanalyzeTests(unittest.TestCase):
             self.assertEqual(self.module.reanalyze(1), 1)
         self.db.table.return_value.update.assert_called_once_with({"volatility": .3})
         self.save.assert_called_once()
+        self.assertEqual(self.score.call_args.args[0]["title"], "As first scored")
 
 
 if __name__ == "__main__":

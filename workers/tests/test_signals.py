@@ -41,7 +41,7 @@ class SignalTests(unittest.TestCase):
         from config import settings
         event = {"id": "news", "ticker": "AMD", "title": "AMD reports earnings"}
         snapshot = {"id": "snapshot", "news_event_id": "news", "ticker": "AMD", "price": 100,
-                    "feature_data": {"daily_log_returns": [0.01] * 20, "as_of": "2026-11-03"}}
+                    "captured_at": "2026-11-04T15:00:00+00:00", "feature_data": {"daily_log_returns": [0.01] * 20, "as_of": "2026-11-03"}}
         model = {"expected_return": 0.02, "probability_profit": 0.7}
         with patch("signals.scoring.run_quant", return_value=model):
             before = score_signal(event, snapshot)

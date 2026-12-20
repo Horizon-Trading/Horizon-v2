@@ -21,6 +21,9 @@ class FeatureRecoveryTests(unittest.TestCase):
         sys.modules.pop("core.recovery", None)
         self.recovery = importlib.import_module("core.recovery")
         self.addCleanup(sys.modules.pop, "core.recovery", None)
+        known = patch.object(self.recovery, "as_first_scored", side_effect=lambda event: {**event, "title": "As first scored"})
+        known.start()
+        self.addCleanup(known.stop)
         self.query = (self.db.table.return_value.select.return_value.eq.return_value.lt.return_value
                       .lte.return_value.order.return_value.order.return_value.limit.return_value)
 
@@ -51,6 +54,7 @@ class FeatureRecoveryTests(unittest.TestCase):
         self.assertEqual(self.updates()[0]["feature_attempts"], 1)
         self.assertEqual(self.updates()[1], {"volatility": .2, "awaiting_features": False})
         self.assertNotIn("news_event", score.call_args.args[1])
+        self.assertEqual(score.call_args.args[0]["title"], "As first scored")
         save.assert_called_once_with({"score": 1})
 
     def test_failure_keeps_work_pending_with_attempt_recorded(self):
