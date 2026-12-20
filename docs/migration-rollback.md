@@ -1,4 +1,4 @@
-# Rollback procedures: database performance changes
+# Rollback procedures
 
 No rollback step deletes historical data. Choose the smallest rollback
 that addresses the problem.
@@ -80,3 +80,28 @@ Only for data corruption, and only with the project owner's explicit
 authorization: Supabase point-in-time recovery to a time before the
 migration window. Everything written after that point (news, orders,
 fills) is lost and must be reconciled against the broker.
+
+## 6. Data collection changes (`20261219000100` to `20261220000100`)
+
+These add columns, tables, triggers and one index. They rewrite no existing rows:
+old snapshots, events and signals keep empty values for what was never recorded.
+
+Deploy in this order: stop the workers, apply the migrations, deploy the API and
+web app, then start the workers. New code fails against the old schema.
+
+The previous workers, API and web app run against the new schema, so a code
+rollback needs no schema change. While they run, a late replay can again revert
+event text, feed gaps are not recorded and new signals have no strategy version. When the new
+workers start again they treat the whole time since the last checkpoint as a gap.
+To skip that backfill, set `NEWS_GAP_RECOVERY_ENABLED=false`; the gap is then
+recorded as unresolved.
+
+To turn off one behaviour, add a migration that drops its trigger. No data is lost:
+
+| Behaviour | Trigger |
+| --- | --- |
+| Ignore late replays of event text | `news_events_apply_revision` on `news_events` |
+| Keep replaced article text | `news_articles_record_revision` on `news_articles` |
+| Keep the first receipt time and recovered label | `news_events_keep_first_receipt` on `news_events` |
+| Count worker errors | `worker_status_count_errors` on `worker_status` |
+| Record original predictions | `signals_record_prediction` on `signals` |
