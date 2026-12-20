@@ -56,12 +56,14 @@ export default function PortfolioPage() {
         <div><dt>Buying power</dt><dd>{money(snapshot?.buying_power)}</dd></div>
         <div><dt>Broker-reported return (1 month)</dt><dd>{percent(data.performance.total_return)}</dd></div>
         <div><dt>Reported performance drawdown (1 month)</dt><dd>{percent(data.performance.max_drawdown)}</dd></div>
-        <div><dt>Horizon realized P&amp;L</dt><dd>{money(data.realized_pnl)}</dd></div>
-        <div><dt>Horizon closed trades</dt><dd>{data.closed_trades}</dd></div>
-        <div><dt>Win rate (closed trades)</dt><dd>{percent(data.win_rate)}</dd></div>
+        <div><dt>Horizon closed trades</dt><dd>{data.trades.closed_trades}</dd></div>
+        <div><dt>Net P&amp;L (closed trades)</dt><dd>{money(data.trades.net_pnl)}</dd></div>
+        <div><dt>Win rate (closed trades)</dt><dd>{percent(data.trades.win_rate)}</dd></div>
+        <div><dt>Profit factor (closed trades)</dt><dd>{data.trades.profit_factor?.toFixed(2) ?? "Unavailable"}</dd></div>
+        <div><dt>Partial exits of open positions</dt><dd>{money(data.open_realized_pnl)} before fees</dd></div>
       </dl>
       {snapshot && <p className="text-sm">{describeAccountCheck(data.account_check)}</p>}
-      <p className="text-sm">Account performance uses Alpaca’s daily one-month P&amp;L series. Trade statistics include Horizon-managed closed positions; breakeven trades count in the denominator. Realized P&amp;L is before fees. Fill prices include the bid-ask spread; the paper broker does not simulate slippage from delay, regulatory fees or dividends. Account totals may include activity outside Horizon.</p>
+      <p className="text-sm">Account performance uses Alpaca’s daily one-month P&amp;L series. Trade statistics include Horizon-managed closed positions; breakeven trades count as trades but not as wins. {data.trades.trades_without_fees > 0 && data.trades.trades_without_fees + " closed trade(s) have no recorded fees, so net P&L may be too high. "}Fill prices include the bid-ask spread; the paper broker does not simulate slippage from delay, regulatory fees or dividends. Account totals may include activity outside Horizon.</p>
       {snapshot?.history_error && <p>Broker history is unavailable; returns are not estimated.</p>}
       <LineChart values={data.performance.equity_curve.map(point=>point.equity)} label="Paper account equity (USD, daily, one month)" />
       {data.performance.equity_curve.length>0 && <p className="text-xs">{new Date(data.performance.equity_curve[0].timestamp*1000).toLocaleDateString()} to {new Date(data.performance.equity_curve[data.performance.equity_curve.length-1].timestamp*1000).toLocaleDateString()}</p>}

@@ -1,20 +1,11 @@
-import math
 from datetime import datetime
-
-
-def finite(value) -> bool:
-    return not isinstance(value,bool) and isinstance(value,(float,int)) and math.isfinite(value)
+from .metrics import finite, max_drawdown, number
 
 
 def history_from_rows(rows: list[dict]) -> dict | None:
     """Convert normalized portfolio_history rows into Alpaca's response shape."""
     if not rows:
         return None
-    def number(value):
-        try:
-            return float(value) if value is not None else None
-        except (TypeError, ValueError):
-            return None
     return {"timestamp":[int(datetime.fromisoformat(row["observed_at"].replace("Z","+00:00")).timestamp()) for row in rows],
             "equity":[number(row.get("equity")) for row in rows],
             "profit_loss_pct":[number(row.get("profit_loss_pct")) for row in rows],
@@ -36,11 +27,5 @@ def performance(history: dict | None) -> dict:
     if not all(finite(value) and value>=-1 for value in pnl):
         return result
     result["total_return"]=pnl[-1]
-    peak=1.0
-    drawdown=0.0
-    for value in pnl:
-        level=1+value
-        peak=max(peak,level)
-        drawdown=max(drawdown,(peak-level)/peak)
-    result["max_drawdown"]=drawdown
+    result["max_drawdown"]=max_drawdown([1.0]+[1+value for value in pnl])
     return result

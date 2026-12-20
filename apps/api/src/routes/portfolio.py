@@ -4,6 +4,7 @@ from ..db import supabase
 from ..domain import ORDER_COLUMNS, PORTFOLIO_SNAPSHOT_COLUMNS, POSITION_COLUMNS
 from ..equity import account_check
 from ..exposure import expose
+from ..metrics import number, trade_metrics
 from ..portfolio import history_from_rows, performance
 
 router=APIRouter(prefix="/portfolio",tags=["portfolio"])
@@ -21,10 +22,10 @@ def load_portfolio():
     snapshot=rows[0] if rows else None
     history=latest_history()
     stats=supabase.rpc("portfolio_trade_stats").execute().data
-    closed=stats["closed_trades"]
     return {"snapshot":snapshot,"performance":performance(history),"account_check":account_check(snapshot),
-            "closed_trades":closed,"win_rate":stats["winning_trades"]/closed if closed else None,
-            "realized_pnl":stats["realized_pnl"],
+            "trades":trade_metrics(stats),
+            # Exits so far from positions that are still open.
+            "open_realized_pnl":number(stats["realized_pnl"])-number(stats["closed_gross_pnl"]),
             "managed_positions":supabase.table("positions").select(POSITION_COLUMNS).gt("quantity",0).execute().data}
 
 

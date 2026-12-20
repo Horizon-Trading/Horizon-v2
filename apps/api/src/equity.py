@@ -1,14 +1,5 @@
 """Daily account value and trading result, from broker cash and marked holdings."""
-from .portfolio import finite
-
-
-def number(value) -> float | None:
-    """PostgREST may send numerics as strings or numbers."""
-    try:
-        value = float(value)
-    except (TypeError, ValueError):
-        return None
-    return value if finite(value) else None
+from .metrics import number
 
 
 def account_check(snapshot: dict | None) -> dict | None:

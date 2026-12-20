@@ -42,3 +42,18 @@ and stores cash, holdings and how many prices were stale or missing.
   They change equity but not the trading result. Money moved during a day counts
   as arriving after that day's trading.
 - Snapshots from before this check existed use the broker's own total.
+
+## Trade results
+
+Only closed trades count. A trade is closed when its whole quantity has been sold.
+Results so far from partly sold positions are shown separately.
+
+| Figure | Definition |
+| --- | --- |
+| Net P&L | Sum of net profit over closed trades |
+| Win rate | Closed trades with net profit above zero, divided by all closed trades |
+| Profit factor | Sum of winning trades divided by the sum of losing trades |
+| Maximum drawdown | Largest fall from an earlier peak, as a share of that peak |
+
+A breakeven trade counts as a trade, but as neither a win nor a loss. A figure with
+no trades behind it, or a profit factor with no losing trades, has no value.

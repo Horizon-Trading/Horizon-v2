@@ -535,18 +535,33 @@ export type Database = {
       }
       portfolio_trade_totals: {
         Row: {
+          trades_without_fees: number
+          net_losses: number
+          net_gains: number
+          closed_net_pnl: number
+          closed_gross_pnl: number
           closed_trades: number
           id: boolean
           realized_pnl: number
           winning_trades: number
         }
         Insert: {
+          trades_without_fees?: number
+          net_losses?: number
+          net_gains?: number
+          closed_net_pnl?: number
+          closed_gross_pnl?: number
           closed_trades?: number
           id?: boolean
           realized_pnl?: number
           winning_trades?: number
         }
         Update: {
+          trades_without_fees?: number
+          net_losses?: number
+          net_gains?: number
+          closed_net_pnl?: number
+          closed_gross_pnl?: number
           closed_trades?: number
           id?: boolean
           realized_pnl?: number

@@ -42,7 +42,9 @@ class PortfolioRouteTests(unittest.TestCase):
         db = ModuleType("src.db")
         db.supabase = MagicMock()
         db.supabase.table.side_effect = lambda name: self.tables[name]
-        db.supabase.rpc.return_value.execute.return_value.data = {"closed_trades": 2, "winning_trades": 1, "realized_pnl": 5}
+        db.supabase.rpc.return_value.execute.return_value.data = {
+            "closed_trades": 2, "winning_trades": 1, "realized_pnl": 5, "closed_gross_pnl": 4, "closed_net_pnl": 2,
+            "net_gains": 6, "net_losses": 4, "trades_without_fees": 0}
         with patch.dict(sys.modules, {"src.db": db}):
             sys.modules.pop("src.routes.portfolio", None)
             routes = importlib.import_module("src.routes.portfolio")
@@ -57,7 +59,8 @@ class PortfolioRouteTests(unittest.TestCase):
         body = self.client.get("/portfolio").json()
         self.assertEqual(body["performance"]["total_return"], .05)
         self.assertEqual(len(body["performance"]["equity_curve"]), 2)
-        self.assertEqual(body["win_rate"], .5)
+        self.assertEqual((body["trades"]["win_rate"], body["trades"]["profit_factor"], body["trades"]["net_pnl"]), (.5, 1.5, 2))
+        self.assertEqual(body["open_realized_pnl"], 1)
         self.assertEqual((body["account_check"]["equity"], body["account_check"]["difference"]), (999, -1))
         self.assertNotIn("history", body["snapshot"])
         select = next(args for name, args in self.tables["portfolio_snapshots"].calls if name == "select")

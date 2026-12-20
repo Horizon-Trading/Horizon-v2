@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 14 done, 8 partial, 21 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 15 done, 7 partial, 21 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H15, H16, H17 and H27.
+> Ready to start: H16, H17 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -103,10 +103,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — A fixture starting with $1,000 and the closed trade above ends at $1,018. A deposit changes equity without creating trading profit. Stale prices are flagged.  
   **Status: Done** — `daily_equity()` in `apps/api/src/equity.py` computes cash plus holdings minus assumed fees, and keeps deposits and withdrawals out of the trading result. Snapshots record stale and missing prices, and `account_cash_flows` stores money moved (`20261220000400_portfolio_equity.sql`). The portfolio page compares the total with the broker. Not yet run against a real paper account.
 
-- [ ] **H15 · Compute portfolio metrics**  
+- [x] **H15 · Compute portfolio metrics**  
   Needs H14. Define closed trade count, win rate, net realized P&L, profit factor and maximum drawdown. Document treatment of breakevens and open positions.  
   **Check** — For closed net results +20, −10, 0, report $10 net and profit factor 2. Equity 100 → 120 → 90 gives 25% drawdown. Empty or undefined ratios show no value.  
-  **Status: Partial** — Closed trades, win rate, realized P&L and drawdown exist. 100 → 120 → 90 gives 25%, and win rate is empty with no trades. No profit factor or net P&L, and realized P&L includes partial exits of open positions.
+  **Status: Done** — `apps/api/src/metrics.py` defines closed trades, win rate, net P&L, profit factor and drawdown; undefined ratios have no value. Totals after fees are kept by a trigger (`20261220000500_trade_metrics.sql`), and partial exits of open positions are separate. Definitions are in `docs/performance-method.md`.
 
 - [ ] **H16 · Measure every eligible signal**  
   Needs H11. Define a fixed horizon and a first observable reference price after signal availability. Keep skipped signals, pending outcomes and missing prices distinguishable.  
