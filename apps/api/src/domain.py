@@ -31,7 +31,10 @@ WORKER_STATUS_COLUMNS = "component,status,error,updated_at,recent_errors,errors_
 POSITION_COLUMNS = "entry_order_id,ticker,quantity,avg_entry_price,realized_pnl,opened_at,closed_at,updated_at"
 ORDER_COLUMNS = ("id,signal_id,entry_order_id,client_order_id,broker_order_id,ticker,purpose,side,quantity,"
                  "limit_price,status,filled_quantity,filled_avg_price,broker_updated_at,exposure_closed,"
-                 "reason,error,submission_attempts,created_at,updated_at")
+                 "reason,error,submission_attempts,strategy_version,created_at,updated_at")
+ORDER_EVENT_COLUMNS = "status,filled_quantity,occurred_at"
+EXECUTION_COLUMNS = "quantity,price,source,observed_at"
+SKIP_COLUMNS = "reason,decided_at"
 
 
 def parse_time(value: str | None) -> datetime | None:

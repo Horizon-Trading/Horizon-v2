@@ -11,24 +11,42 @@ def age_seconds(value: str | None, now: datetime) -> float | None:
         return None
 
 
-def qualifies(signal: dict, now: datetime, settings) -> bool:
+def skip_reason(signal: dict, now: datetime, settings) -> str | None:
+    """Why a signal may not be traded, or None when it qualifies.
+
+    Facts that never change come first, so an old signal keeps its real reason.
+    """
     event = signal.get("news_event") or {}
     snapshot = signal.get("market_snapshot") or {}
-    age = age_seconds(event.get("published_at"), now)
-    quote_age = age_seconds(snapshot.get("price_observed_at"), now)
-    if (event.get("provider") != "alpaca" or event.get("source") == "test" or event.get("recovered")
-            or signal.get("model_version") != "normal-log-returns-v1"
-            or (signal.get("analysis") or {}).get("direction") != "long"
-            or age is None or age > settings.max_signal_age_seconds
-            or quote_age is None or quote_age > settings.max_quote_age_seconds):
-        return False
+    if event.get("provider") != "alpaca" or event.get("source") == "test":
+        return "not_live_news"
+    if event.get("recovered"):
+        return "recovered_news"
+    if signal.get("model_version") != "normal-log-returns-v1":
+        return "no_forecast"
+    if (signal.get("analysis") or {}).get("direction") != "long":
+        return "direction_not_long"
     for key in ("score", "probability_profit", "expected_return"):
         value = signal.get(key)
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-            return False
-    return (signal["score"] >= settings.min_signal_score
-            and settings.min_profit_probability <= signal["probability_profit"] <= 1
-            and signal["expected_return"] > 0)
+            return "invalid_forecast"
+    if signal["score"] < settings.min_signal_score:
+        return "score_too_low"
+    if not settings.min_profit_probability <= signal["probability_profit"] <= 1:
+        return "probability_too_low"
+    if signal["expected_return"] <= 0:
+        return "no_expected_gain"
+    age = age_seconds(event.get("published_at"), now)
+    if age is None or age > settings.max_signal_age_seconds:
+        return "news_too_old"
+    quote_age = age_seconds(snapshot.get("price_observed_at"), now)
+    if quote_age is None or quote_age > settings.max_quote_age_seconds:
+        return "price_too_old"
+    return None
+
+
+def qualifies(signal: dict, now: datetime, settings) -> bool:
+    return skip_reason(signal, now, settings) is None
 
 
 def order_quantity(account: dict, price: float, settings) -> int:

@@ -381,8 +381,41 @@ export type Database = {
           },
         ]
       }
+      order_events: {
+        Row: {
+          filled_quantity: number
+          id: number
+          occurred_at: string
+          order_id: string
+          status: string
+        }
+        Insert: {
+          filled_quantity: number
+          id?: never
+          occurred_at: string
+          order_id: string
+          status: string
+        }
+        Update: {
+          filled_quantity?: number
+          id?: never
+          occurred_at?: string
+          order_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
+          strategy_version: string | null
           broker_order_id: string | null
           broker_updated_at: string | null
           client_order_id: string
@@ -405,6 +438,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          strategy_version?: string | null
           broker_order_id?: string | null
           broker_updated_at?: string | null
           client_order_id: string
@@ -427,6 +461,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          strategy_version?: string | null
           broker_order_id?: string | null
           broker_updated_at?: string | null
           client_order_id?: string
@@ -741,6 +776,32 @@ export type Database = {
             columns: ["news_event_id"]
             isOneToOne: true
             referencedRelation: "news_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trade_skips: {
+        Row: {
+          decided_at: string
+          reason: string
+          signal_id: string
+        }
+        Insert: {
+          decided_at?: string
+          reason: string
+          signal_id: string
+        }
+        Update: {
+          decided_at?: string
+          reason?: string
+          signal_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trade_skips_signal_id_fkey"
+            columns: ["signal_id"]
+            isOneToOne: true
+            referencedRelation: "signals"
             referencedColumns: ["id"]
           },
         ]

@@ -36,10 +36,12 @@ class TradingSafetyTests(unittest.TestCase):
                          return_value={"price": 100, "observed_at": datetime.now(timezone.utc).isoformat()}),
             patch.object(self.trader, "reserve_order", return_value=None) as reserve,
             patch.object(self.trader, "send_reserved_order"),
+            patch.object(self.trader, "record_skips") as skips,
+            patch.object(self.trader, "record_bulk_skips") as bulk,
             patch("core.db_metrics.degraded", return_value=degraded),
         ):
             self.trader.trading_cycle()
-        return {"log": log, "reconcile": reconcile, "reserve": reserve, "broker": broker}
+        return {"log": log, "reconcile": reconcile, "reserve": reserve, "broker": broker, "skips": skips, "bulk": bulk}
 
     def signal_queries(self, result):
         return [filters for name, filters in result["log"] if name == "signals"
@@ -80,6 +82,17 @@ class TradingSafetyTests(unittest.TestCase):
         result["reconcile"].assert_called_once()
         exit_reason.assert_called_once()
         self.assertEqual(result["reserve"].call_args.args[3], "stop_loss")
+
+    def test_unordered_signals_get_a_reason(self):
+        now = datetime.now(timezone.utc).isoformat()
+        signal = {"id": "s1", "ticker": "AAA", "score": 75, "probability_profit": .7, "expected_return": .01,
+                  "model_version": "normal-log-returns-v1", "direction": "long", "strategy_version": "v1",
+                  "news_event": {"provider": "alpaca", "published_at": now}, "market_snapshot": {"price_observed_at": now}}
+        result = self.run_cycle(signals=[signal, {**signal, "id": "s2", "score": 10}],
+                                open_orders=[{"symbol": "AAA"}])
+        result["skips"].assert_called_once_with({"s1": "ticker_in_use", "s2": "score_too_low"})
+        result = self.run_cycle(open_orders=[{"symbol": "T%d" % i} for i in range(500)])
+        self.assertEqual(result["bulk"].call_args.args[0], "entries_paused")
 
     def test_stale_live_entries_are_cancelled_after_batched_lookup(self):
         old = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()

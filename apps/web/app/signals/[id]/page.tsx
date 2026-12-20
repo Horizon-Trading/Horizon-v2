@@ -1,11 +1,12 @@
 "use client";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { getSignal, getSignalHistory } from "@/lib/api/signals";
+import { getSignal, getSignalHistory, getSignalTrade } from "@/lib/api/signals";
 import { isAbort } from "@/lib/api/client";
 import type { Signal } from "@/lib/types/Signal";
 import SignalCard from "@/app/components/SignalCard";
 import OriginalPrediction from "@/app/components/OriginalPrediction";
+import TradeTrace from "@/app/components/TradeTrace";
 import SignalTiming from "@/app/components/SignalTiming";
 import { versionName } from "@/lib/prediction";
 import QuantResults, { object } from "@/app/components/QuantResults";
@@ -13,11 +14,13 @@ export default function SignalPage({ params }: { params: Promise<{id: string}> }
   const { id } = use(params);
   const [signal, setSignal] = useState<Signal | null>(null);
   const [error, setError] = useState("");
+  const [trade, setTrade] = useState<Awaited<ReturnType<typeof getSignalTrade>> | null>(null);
   const [history, setHistory] = useState<Awaited<ReturnType<typeof getSignalHistory>>>([]);
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    Promise.all([getSignal(id, controller.signal), getSignalHistory(id, controller.signal)]).then(([value, revisions]) => { if (active) { setSignal(value); setHistory(revisions); } })
+    Promise.all([getSignal(id, controller.signal), getSignalHistory(id, controller.signal), getSignalTrade(id, controller.signal)])
+      .then(([value, revisions, outcome]) => { if (active) { setSignal(value); setHistory(revisions); setTrade(outcome); } })
       .catch(err => { if (active && !isAbort(err)) setError(err instanceof Error ? err.message : "Unable to load signal"); });
     return () => { active = false; controller.abort(); };
   }, [id]);
@@ -27,6 +30,7 @@ export default function SignalPage({ params }: { params: Promise<{id: string}> }
     {error ? <p role="alert" className="rounded border border-amber-500 bg-amber-50 p-3 text-amber-950 dark:bg-amber-950 dark:text-amber-50">{error === "Not found" ? "This signal does not exist." : "Signal could not be loaded: " + error + ". Reload the page to try again."}</p> : signal ? <>
       <SignalCard signal={signal} />
       <OriginalPrediction signal={signal} />
+      {trade && <TradeTrace trade={trade} />}
       <SignalTiming timing={signal.timing} />
       <QuantResults signal={signal} />
       <section className="space-y-3"><h2 className="text-xl font-semibold">Analysis history</h2>

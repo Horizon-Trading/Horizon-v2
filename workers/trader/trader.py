@@ -9,20 +9,23 @@ import time
 from config import settings
 from market_data.market_data import get_latest_quote
 from . import broker
-from .decisions import age_seconds, exit_reason, order_quantity, qualifies
+from .decisions import age_seconds, exit_reason, order_quantity, skip_reason
 from .reconcile import reconcile_orders, send_reserved_order
-from .repository import ORDER_COLUMNS, TERMINAL, reserve_order, supabase
+from .repository import ORDER_COLUMNS, TERMINAL, record_bulk_skips, record_skips, reserve_order, supabase
 from core.runtime import record_status, run_exclusive
 from core.retry import backoff_delay, is_transient_failure
 
 logger = logging.getLogger(__name__)
 # Only the fields entry qualification reads; analysis JSON is reduced to its
 # direction instead of transferring simulation histograms every cycle.
-JOIN = ("id,ticker,score,probability_profit,expected_return,model_version,created_at,"
+JOIN = ("id,ticker,score,probability_profit,expected_return,model_version,strategy_version,created_at,"
         "direction:analysis->>direction,"
         "news_event:news_events(provider,source,published_at,recovered),"
         "market_snapshot:market_snapshots!signals_market_snapshot_id_fkey(price_observed_at)")
 POSITION_COLUMNS = "entry_order_id,ticker,quantity,avg_entry_price,opened_at"
+
+
+MAX_CANDIDATES = 50
 
 
 def fresh_quote(ticker: str, now: datetime) -> dict | None:
@@ -39,16 +42,20 @@ def trading_cycle() -> None:
     if not settings.paper_trading_enabled and time.monotonic() < _disabled_idle_until:
         return
     tracked = reconcile_orders()
+    now = datetime.now(timezone.utc)
     if not settings.paper_trading_enabled:
+        # Two idle periods back, so no signal is missed between checks.
+        record_bulk_skips("trading_disabled", now - timedelta(seconds=2 * settings.portfolio_closed_interval_seconds))
         # Disabled workers create no orders, so with nothing left to reconcile
         # only an occasional recheck is needed instead of a query every cycle.
         if tracked == 0:
             _disabled_idle_until = time.monotonic() + settings.portfolio_closed_interval_seconds
         return
     clock = broker.request("GET", "/clock")
+    cutoff = now - timedelta(seconds=settings.max_signal_age_seconds)
     if not clock["is_open"]:
+        record_bulk_skips("market_closed", cutoff)
         return
-    now = datetime.now(timezone.utc)
     account = broker.request("GET", "/account")
     remote_positions = {
         row["symbol"]: row for row in broker.request("GET", "/positions")
@@ -123,6 +130,7 @@ def trading_cycle() -> None:
                 type(exc).__name__,
             )
     if not can_enter:
+        record_bulk_skips("entries_paused", cutoff)
         return
     intents = (
         supabase.table("orders")
@@ -144,20 +152,22 @@ def trading_cycle() -> None:
         if age is None or age > settings.max_signal_age_seconds:
             broker.request("DELETE", "/orders/" + intent["broker_order_id"])
     occupied.update(row["ticker"] for row in intents)
-    cutoff = (now - timedelta(seconds=settings.max_signal_age_seconds)).isoformat()
     signals = (
         supabase.table("signals")
         .select(JOIN)
-        .gte("created_at", cutoff)
+        .gte("created_at", cutoff.isoformat())
         .order("score", desc=True)
-        .limit(50)
+        .limit(MAX_CANDIDATES)
         .execute()
         .data
     )
+    skips: dict[str, str] = {}
     for signal in signals:
         signal["analysis"] = {"direction": signal.pop("direction", None)}
         try:
-            if not qualifies(signal, now, settings):
+            reason = skip_reason(signal, now, settings)
+            if reason:
+                skips[signal["id"]] = reason
                 continue
             ticker = signal["ticker"]
             existing = next(
@@ -173,7 +183,13 @@ def trading_cycle() -> None:
                 ) >= Decimal(str(existing["quantity"])):
                     send_reserved_order(existing)
                 continue
-            if ticker in occupied or len(occupied) >= settings.max_open_positions:
+            if existing:
+                continue
+            if ticker in occupied:
+                skips[signal["id"]] = "ticker_in_use"
+                continue
+            if len(occupied) >= settings.max_open_positions:
+                skips[signal["id"]] = "position_limit"
                 continue
             asset = broker.request("GET", "/assets/" + ticker)
             if (
@@ -181,9 +197,11 @@ def trading_cycle() -> None:
                 or asset.get("status") != "active"
                 or asset.get("class") != "us_equity"
             ):
+                skips[signal["id"]] = "not_tradable"
                 continue
             quote = fresh_quote(ticker, now)
             if not quote:
+                skips[signal["id"]] = "no_fresh_quote"
                 continue
             # Refresh cash/buying power so sequential orders do not reuse a stale budget.
             account = broker.request("GET", "/account")
@@ -192,6 +210,7 @@ def trading_cycle() -> None:
             )
             quantity = order_quantity(account, float(limit_price), settings)
             if quantity <= 0:
+                skips[signal["id"]] = "budget_too_small"
                 continue
             intent = reserve_order(
                 signal["id"],
@@ -199,6 +218,7 @@ def trading_cycle() -> None:
                 quantity,
                 "qualifying_signal",
                 limit_price=limit_price,
+                strategy_version=signal.get("strategy_version"),
             )
             if intent:
                 occupied.add(ticker)
@@ -209,6 +229,10 @@ def trading_cycle() -> None:
                 signal["ticker"],
                 type(exc).__name__,
             )
+            skips[signal["id"]] = "check_failed"
+    record_skips(skips)
+    if len(signals) == MAX_CANDIDATES:
+        record_bulk_skips("lower_ranked", cutoff)
 
 
 async def run_trader():

@@ -43,6 +43,21 @@ class SignalApiTests(unittest.TestCase):
         self.assertEqual(body["predictions"][0]["inputs"], {"headline": "T"})
         by_id.order.assert_called_once_with("id")
 
+    def test_trade_shows_orders_or_the_skip_reason(self):
+        url = "/signals/11111111-1111-1111-1111-111111111111/trade"
+        by_signal = self.db.table.return_value.select.return_value.eq.return_value
+        orders, skips = by_signal.order.return_value.limit.return_value, by_signal.limit.return_value
+        orders.execute.return_value.data, skips.execute.return_value.data = [], []
+        self.assertEqual(self.client.get(url).json(), {"state": "not_evaluated", "skip": None, "orders": []})
+        skips.execute.return_value.data = [{"reason": "score_too_low", "decided_at": "2026-12-01T15:00:00Z"}]
+        self.assertEqual(self.client.get(url).json()["skip"]["reason"], "score_too_low")
+        orders.execute.return_value.data = [{"id": "o", "status": "canceled", "executions": [], "events": [
+            {"status": "canceled", "occurred_at": "2026-12-01T15:00:02Z"},
+            {"status": "partially_filled", "occurred_at": "2026-12-01T15:00:01Z"}]}]
+        body = self.client.get(url).json()
+        self.assertEqual((body["state"], body["skip"]), ("ordered", None))
+        self.assertEqual([event["status"] for event in body["orders"][0]["events"]], ["partially_filled", "canceled"])
+
     def test_history_starts_with_current_revision(self):
         current = self.db.table.return_value.select.return_value.eq.return_value.limit.return_value
         current.execute.return_value.data = [{"id": "s", "created_at": "2026-11-05T00:00:00Z",

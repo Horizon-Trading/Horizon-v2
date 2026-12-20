@@ -1,7 +1,11 @@
+from datetime import datetime, timezone
 from decimal import Decimal
+import logging
+import time
 from news.repository import supabase
 from postgrest.exceptions import APIError
 
+logger = logging.getLogger(__name__)
 TERMINAL = {"filled", "canceled", "expired", "rejected"}
 # Fields reconciliation, submission and exit management read.
 ORDER_COLUMNS = ("id,signal_id,entry_order_id,client_order_id,broker_order_id,ticker,purpose,side,"
@@ -11,13 +15,14 @@ ORDER_COLUMNS = ("id,signal_id,entry_order_id,client_order_id,broker_order_id,ti
 
 def reserve_order(signal_id: str, ticker: str, quantity: int | Decimal, reason: str,
                   entry_order_id: str | None = None, attempt: int = 0,
-                  limit_price: Decimal | None = None) -> dict | None:
+                  limit_price: Decimal | None = None, strategy_version: str | None = None) -> dict | None:
     purpose = "exit" if entry_order_id else "entry"
     client_id = f"hzn-{purpose}-{entry_order_id or signal_id}" + (f"-{attempt}" if entry_order_id else "")
     row = {"signal_id": signal_id, "ticker": ticker, "quantity": str(quantity),
            "purpose": purpose, "side": "sell" if entry_order_id else "buy",
            "entry_order_id": entry_order_id, "reason": reason, "client_order_id": client_id,
-           "limit_price": str(limit_price) if limit_price is not None else None}
+           "limit_price": str(limit_price) if limit_price is not None else None,
+           "strategy_version": strategy_version}
     try:
         return supabase.table("orders").insert(row).execute().data[0]
     except APIError as exc:
@@ -52,3 +57,43 @@ def tracked_orders() -> list[dict]:
     # Filled entry orders remain tracked until their exposure is closed.
     return (supabase.table("orders").select(ORDER_COLUMNS).eq("exposure_closed", False)
             .order("created_at").order("id").limit(500).execute().data)
+
+
+# These only say that time passed, so they never replace a reason already known.
+AGED_OUT = {"news_too_old", "price_too_old"}
+BULK_INTERVAL_SECONDS = 300
+_recorded: dict[str, str] = {}
+_bulk_recorded: dict[str, float] = {}
+
+
+def record_skips(skips: dict[str, str]) -> None:
+    """Store why recent signals were not ordered; unchanged reasons are not rewritten.
+
+    A failure is logged only: bookkeeping must never stop trading or exits.
+    """
+    global _recorded
+    known = {signal: reason for signal, reason in _recorded.items() if signal in skips}
+    changed = {signal: reason for signal, reason in skips.items()
+               if known.get(signal) != reason and not (signal in known and reason in AGED_OUT)}
+    try:
+        for aged in (True, False):
+            rows = [{"signal_id": signal, "reason": reason, "decided_at": datetime.now(timezone.utc).isoformat()}
+                    for signal, reason in changed.items() if (reason in AGED_OUT) == aged]
+            if rows:
+                supabase.table("trade_skips").upsert(rows, on_conflict="signal_id", ignore_duplicates=aged).execute()
+    except Exception as exc:
+        logger.warning("Skip reasons not saved error=%s", type(exc).__name__)
+        changed = {}
+    _recorded = {**known, **changed}
+
+
+def record_bulk_skips(reason: str, since: datetime) -> None:
+    """Record one reason for every recent signal without an order or a reason."""
+    now = time.monotonic()
+    if now < _bulk_recorded.get(reason, 0):
+        return
+    try:
+        supabase.rpc("record_trade_skips", {"skip_reason": reason, "since": since.isoformat()}).execute()
+        _bulk_recorded[reason] = now + BULK_INTERVAL_SECONDS
+    except Exception as exc:
+        logger.warning("Skip reasons not saved error=%s", type(exc).__name__)

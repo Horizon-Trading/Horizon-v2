@@ -4,7 +4,7 @@ import sys
 from unittest.mock import MagicMock, patch
 from datetime import datetime, timedelta, timezone
 from types import ModuleType, SimpleNamespace
-from trader.decisions import qualifies, order_quantity, exit_reason, age_seconds
+from trader.decisions import qualifies, skip_reason, order_quantity, exit_reason, age_seconds
 
 
 class TradingTests(unittest.TestCase):
@@ -29,6 +29,18 @@ class TradingTests(unittest.TestCase):
         self.assertFalse(qualifies({**self.signal,"news_event":{**self.signal["news_event"],"recovered":True}},self.now,self.settings))
         self.assertFalse(qualifies(self.signal,self.now+timedelta(minutes=20),self.settings))
         self.assertFalse(qualifies({**self.signal,"market_snapshot":{"price_observed_at":None}},self.now,self.settings))
+
+    def test_skip_reason_names_the_first_lasting_problem(self):
+        later=self.now+timedelta(hours=1)
+        self.assertEqual(skip_reason(self.signal,later,self.settings),"news_too_old")
+        cases={"no_forecast":{"model_version":"baseline-v1"},"direction_not_long":{"analysis":{"direction":"watch"}},
+               "invalid_forecast":{"score":None},"score_too_low":{"score":59},"probability_too_low":{"probability_profit":.5},
+               "no_expected_gain":{"expected_return":0},"price_too_old":{"market_snapshot":{}}}
+        for expected,change in cases.items():
+            with self.subTest(expected):
+                self.assertEqual(skip_reason({**self.signal,**change},self.now,self.settings),expected)
+        # Ageing does not hide why the signal was rejected at the time.
+        self.assertEqual(skip_reason({**self.signal,"score":59},later,self.settings),"score_too_low")
 
     def test_budget_is_cash_capped_integer_sizing(self):
         account={"status":"ACTIVE","equity":"10000","cash":"75","buying_power":"100000"}
@@ -76,3 +88,44 @@ class OrderErrorBookkeepingTests(unittest.TestCase):
             db.table.assert_not_called()
             module.record_error("o","ReadTimeout","ConnectError")
             db.table.return_value.update.assert_called_once_with({"error":"ReadTimeout"})
+
+
+class SkipBookkeepingTests(unittest.TestCase):
+    def setUp(self):
+        repository=ModuleType("news.repository")
+        self.db=repository.supabase=MagicMock()
+        with patch.dict(sys.modules,{"news.repository":repository}):
+            sys.modules.pop("trader.repository",None)
+            self.module=importlib.import_module("trader.repository")
+            sys.modules.pop("trader.repository",None)
+        self.upsert=self.db.table.return_value.upsert
+
+    def written(self):
+        return [(row["signal_id"],row["reason"],call.kwargs["ignore_duplicates"])
+                for call in self.upsert.call_args_list for row in call.args[0]]
+
+    def test_only_new_or_changed_reasons_are_written(self):
+        self.module.record_skips({"a":"score_too_low"})
+        self.module.record_skips({"a":"score_too_low","b":"position_limit"})
+        self.module.record_skips({"a":"score_too_low","b":"ticker_in_use"})
+        self.assertEqual(self.written(),[("a","score_too_low",False),("b","position_limit",False),("b","ticker_in_use",False)])
+
+    def test_ageing_never_replaces_a_known_reason(self):
+        self.module.record_skips({"a":"position_limit"})
+        self.module.record_skips({"a":"news_too_old","b":"news_too_old"})
+        # After a restart the database keeps the earlier reason (insert only).
+        self.assertEqual(self.written(),[("a","position_limit",False),("b","news_too_old",True)])
+
+    def test_failed_write_is_logged_and_retried(self):
+        self.upsert.return_value.execute.side_effect=[RuntimeError(),None]
+        with self.assertLogs("trader.repository","WARNING"):
+            self.module.record_skips({"a":"score_too_low"})
+        self.module.record_skips({"a":"score_too_low"})
+        self.assertEqual(self.upsert.call_count,2)
+
+    def test_bulk_reason_is_written_at_most_every_five_minutes(self):
+        now=datetime(2026,12,1,tzinfo=timezone.utc)
+        with patch.object(self.module.time,"monotonic",side_effect=[1000,1100,1301]):
+            for _ in range(3):
+                self.module.record_bulk_skips("market_closed",now)
+        self.assertEqual(self.db.rpc.call_count,2)

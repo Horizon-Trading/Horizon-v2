@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 11 done, 11 partial, 21 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 12 done, 10 partial, 21 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H12, H16 and H27.
+> Ready to start: H13, H16 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -88,10 +88,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
 
 ## 3. Paper trading and credible results
 
-- [ ] **H12 · Trace simulated order states**  
+- [x] **H12 · Trace simulated order states**  
   Needs H10. Link each signal to a skip reason or simulated order lifecycle. Retain partial fills, cancellation, rejection and closing fills.  
   **Check** — A partial fill followed by cancellation leaves only the filled quantity open. Replaying a fill changes neither quantity nor cash.  
-  **Status: Partial** — `apply_paper_order_state` passes the quantity check: 4 of 10 filled then cancelled leaves 4 open, and a replay adds no execution. Skip reasons are not stored and Horizon keeps no cash ledger.
+  **Status: Done** — `trade_skips` holds why the trader passed on a signal and `order_events` holds each order state (`20261220000200_trade_trace.sql`). `order_cash_movements` gives the cash effect of every fill. The signal page shows the reason or the order history. Order states before this change were not recorded.
 
 - [ ] **H13 · Document simulated execution costs**  
   Needs H12. Identify the actual fill source and record which fees, spreads and slippage are already included. Separate modeled adjustments from recorded fills.  

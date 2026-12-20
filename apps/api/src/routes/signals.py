@@ -2,8 +2,8 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query, Response
 from ..cache import cached
 from ..db import supabase
-from ..domain import (HISTORY_FIELDS, PREDICTION_COLUMNS, SIGNAL_COLUMNS, SIGNAL_RELATIONS, SIGNAL_SUMMARY_COLUMNS,
-                      encode_cursor, keyset, news_with_latency, signal_timing)
+from ..domain import (EXECUTION_COLUMNS, HISTORY_FIELDS, ORDER_COLUMNS, ORDER_EVENT_COLUMNS, PREDICTION_COLUMNS,
+                      SIGNAL_COLUMNS, SIGNAL_RELATIONS, SIGNAL_SUMMARY_COLUMNS, SKIP_COLUMNS, encode_cursor, keyset, news_with_latency, signal_timing)
 from ..exposure import expose
 
 HISTORY_COLUMNS = "id,signal_id,recorded_at," + ",".join(f"{key}:data->{key}" for key in HISTORY_FIELDS)
@@ -76,6 +76,23 @@ def get_signal_history(signal_id: UUID, limit: int = Query(50, ge=1, le=100)):
         revisions.append({"id": row["id"], "signal_id": row["signal_id"], "recorded_at": row["recorded_at"],
                           "data": data})
     return expose("signal_history", revisions[:limit])
+
+
+@router.get("/{signal_id}/trade")
+def get_signal_trade(signal_id: UUID):
+    """What the paper trader did with a signal: its orders, or why it was skipped."""
+    orders = (supabase.table("orders")
+              .select(f"{ORDER_COLUMNS},events:order_events({ORDER_EVENT_COLUMNS}),executions({EXECUTION_COLUMNS})")
+              .eq("signal_id", str(signal_id)).order("created_at").limit(20).execute().data)
+    for order in orders:
+        order["events"].sort(key=lambda event: event["occurred_at"])
+        order["executions"].sort(key=lambda fill: fill["observed_at"])
+    skip = (supabase.table("trade_skips").select(SKIP_COLUMNS).eq("signal_id", str(signal_id))
+            .limit(1).execute().data)
+    # An earlier skip reason no longer matters once a signal was ordered.
+    state = "ordered" if orders else "skipped" if skip else "not_evaluated"
+    return expose("signal_trade", {"state": state, "skip": skip[0] if skip and not orders else None,
+                                   "orders": orders})
 
 
 def enrich_signal(row: dict) -> dict:

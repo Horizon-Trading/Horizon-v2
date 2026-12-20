@@ -97,7 +97,7 @@ Tables `signals`, `signal_history` and `signal_predictions`. Calculated by Horiz
 
 ## Paper account and trades
 
-Tables `orders`, `executions`, `positions`, `portfolio_snapshots`,
+Tables `orders`, `order_events`, `executions`, `trade_skips`, `positions`, `portfolio_snapshots`,
 `portfolio_history` and `portfolio_trade_totals`. This is private account data, so
 real values are never public even if the provider allows display.
 
@@ -110,6 +110,8 @@ real values are never public even if the provider allows display.
 | `filled_quantity`, `filled_avg_price`, `avg_entry_price`, `status` | Pending | Never | Never | Unused | Unused | Pending |
 | `broker_order_id`, `client_order_id`, `broker_updated_at` | Pending | Never | Never | Never | Unused | Pending |
 | `realized_pnl`, `win_rate`, `closed_trades` | Pending | Never | Never | Unused | Unused | Pending |
+| `price`, `source`, `occurred_at` (fills and order states) | Pending | Never | Never | Unused | Unused | Unused |
+| `skip`: `reason`, `decided_at`; `state` | Own | Never | Never | Unused | Unused | Unused |
 | `side`, `purpose`, `quantity`, `limit_price`, `reason` | Pending | Never | Never | Unused | Unused | Pending |
 | `entry_order_id`, `opened_at`, `closed_at`, `exposure_closed`, `trading_enabled` | Own | Never | Never | Unused | Own | Own |
 | `error`, `submission_attempts`, `history_error` | Own | Never | Never | Never | Own | Own |
