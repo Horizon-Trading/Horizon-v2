@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     take_profit_fraction: float = Field(default=0.10, gt=0, le=10)
     max_holding_days: int = Field(default=5, ge=1, le=30)
 
+    # Assumed fee per filled paper order, in USD. Unset means "not recorded".
+    modeled_fee_per_order: float | None = Field(default=None, ge=0, le=100)
+
     # Recurring schedules, in seconds. Bounds keep a typo from hammering the
     # database or silently stopping a loop.
     database_timeout_seconds: float = Field(default=15, ge=1, le=120)

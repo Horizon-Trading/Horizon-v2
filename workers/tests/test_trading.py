@@ -90,6 +90,26 @@ class OrderErrorBookkeepingTests(unittest.TestCase):
             db.table.return_value.update.assert_called_once_with({"error":"ReadTimeout"})
 
 
+class OrderCostTests(unittest.TestCase):
+    def reserve(self,fee):
+        repository=ModuleType("news.repository")
+        repository.supabase=MagicMock()
+        with patch.dict(sys.modules,{"news.repository":repository}):
+            sys.modules.pop("trader.repository",None)
+            module=importlib.import_module("trader.repository")
+            sys.modules.pop("trader.repository",None)
+        with patch.object(module,"settings",SimpleNamespace(modeled_fee_per_order=fee)):
+            module.reserve_order("s","AAA",1,"qualifying_signal",strategy_version="v1",reference_price=10.5)
+        return repository.supabase.table.return_value.insert.call_args.args[0]
+
+    def test_fee_is_stored_as_an_assumption_or_left_unknown(self):
+        row=self.reserve(0)
+        self.assertEqual((row["fee"],row["fee_source"]),(0,"modeled"))
+        row=self.reserve(None)
+        self.assertNotIn("fee",row)
+        self.assertEqual((row["reference_price"],row["strategy_version"]),(10.5,"v1"))
+
+
 class SkipBookkeepingTests(unittest.TestCase):
     def setUp(self):
         repository=ModuleType("news.repository")

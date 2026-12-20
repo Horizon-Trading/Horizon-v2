@@ -119,6 +119,8 @@ def trading_cycle() -> None:
                 reason,
                 entry["id"],
                 len(exits),
+                strategy_version=entry.get("strategy_version"),
+                reference_price=quote["price"] if quote else None,
             )
             if intent:
                 send_reserved_order(intent)
@@ -219,6 +221,7 @@ def trading_cycle() -> None:
                 "qualifying_signal",
                 limit_price=limit_price,
                 strategy_version=signal.get("strategy_version"),
+                reference_price=quote["price"],
             )
             if intent:
                 occupied.add(ticker)

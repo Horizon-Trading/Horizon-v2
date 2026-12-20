@@ -34,8 +34,8 @@ begin
         raise exception 'expected one skipped signal';
     end if;
     if not exists (select 1 from public.positions where entry_order_id = entry and quantity = 0
-                   and realized_pnl = 20 and closed_at = '2026-10-12T13:31:02Z') then
-        raise exception 'expected one closed trade with a gross profit of 20';
+                   and realized_pnl = 20 and net_pnl = 18 and closed_at = '2026-10-12T13:31:02Z') then
+        raise exception 'expected one closed trade with a net profit of 18';
     end if;
     if (select count(*) from public.executions x join public.orders o on o.id = x.order_id
         where o.id = entry or o.entry_order_id = entry) <> 2

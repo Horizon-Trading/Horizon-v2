@@ -291,6 +291,8 @@ create temporary table sample_input on commit drop as select $sample$
       "status": "filled",
       "filled_quantity": 10,
       "filled_avg_price": 100.0,
+      "fee": 1.0,
+      "fee_source": "modeled",
       "reason": "qualifying_signal",
       "created_at": "2026-10-05T14:31:00+00:00",
       "broker_updated_at": "2026-10-05T14:31:02+00:00"
@@ -309,6 +311,8 @@ create temporary table sample_input on commit drop as select $sample$
       "status": "filled",
       "filled_quantity": 10,
       "filled_avg_price": 102.0,
+      "fee": 1.0,
+      "fee_source": "modeled",
       "reason": "max_holding_period",
       "created_at": "2026-10-12T13:31:00+00:00",
       "broker_updated_at": "2026-10-12T13:31:02+00:00"
@@ -320,6 +324,9 @@ create temporary table sample_input on commit drop as select $sample$
     "quantity": 0,
     "avg_entry_price": 100.0,
     "realized_pnl": 20.0,
+    "fees": 2.0,
+    "fees_known": true,
+    "net_pnl": 18.0,
     "opened_at": "2026-10-05T14:31:02+00:00",
     "closed_at": "2026-10-12T13:31:02+00:00"
   }
@@ -374,9 +381,10 @@ from sample_input, jsonb_array_elements(data->'signals') as s,
 on conflict (news_event_id) do nothing;
 
 insert into public.orders
-    (id, signal_id, entry_order_id, client_order_id, ticker, purpose, side, quantity, limit_price, reason, created_at)
+    (id, signal_id, entry_order_id, client_order_id, ticker, purpose, side, quantity, limit_price, fee, fee_source, reason,
+     created_at)
 select o.id, o.signal_id, o.entry_order_id, o.client_order_id, o.ticker, o.purpose, o.side, o.quantity,
-       o.limit_price, o.reason, o.created_at
+       o.limit_price, o.fee, o.fee_source, o.reason, o.created_at
 from sample_input, jsonb_array_elements(data->'orders') as item,
      jsonb_populate_record(null::public.orders, item) as o
 order by o.created_at

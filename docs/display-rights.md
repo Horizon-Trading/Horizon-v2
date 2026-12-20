@@ -109,6 +109,8 @@ real values are never public even if the provider allows display.
 | `observed_at`, `profit_loss`, `profit_loss_pct`, `base_value` | Pending | Never | Never | Unused | Unused | Unused |
 | `filled_quantity`, `filled_avg_price`, `avg_entry_price`, `status` | Pending | Never | Never | Unused | Unused | Pending |
 | `broker_order_id`, `client_order_id`, `broker_updated_at` | Pending | Never | Never | Never | Unused | Pending |
+| `fee`, `fee_source`, `fees`, `fees_known` (our assumptions) | Own | Never | Never | Unused | Unused | Own |
+| `reference_price`, `net_pnl` | Pending | Never | Never | Unused | Unused | Pending |
 | `realized_pnl`, `win_rate`, `closed_trades` | Pending | Never | Never | Unused | Unused | Pending |
 | `price`, `source`, `occurred_at` (fills and order states) | Pending | Never | Never | Unused | Unused | Unused |
 | `skip`: `reason`, `decided_at`; `state` | Own | Never | Never | Unused | Unused | Unused |

@@ -61,8 +61,9 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
                                                        bars=fields("date", "close"))),
         ),
         "order": fields("id", "signal_id", "ticker", "purpose", "side", "quantity", "limit_price", "status",
-                        "filled_quantity", "filled_avg_price", "reason", "created_at"),
+                        "filled_quantity", "filled_avg_price", "fee", "fee_source", "reason", "created_at"),
         "trade": fields("signal_id", "ticker", "quantity", "avg_entry_price", "avg_exit_price", "realized_pnl",
+                        "fees", "fees_known", "net_pnl",
                         "opened_at", "closed_at"),
         # Our own operational times, not provider data.
         "feed": fields("state", "checked_at", "last_ingested_at"),

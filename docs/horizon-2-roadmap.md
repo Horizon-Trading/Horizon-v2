@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 12 done, 10 partial, 21 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 13 done, 9 partial, 21 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H13, H16 and H27.
+> Ready to start: H14, H16 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -93,10 +93,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — A partial fill followed by cancellation leaves only the filled quantity open. Replaying a fill changes neither quantity nor cash.  
   **Status: Done** — `trade_skips` holds why the trader passed on a signal and `order_events` holds each order state (`20261220000200_trade_trace.sql`). `order_cash_movements` gives the cash effect of every fill. The signal page shows the reason or the order history. Order states before this change were not recorded.
 
-- [ ] **H13 · Document simulated execution costs**  
+- [x] **H13 · Document simulated execution costs**  
   Needs H12. Identify the actual fill source and record which fees, spreads and slippage are already included. Separate modeled adjustments from recorded fills.  
   **Check** — Buying 10 at $100 and selling at $102 with $1 per side yields $18 net. Costs are applied once. Unknown costs are disclosed.  
-  **Status: Partial** — `executions` records broker fill prices, and the portfolio page says P&L is before fees. No fee, spread or slippage record, and no net P&L.
+  **Status: Done** — Fees are stored on the order with their source and subtracted once per filled order; `positions.net_pnl` is profit after them (`20261220000300_execution_costs.sql`). `docs/performance-method.md` lists which costs the paper fills include. The paper broker reports no fees, so a fee is an assumption set by `MODELED_FEE_PER_ORDER`; without it, fees show as not recorded.
 
 - [ ] **H14 · Reconcile portfolio equity**  
   Needs H13. Compute cash plus marked holdings per reporting interval. Account for deposits, withdrawals and unavailable marks.  

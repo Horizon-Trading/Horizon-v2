@@ -415,6 +415,9 @@ export type Database = {
       }
       orders: {
         Row: {
+          reference_price: number | null
+          fee_source: string | null
+          fee: number | null
           strategy_version: string | null
           broker_order_id: string | null
           broker_updated_at: string | null
@@ -438,6 +441,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          reference_price?: number | null
+          fee_source?: string | null
+          fee?: number | null
           strategy_version?: string | null
           broker_order_id?: string | null
           broker_updated_at?: string | null
@@ -461,6 +467,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          reference_price?: number | null
+          fee_source?: string | null
+          fee?: number | null
           strategy_version?: string | null
           broker_order_id?: string | null
           broker_updated_at?: string | null
@@ -589,6 +598,9 @@ export type Database = {
       }
       positions: {
         Row: {
+          net_pnl: number
+          fees_known: boolean
+          fees: number
           avg_entry_price: number
           closed_at: string | null
           entry_order_id: string
@@ -599,6 +611,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          fees_known?: boolean
+          fees?: number
           avg_entry_price: number
           closed_at?: string | null
           entry_order_id: string
@@ -609,6 +623,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          fees_known?: boolean
+          fees?: number
           avg_entry_price?: number
           closed_at?: string | null
           entry_order_id?: string
