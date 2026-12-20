@@ -26,3 +26,19 @@ inside the fill. It is never subtracted again.
 
 Source: [Alpaca paper trading](https://docs.alpaca.markets/us/docs/paper-trading)
 (checked December 2026).
+
+## Account value
+
+At each account snapshot the worker prices every holding with its latest trade
+and stores cash, holdings and how many prices were stale or missing.
+
+- Equity is cash plus holdings, minus the assumed fees so far.
+- A price is stale when it is over 15 minutes old during a session, or over four
+  days old outside one. The broker's undated price is used, and counted as
+  stale, only when no trade can be read.
+- If a holding has no price at all, that day has no equity value. It is not
+  filled in.
+- Deposits, withdrawals and cash journals come from the broker's activity list.
+  They change equity but not the trading result. Money moved during a day counts
+  as arriving after that day's trading.
+- Snapshots from before this check existed use the broker's own total.

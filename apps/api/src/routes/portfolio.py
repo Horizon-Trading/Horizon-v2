@@ -2,6 +2,7 @@ from fastapi import APIRouter, Query, Response
 from ..cache import cached
 from ..db import supabase
 from ..domain import ORDER_COLUMNS, PORTFOLIO_SNAPSHOT_COLUMNS, POSITION_COLUMNS
+from ..equity import account_check
 from ..exposure import expose
 from ..portfolio import history_from_rows, performance
 
@@ -21,7 +22,7 @@ def load_portfolio():
     history=latest_history()
     stats=supabase.rpc("portfolio_trade_stats").execute().data
     closed=stats["closed_trades"]
-    return {"snapshot":snapshot,"performance":performance(history),
+    return {"snapshot":snapshot,"performance":performance(history),"account_check":account_check(snapshot),
             "closed_trades":closed,"win_rate":stats["winning_trades"]/closed if closed else None,
             "realized_pnl":stats["realized_pnl"],
             "managed_positions":supabase.table("positions").select(POSITION_COLUMNS).gt("quantity",0).execute().data}

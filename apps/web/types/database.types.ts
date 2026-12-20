@@ -34,6 +34,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_cash_flows: {
+        Row: {
+          amount: number
+          id: string
+          kind: string
+          occurred_on: string
+          recorded_at: string
+        }
+        Insert: {
+          amount: number
+          id: string
+          kind: string
+          occurred_on: string
+          recorded_at?: string
+        }
+        Update: {
+          amount?: number
+          id?: string
+          kind?: string
+          occurred_on?: string
+          recorded_at?: string
+        }
+        Relationships: []
+      }
       executions: {
         Row: {
           cumulative_quantity: number
@@ -562,6 +586,9 @@ export type Database = {
       }
       portfolio_snapshots: {
         Row: {
+          missing_marks: number | null
+          stale_marks: number | null
+          holdings: number | null
           broker_positions: Json
           buying_power: number
           captured_at: string
@@ -573,6 +600,9 @@ export type Database = {
           trading_enabled: boolean
         }
         Insert: {
+          missing_marks?: number | null
+          stale_marks?: number | null
+          holdings?: number | null
           broker_positions?: Json
           buying_power: number
           captured_at?: string
@@ -584,6 +614,9 @@ export type Database = {
           trading_enabled: boolean
         }
         Update: {
+          missing_marks?: number | null
+          stale_marks?: number | null
+          holdings?: number | null
           broker_positions?: Json
           buying_power?: number
           captured_at?: string

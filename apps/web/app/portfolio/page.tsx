@@ -7,6 +7,7 @@ import LineChart from "@/app/components/LineChart";
 import FreshnessNote from "@/app/components/FreshnessNote";
 import DegradedBanner from "@/app/components/DegradedBanner";
 import { object } from "@/app/components/QuantResults";
+import { describeAccountCheck } from "@/lib/account";
 import { startPolling } from "@/lib/poller";
 import { POLL_INTERVAL_MS } from "@/lib/polling";
 
@@ -59,6 +60,7 @@ export default function PortfolioPage() {
         <div><dt>Horizon closed trades</dt><dd>{data.closed_trades}</dd></div>
         <div><dt>Win rate (closed trades)</dt><dd>{percent(data.win_rate)}</dd></div>
       </dl>
+      {snapshot && <p className="text-sm">{describeAccountCheck(data.account_check)}</p>}
       <p className="text-sm">Account performance uses Alpaca’s daily one-month P&amp;L series. Trade statistics include Horizon-managed closed positions; breakeven trades count in the denominator. Realized P&amp;L is before fees. Fill prices include the bid-ask spread; the paper broker does not simulate slippage from delay, regulatory fees or dividends. Account totals may include activity outside Horizon.</p>
       {snapshot?.history_error && <p>Broker history is unavailable; returns are not estimated.</p>}
       <LineChart values={data.performance.equity_curve.map(point=>point.equity)} label="Paper account equity (USD, daily, one month)" />

@@ -98,12 +98,14 @@ Tables `signals`, `signal_history` and `signal_predictions`. Calculated by Horiz
 ## Paper account and trades
 
 Tables `orders`, `order_events`, `executions`, `trade_skips`, `positions`, `portfolio_snapshots`,
-`portfolio_history` and `portfolio_trade_totals`. This is private account data, so
+`portfolio_history`, `account_cash_flows` and `portfolio_trade_totals`. This is private account data, so
 real values are never public even if the provider allows display.
 
 | Field | Dashboard | Public | Alerts | Exports | Logs | Cache |
 | --- | --- | --- | --- | --- | --- | --- |
 | `equity`, `cash`, `buying_power` | Pending | Never | Never | Unused | Unused | Pending |
+| `holdings`, `account_check` | Pending | Never | Never | Unused | Unused | Pending |
+| `stale_marks`, `missing_marks` | Own | Never | Never | Unused | Unused | Own |
 | `broker_positions` | Pending | Never | Never | Unused | Unused | Pending |
 | `performance`: `total_return`, `max_drawdown`, `equity_curve`, `period` | Pending | Never | Never | Unused | Unused | Pending |
 | `observed_at`, `profit_loss`, `profit_loss_pct`, `base_value` | Pending | Never | Never | Unused | Unused | Unused |

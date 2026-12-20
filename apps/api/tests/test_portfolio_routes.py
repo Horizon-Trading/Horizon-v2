@@ -31,7 +31,8 @@ class PortfolioRouteTests(unittest.TestCase):
         self.tables = {
             "portfolio_snapshots": Table([{"id": "s", "captured_at": "2026-11-05T21:00:00+00:00", "equity": 1000,
                                            "cash": 900, "buying_power": 1800, "trading_enabled": False,
-                                           "broker_positions": [], "history_error": None}]),
+                                           "broker_positions": [], "history_error": None, "holdings": 99, "stale_marks": 1,
+                                           "missing_marks": 0}]),
             "portfolio_history": Table([{"refreshed_at": "2026-11-05T21:00:00+00:00", "observed_at": "2026-11-04T05:00:00+00:00",
                                          "equity": 100, "profit_loss_pct": 0, "base_value": 100},
                                         {"refreshed_at": "2026-11-05T21:00:00+00:00", "observed_at": "2026-11-05T05:00:00+00:00",
@@ -57,6 +58,7 @@ class PortfolioRouteTests(unittest.TestCase):
         self.assertEqual(body["performance"]["total_return"], .05)
         self.assertEqual(len(body["performance"]["equity_curve"]), 2)
         self.assertEqual(body["win_rate"], .5)
+        self.assertEqual((body["account_check"]["equity"], body["account_check"]["difference"]), (999, -1))
         self.assertNotIn("history", body["snapshot"])
         select = next(args for name, args in self.tables["portfolio_snapshots"].calls if name == "select")
         self.assertNotIn("*", select[0])

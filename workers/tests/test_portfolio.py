@@ -35,7 +35,7 @@ class PortfolioCaptureTests(unittest.TestCase):
     market_open = True
 
     def respond(self, method, path, params=None):
-        return {"/account": ACCOUNT, "/positions": [], "/account/portfolio/history": {},
+        return {"/account": ACCOUNT, "/positions": [], "/account/activities": [], "/account/portfolio/history": {},
                 "/clock": {"is_open": self.market_open, "next_open": "2099-01-01T14:30:00Z",
                            "next_close": "2099-01-01T21:00:00Z"}}[path]
 
@@ -65,6 +65,46 @@ class PortfolioCaptureTests(unittest.TestCase):
         self.latest(3601)
         self.portfolio.capture_portfolio()
         self.assertEqual(self.inserts(), 1)
+
+    def holdings(self, positions, quote):
+        now = datetime(2026, 12, 1, 15, tzinfo=timezone.utc)
+        with patch.object(self.portfolio, "get_latest_quote", side_effect=quote), \
+             patch.object(self.portfolio, "market_open", return_value=self.market_open):
+            return self.portfolio.value_holdings(positions, now)
+
+    def test_holdings_use_dated_prices_and_flag_old_ones(self):
+        times = {"NEW": "2026-12-01T14:50:00Z", "OLD": "2026-12-01T14:00:00Z"}
+
+        def quote(symbol):
+            return {"price": 10.5, "observed_at": times[symbol]}
+
+        positions = [{"symbol": "NEW", "qty": "2"}, {"symbol": "OLD", "qty": "1"}]
+        self.assertEqual(self.holdings(positions, quote), {"holdings": "31.5", "stale_marks": 1, "missing_marks": 0})
+        self.market_open = False
+        self.assertEqual(self.holdings(positions, quote)["stale_marks"], 0, "last session's price is right overnight")
+
+    def test_undated_and_missing_prices_are_distinguished(self):
+        with self.assertLogs("trader.portfolio", "WARNING"):
+            result = self.holdings([{"symbol": "A", "qty": "2", "current_price": "5"}], TimeoutError())
+            self.assertEqual(result, {"holdings": "10", "stale_marks": 1, "missing_marks": 0})
+            result = self.holdings([{"symbol": "A", "qty": "2", "current_price": None}], TimeoutError())
+        self.assertEqual(result, {"holdings": None, "stale_marks": 0, "missing_marks": 1})
+
+    def test_new_deposits_are_stored_once(self):
+        self.portfolio._known_flows = None
+        self.db.table.return_value.select.return_value.order.return_value.limit.return_value.execute.return_value.data = [
+            {"id": "old", "occurred_on": "2026-12-01"}]
+        listed = [{"id": "old", "activity_type": "CSD", "date": "2026-12-01", "net_amount": "5"},
+                  {"id": "new", "activity_type": "CSW", "date": "2026-12-02", "net_amount": "-3"},
+                  {"id": "void", "activity_type": "CSD", "date": "2026-12-02", "net_amount": "9", "status": "canceled"}]
+        self.broker.side_effect = lambda method, path, params=None: listed
+        for _ in range(2):
+            self.portfolio.save_cash_flows()
+        self.assertEqual(self.broker.call_args_list[0].kwargs["params"]["after"], "2026-11-24")
+        upsert = self.db.table.return_value.upsert
+        upsert.assert_called_once()
+        self.assertEqual(upsert.call_args.args[0],
+                         [{"id": "new", "kind": "CSW", "occurred_on": "2026-12-02", "amount": "-3"}])
 
     def test_first_snapshot_is_written_without_waiting(self):
         self.db.table.return_value.select.return_value.order.return_value.limit.return_value.execute.return_value.data = []

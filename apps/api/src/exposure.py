@@ -34,7 +34,7 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
                           timing=_timing, predictions=_prediction),
         "signal_history": fields("id", "signal_id", "recorded_at", data=_revision),
         "portfolio": fields("closed_trades", "win_rate", "realized_pnl", snapshot=_portfolio_snapshot,
-                            performance=WHOLE, managed_positions=columns(domain.POSITION_COLUMNS)),
+                            performance=WHOLE, account_check=WHOLE, managed_positions=columns(domain.POSITION_COLUMNS)),
         "order": columns(domain.ORDER_COLUMNS),
         "signal_trade": fields("state", skip=columns(domain.SKIP_COLUMNS),
                                orders=columns(domain.ORDER_COLUMNS, events=columns(domain.ORDER_EVENT_COLUMNS),

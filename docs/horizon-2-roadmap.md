@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 13 done, 9 partial, 21 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 14 done, 8 partial, 21 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H14, H16 and H27.
+> Ready to start: H15, H16, H17 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -98,10 +98,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — Buying 10 at $100 and selling at $102 with $1 per side yields $18 net. Costs are applied once. Unknown costs are disclosed.  
   **Status: Done** — Fees are stored on the order with their source and subtracted once per filled order; `positions.net_pnl` is profit after them (`20261220000300_execution_costs.sql`). `docs/performance-method.md` lists which costs the paper fills include. The paper broker reports no fees, so a fee is an assumption set by `MODELED_FEE_PER_ORDER`; without it, fees show as not recorded.
 
-- [ ] **H14 · Reconcile portfolio equity**  
+- [x] **H14 · Reconcile portfolio equity**  
   Needs H13. Compute cash plus marked holdings per reporting interval. Account for deposits, withdrawals and unavailable marks.  
   **Check** — A fixture starting with $1,000 and the closed trade above ends at $1,018. A deposit changes equity without creating trading profit. Stale prices are flagged.  
-  **Status: Partial** — Equity and cash come from the broker, and returns use its P&L series so deposits are not gains. Horizon does not compute equity from cash and holdings or flag stale marks.
+  **Status: Done** — `daily_equity()` in `apps/api/src/equity.py` computes cash plus holdings minus assumed fees, and keeps deposits and withdrawals out of the trading result. Snapshots record stale and missing prices, and `account_cash_flows` stores money moved (`20261220000400_portfolio_equity.sql`). The portfolio page compares the total with the broker. Not yet run against a real paper account.
 
 - [ ] **H15 · Compute portfolio metrics**  
   Needs H14. Define closed trade count, win rate, net realized P&L, profit factor and maximum drawdown. Document treatment of breakevens and open positions.  

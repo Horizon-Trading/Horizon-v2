@@ -30,6 +30,11 @@ begin
             raise exception 'an unknown fee must be disclosed: %', p;
         end if;
     end loop;
+    -- Starting with $1,000, both trades return $20 and three assumed fees apply.
+    if 1000 + (select sum(amount) from public.order_cash_movements where ticker = 'COST')
+       - (select sum(amount) from public.modeled_fees_daily) <> 1037 then
+        raise exception 'cash does not reconcile';
+    end if;
     begin
         update public.orders set fee_source = null where id = entry;
         raise exception 'fee without a source was allowed' using errcode = 'assert_failure';

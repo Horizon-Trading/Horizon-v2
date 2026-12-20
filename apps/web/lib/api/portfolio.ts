@@ -4,6 +4,8 @@ type Tables = Database["public"]["Tables"];
 export type Portfolio = {
   snapshot: Omit<Tables["portfolio_snapshots"]["Row"], "history"> | null;
   performance: { total_return: number | null; max_drawdown: number | null; period: string; equity_curve: {timestamp:number; equity:number}[] };
+  account_check: { cash: number | null; holdings: number | null; equity: number | null; reported_equity: number | null;
+    difference: number | null; stale_marks: number; missing_marks: number } | null;
   closed_trades: number; win_rate: number | null; realized_pnl: number;
   managed_positions: Tables["positions"]["Row"][];
 };

@@ -25,7 +25,8 @@ PREDICTION_COLUMNS = ("strategy_version,decided_at,model_version,direction,score
                       "horizon_days,inputs,assumptions")
 HISTORY_FIELDS = ("strategy_version", "model_version", "score", "confidence", "expected_return", "probability_profit",
                   "updated_at")
-PORTFOLIO_SNAPSHOT_COLUMNS = "id,captured_at,equity,cash,buying_power,trading_enabled,broker_positions,history_error"
+PORTFOLIO_SNAPSHOT_COLUMNS = ("id,captured_at,equity,cash,buying_power,trading_enabled,broker_positions,history_error,"
+                              "holdings,stale_marks,missing_marks")
 FEED_GAP_COLUMNS = "id,started_at,ended_at,status,articles_checked,attempts,error,resolved_at"
 WORKER_STATUS_COLUMNS = "component,status,error,updated_at,recent_errors,errors_since"
 POSITION_COLUMNS = "entry_order_id,ticker,quantity,avg_entry_price,realized_pnl,fees,fees_known,net_pnl,opened_at,closed_at,updated_at"

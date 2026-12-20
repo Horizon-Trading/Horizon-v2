@@ -1,13 +1,22 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 import logging
 import math
 from config import settings
+from market_data.market_data import get_latest_quote
 from news.repository import supabase
 from .broker import request
 
 
+# A price older than this is stale: 15 minutes in a session, four days outside
+# one (a long weekend).
+MARK_AGE_OPEN = timedelta(minutes=15)
+MARK_AGE_CLOSED = timedelta(days=4)
+# Deposits, withdrawals and cash journals.
+CASH_FLOW_TYPES = "CSD,CSW,JNLC"
+
 _last_capture: datetime | None = None
+_known_flows: dict[str, str] | None = None  # activity id -> date
 _clock: tuple[bool, datetime] | None = None
 _last_history: dict | None = None
 _history_checked: datetime | None = None
@@ -67,6 +76,55 @@ def save_history(history: dict) -> None:
         supabase.table("portfolio_history").upsert(rows, on_conflict="timeframe,observed_at").execute()
 
 
+def value_holdings(positions: list[dict], now: datetime) -> dict:
+    """Price each holding with a dated trade, or the broker's undated price."""
+    total, stale, missing = Decimal(0), 0, 0
+    limit = MARK_AGE_OPEN if positions and market_open(now) else MARK_AGE_CLOSED
+    for position in positions:
+        try:
+            quote = get_latest_quote(position["symbol"])
+            price = quote["price"]
+            fresh = now - datetime.fromisoformat(quote["observed_at"].replace("Z", "+00:00")) <= limit
+        except Exception as exc:
+            logging.getLogger(__name__).warning("Holding price unavailable error=%s", type(exc).__name__)
+            price, fresh = position.get("current_price"), False
+        try:
+            value = Decimal(str(position["qty"])) * Decimal(str(price))
+        except (ArithmeticError, KeyError):
+            value = Decimal("NaN")
+        if not value.is_finite():
+            missing += 1
+            continue
+        total += value
+        stale += not fresh
+    return {"holdings": None if missing else str(total), "stale_marks": stale, "missing_marks": missing}
+
+
+def save_cash_flows() -> None:
+    """Store deposits and withdrawals the broker lists and we do not have yet."""
+    global _known_flows
+    if _known_flows is None:
+        _known_flows = {row["id"]: row["occurred_on"] for row in
+                        supabase.table("account_cash_flows").select("id,occurred_on").order("occurred_on", desc=True)
+                        .limit(1000).execute().data}
+    params = {"activity_types": CASH_FLOW_TYPES, "direction": "asc", "page_size": 100}
+    if _known_flows:
+        # Look back a week, because entries can be listed late.
+        params["after"] = (date.fromisoformat(max(_known_flows.values())) - timedelta(days=7)).isoformat()
+    for _ in range(50):
+        page = request("GET", "/account/activities", params=params)
+        rows = [{"id": item["id"], "kind": item["activity_type"], "occurred_on": item["date"][:10],
+                 "amount": item["net_amount"]} for item in page
+                if item["id"] not in _known_flows and item.get("status") != "canceled" and Decimal(item["net_amount"])]
+        if rows:
+            supabase.table("account_cash_flows").upsert(rows, on_conflict="id", ignore_duplicates=True).execute()
+            _known_flows.update((row["id"], row["occurred_on"]) for row in rows)
+        if len(page) < 100:
+            return
+        params["page_token"] = page[-1]["id"]
+    raise ValueError("Cash flow list exceeded its page limit")
+
+
 def capture_portfolio() -> None:
     global _last_capture, _last_written
     latest=last_capture()
@@ -89,6 +147,7 @@ def capture_portfolio() -> None:
     row["trading_enabled"]=settings.paper_trading_enabled
     fields=("symbol","qty","avg_entry_price","current_price","market_value","unrealized_pl")
     row["broker_positions"]=[{key:position.get(key) for key in fields} for position in positions]
+    row.update(value_holdings(positions, now))
     if settings.portfolio_history_enabled and (
             _history_checked is None or (now-_history_checked).total_seconds()>=settings.portfolio_history_refresh_seconds):
         refresh_history(now, row)
@@ -106,6 +165,7 @@ def refresh_history(now: datetime, row: dict) -> None:
     global _last_history, _history_checked
     try:
         history=request("GET","/account/portfolio/history",params={"period":"1M","timeframe":"1D","cashflow_types":"ALL"})
+        save_cash_flows()
         # Daily history changes at most a few times a day; store it only when
         # it differs from the copy this process last wrote.
         if history!=_last_history:
