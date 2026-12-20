@@ -2,8 +2,8 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query, Response
 from ..cache import cached
 from ..db import supabase
-from ..domain import (HISTORY_FIELDS, SIGNAL_COLUMNS, SIGNAL_RELATIONS, SIGNAL_SUMMARY_COLUMNS, encode_cursor,
-                      keyset, news_with_latency, signal_timing)
+from ..domain import (HISTORY_FIELDS, PREDICTION_COLUMNS, SIGNAL_COLUMNS, SIGNAL_RELATIONS, SIGNAL_SUMMARY_COLUMNS,
+                      encode_cursor, keyset, news_with_latency, signal_timing)
 from ..exposure import expose
 
 HISTORY_COLUMNS = "id,signal_id,recorded_at," + ",".join(f"{key}:data->{key}" for key in HISTORY_FIELDS)
@@ -46,7 +46,11 @@ def get_signal(signal_id: UUID):
 
     if not response.data:
         raise HTTPException(status_code=404, detail="Signal not found")
-    return expose("signal", {**enrich_signal(response.data[0]), "timing": signal_timing(response.data[0])})
+    # Oldest first: the first one is the original prediction.
+    predictions = (supabase.table("signal_predictions").select(PREDICTION_COLUMNS).eq("signal_id", str(signal_id))
+                   .order("id").limit(20).execute().data)
+    return expose("signal", {**enrich_signal(response.data[0]), "timing": signal_timing(response.data[0]),
+                             "predictions": predictions})
 
 
 @router.get("/{signal_id}/history")

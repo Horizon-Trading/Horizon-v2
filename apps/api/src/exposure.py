@@ -23,6 +23,7 @@ _timing = fields("stage", "at", "seconds_since_published", "out_of_order")
 _news = columns(domain.NEWS_COLUMNS, ingestion_latency_seconds=None)
 _snapshot = columns(domain.SNAPSHOT_COLUMNS, feature_data=WHOLE)
 _portfolio_snapshot = columns(domain.PORTFOLIO_SNAPSHOT_COLUMNS, broker_positions=WHOLE)
+_prediction = columns(domain.PREDICTION_COLUMNS, inputs=WHOLE, assumptions=WHOLE)
 _revision = fields(*domain.HISTORY_FIELDS)
 
 PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
@@ -30,7 +31,7 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
     (OWNER, WEB): {
         "news": _news,
         "signal": columns(domain.SIGNAL_COLUMNS, analysis=WHOLE, news_event=_news, market_snapshot=_snapshot,
-                          timing=_timing),
+                          timing=_timing, predictions=_prediction),
         "signal_history": fields("id", "signal_id", "recorded_at", data=_revision),
         "portfolio": fields("closed_trades", "win_rate", "realized_pnl", snapshot=_portfolio_snapshot,
                             performance=WHOLE, managed_positions=columns(domain.POSITION_COLUMNS)),

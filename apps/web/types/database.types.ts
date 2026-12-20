@@ -622,8 +622,62 @@ export type Database = {
           },
         ]
       }
+      signal_predictions: {
+        Row: {
+          assumptions: Json
+          decided_at: string
+          direction: string | null
+          expected_return: number | null
+          horizon_days: number | null
+          id: number
+          inputs: Json
+          model_version: string
+          probability_profit: number | null
+          score: number | null
+          signal_id: string
+          strategy_version: string
+        }
+        Insert: {
+          assumptions: Json
+          decided_at: string
+          direction?: string | null
+          expected_return?: number | null
+          horizon_days?: number | null
+          id?: never
+          inputs: Json
+          model_version: string
+          probability_profit?: number | null
+          score?: number | null
+          signal_id: string
+          strategy_version: string
+        }
+        Update: {
+          assumptions?: Json
+          decided_at?: string
+          direction?: string | null
+          expected_return?: number | null
+          horizon_days?: number | null
+          id?: never
+          inputs?: Json
+          model_version?: string
+          probability_profit?: number | null
+          score?: number | null
+          signal_id?: string
+          strategy_version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signal_predictions_signal_id_fkey"
+            columns: ["signal_id"]
+            isOneToOne: false
+            referencedRelation: "signals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       signals: {
         Row: {
+          strategy_version: string | null
           analysis: Json
           confidence: number | null
           created_at: string
@@ -638,6 +692,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          strategy_version?: string | null
           analysis?: Json
           confidence?: number | null
           created_at?: string
@@ -652,6 +707,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          strategy_version?: string | null
           analysis?: Json
           confidence?: number | null
           created_at?: string

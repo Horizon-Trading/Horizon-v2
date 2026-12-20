@@ -84,13 +84,15 @@ Table `market_snapshots`.
 
 ## Signals
 
-Tables `signals` and `signal_history`. Calculated by Horizon from news and prices.
+Tables `signals`, `signal_history` and `signal_predictions`. Calculated by Horizon from news and prices.
 
 | Field | Dashboard | Public | Alerts | Exports | Logs | Cache |
 | --- | --- | --- | --- | --- | --- | --- |
 | `score`, `confidence` | Pending | Pending | Pending | Unused | Unused | Pending |
 | `expected_return`, `probability_profit` | Pending | Pending | Pending | Unused | Unused | Pending |
 | `analysis`: direction, category, simulation output | Pending | Pending | Pending | Unused | Unused | Unused |
+| `inputs`: headline, prices and returns the prediction used; `direction` | Pending | Pending | Unused | Unused | Unused | Unused |
+| `strategy_version`, `decided_at`, `horizon_days`, `assumptions` | Own | Unused | Unused | Own | Unused | Unused |
 | `model_version`, `market_snapshot_id`, `signal_id`, `recorded_at` | Own | Own | Own | Own | Unused | Own |
 
 ## Paper account and trades

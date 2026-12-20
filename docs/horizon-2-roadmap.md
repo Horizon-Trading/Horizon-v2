@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 9 done, 13 partial, 21 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 10 done, 12 partial, 21 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H10 and H27.
+> Ready to start: H11, H12 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -75,10 +75,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — With a controlled clock, the status changes on worker failure and recovers on restart. Public status exposes no internals.  
   **Status: Done** — `feed_status()` in `apps/api/src/feed.py` reports live, quiet, delayed, reconnecting, stopped or unknown, tested with a controlled clock. Workers send a heartbeat while connected and count recent errors (`20261219000400_worker_errors.sql`). `GET /feed-status` is public and returns only the state and times; `GET /status` has the details. No screen shows it yet (H20).
 
-- [ ] **H10 · Preserve the original prediction**  
+- [x] **H10 · Preserve the original prediction**  
   Needs H07. Store strategy version, score, direction if available, forecast horizon, observed inputs and model assumptions at decision time.  
   **Check** — Changing strategy configuration leaves an earlier prediction unchanged. The UI can distinguish unversioned history from a new version.  
-  **Status: Partial** — `signals` stores model version, score, direction, horizon and model assumptions; `signal_history` keeps replaced revisions. Rescoring overwrites the current row, snapshot features can be replaced, and the headline used and trading thresholds are not stored.
+  **Status: Done** — `signal_predictions` keeps the first result of each strategy version with its inputs, horizon and settings; the database rejects changes to it (`20261220000100_signal_predictions.sql`). The version includes a hash of the scoring and trading settings. The signal page shows the original prediction and labels older signals as unversioned.
 
 - [ ] **H11 · Prevent future information entering scores**  
   Needs H10. Check feature availability against decision time, including completed bars and revised articles.  

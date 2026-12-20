@@ -27,11 +27,21 @@ class SignalApiTests(unittest.TestCase):
         detail = self.db.table.return_value.select.return_value.eq.return_value.limit.return_value
         detail.execute.return_value.data = [{"id": "s", "analysis": {}, "news_event": {"id": "n"}}]
         self.assertEqual(self.client.get("/signals/11111111-1111-1111-1111-111111111111").status_code, 200)
-        select = self.db.table.return_value.select.call_args.args[0]
+        select = self.db.table.return_value.select.call_args_list[0].args[0]
         self.assertNotIn("*", select)
         self.assertIn(",analysis,", select)
         self.assertIn("feature_data", select)
         self.assertNotIn("raw_data", select)
+
+    def test_detail_lists_original_predictions_first(self):
+        by_id = self.db.table.return_value.select.return_value.eq.return_value
+        by_id.limit.return_value.execute.return_value.data = [{"id": "s", "score": 10, "strategy_version": "v2"}]
+        by_id.order.return_value.limit.return_value.execute.return_value.data = [
+            {"strategy_version": "v1", "score": 70, "inputs": {"headline": "T"}}, {"strategy_version": "v2", "score": 10}]
+        body = self.client.get("/signals/11111111-1111-1111-1111-111111111111").json()
+        self.assertEqual([(p["strategy_version"], p["score"]) for p in body["predictions"]], [("v1", 70), ("v2", 10)])
+        self.assertEqual(body["predictions"][0]["inputs"], {"headline": "T"})
+        by_id.order.assert_called_once_with("id")
 
     def test_history_starts_with_current_revision(self):
         current = self.db.table.return_value.select.return_value.eq.return_value.limit.return_value

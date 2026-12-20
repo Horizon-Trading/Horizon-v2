@@ -14,14 +14,17 @@ SIGNAL_RELATIONS = (f"news_event:news_events({NEWS_COLUMNS}),"
                     f"market_snapshot:market_snapshots!signals_market_snapshot_id_fkey({SNAPSHOT_COLUMNS})")
 # Full signal row for the detail page.
 SIGNAL_COLUMNS = ("id,news_event_id,market_snapshot_id,ticker,score,confidence,expected_return,"
-                  "probability_profit,model_version,analysis,created_at,updated_at")
+                  "probability_profit,model_version,strategy_version,analysis,created_at,updated_at")
 # Lightweight feed shape: no analysis JSON, feature history or article text.
 SIGNAL_SUMMARY_COLUMNS = ("id,news_event_id,market_snapshot_id,ticker,score,confidence,expected_return,"
                           "probability_profit,model_version,created_at,updated_at,"
                           "news_event:news_events(id,provider,ticker,title,published_at),"
                           "market_snapshot:market_snapshots!signals_market_snapshot_id_fkey"
                           "(id,price,volume,relative_volume,captured_at)")
-HISTORY_FIELDS = ("model_version", "score", "confidence", "expected_return", "probability_profit", "updated_at")
+PREDICTION_COLUMNS = ("strategy_version,decided_at,model_version,direction,score,expected_return,probability_profit,"
+                      "horizon_days,inputs,assumptions")
+HISTORY_FIELDS = ("strategy_version", "model_version", "score", "confidence", "expected_return", "probability_profit",
+                  "updated_at")
 PORTFOLIO_SNAPSHOT_COLUMNS = "id,captured_at,equity,cash,buying_power,trading_enabled,broker_positions,history_error"
 FEED_GAP_COLUMNS = "id,started_at,ended_at,status,articles_checked,attempts,error,resolved_at"
 WORKER_STATUS_COLUMNS = "component,status,error,updated_at,recent_errors,errors_since"
