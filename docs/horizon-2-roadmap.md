@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 15 done, 7 partial, 21 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 16 done, 7 partial, 20 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H16, H17 and H27.
+> Ready to start: H17, H18 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -108,10 +108,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — For closed net results +20, −10, 0, report $10 net and profit factor 2. Equity 100 → 120 → 90 gives 25% drawdown. Empty or undefined ratios show no value.  
   **Status: Done** — `apps/api/src/metrics.py` defines closed trades, win rate, net P&L, profit factor and drawdown; undefined ratios have no value. Totals after fees are kept by a trigger (`20261220000500_trade_metrics.sql`), and partial exits of open positions are separate. Definitions are in `docs/performance-method.md`.
 
-- [ ] **H16 · Measure every eligible signal**  
+- [x] **H16 · Measure every eligible signal**  
   Needs H11. Define a fixed horizon and a first observable reference price after signal availability. Keep skipped signals, pending outcomes and missing prices distinguishable.  
   **Check** — A mature skipped signal contributes to signal statistics only. Pending records and missing prices do not count as losses. Counts reconcile to the full population.  
-  **Status: Missing** — No outcome or reference price is recorded after a signal.
+  **Status: Done** — Every eligible signal gets one row in `signal_outcomes`, traded or not (`20261221000100_signal_outcomes.sql`). `workers/signals/outcomes.py` measures the move from the next opening price to the close of the fifth session, using completed sessions only. Pending signals and missing prices are counted separately. Not yet run against live prices.
 
 - [ ] **H17 · Align a benchmark**  
   Needs H14. Use an approved or synthetic benchmark series. Align dates, currency, starting value, distributions and market sessions. State the return basis.  

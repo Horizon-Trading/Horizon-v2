@@ -11,17 +11,23 @@ WINDOW = 20
 
 
 def historical_bars(ticker: str, captured_at: datetime) -> dict[str, list[dict]]:
+    cutoff = datetime.combine(captured_at.astimezone(NEW_YORK).date(), time.min, NEW_YORK)
+    return fetch_daily_bars(list(dict.fromkeys([ticker, "SPY"])), cutoff - timedelta(days=90),
+                            cutoff - timedelta(microseconds=1), asof=cutoff.date().isoformat())
+
+
+def fetch_daily_bars(symbols: list[str], start: datetime, end: datetime, *, asof: str | None = None,
+                     limit: int = 1000) -> dict[str, list[dict]]:
+    """Split-adjusted daily IEX bars, not adjusted for dividends."""
     from config import settings
 
-    cutoff = datetime.combine(captured_at.astimezone(NEW_YORK).date(), time.min, NEW_YORK)
     params = {
-        "symbols": ",".join(dict.fromkeys([ticker, "SPY"])), "timeframe": "1Day",
-        "start": (cutoff - timedelta(days=90)).isoformat(),
-        "end": (cutoff - timedelta(microseconds=1)).isoformat(),
-        "asof": cutoff.date().isoformat(), "adjustment": "split", "feed": "iex",
-        "limit": 1000, "sort": "asc",
+        "symbols": ",".join(symbols), "timeframe": "1Day", "start": start.isoformat(), "end": end.isoformat(),
+        "adjustment": "split", "feed": "iex", "limit": limit, "sort": "asc",
     }
-    result: dict[str, list[dict]] = {ticker: [], "SPY": []}
+    if asof:
+        params["asof"] = asof
+    result: dict[str, list[dict]] = {symbol: [] for symbol in symbols}
     with httpx.Client(timeout=15.0, headers={
         "APCA-API-KEY-ID": settings.alpaca_api_key_id,
         "APCA-API-SECRET-KEY": settings.alpaca_api_secret_key,
@@ -46,6 +52,11 @@ def historical_bars(ticker: str, captured_at: datetime) -> dict[str, list[dict]]
     raise ValueError("Historical bars exceeded bounded page limit")
 
 
+def valid_price(value) -> float | None:
+    usable = isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value) and value > 0
+    return value if usable else None
+
+
 def clean_bars(bars: list[dict], captured_at: datetime) -> list[dict]:
     cutoff = captured_at.astimezone(NEW_YORK).date()
     by_date = {}
@@ -56,7 +67,7 @@ def clean_bars(bars: list[dict], captured_at: datetime) -> list[dict]:
                 continue
             day = observed.astimezone(NEW_YORK).date()
             close, volume = bar["c"], bar.get("v")
-            if day >= cutoff or isinstance(close, bool) or not isinstance(close, (int, float)) or not isfinite(close) or close <= 0:
+            if day >= cutoff or valid_price(close) is None:
                 continue
             if isinstance(volume, bool) or not isinstance(volume, (int, float)) or not isfinite(volume) or volume < 0:
                 volume = None

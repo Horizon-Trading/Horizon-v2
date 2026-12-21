@@ -1,6 +1,6 @@
 import unittest
 
-from src.metrics import max_drawdown, trade_metrics, trade_totals
+from src.metrics import max_drawdown, signal_statistics, trade_metrics, trade_totals
 
 
 def trades(*nets, fees_known=True):
@@ -21,6 +21,21 @@ class MetricTests(unittest.TestCase):
 
     def test_trades_without_recorded_fees_are_counted(self):
         self.assertEqual(trade_metrics(trade_totals(trades(1, 2, fees_known=False)))["trades_without_fees"], 2)
+
+    def test_signal_counts_cover_everyone_and_skip_unknown_results(self):
+        def group(status, direction, traded, signals, gains=0, total=None):
+            return {"status": status, "direction": direction, "traded": traded, "signals": signals, "gains": gains, "return_sum": total}
+
+        groups = [group("measured", "long", True, 1, 1, .04), group("measured", "long", False, 3, 1, -.02),
+                  group("measured", "watch", False, 2, 0, -.02), group("pending", "long", False, 5),
+                  group("missing_price", "long", False, 4)]
+        result = signal_statistics(groups)
+        self.assertEqual(result["total"], result["measured"] + result["pending"] + result["missing_price"])
+        self.assertEqual((result["total"], result["traded"], result["not_traded"]), (15, 1, 14))
+        self.assertEqual((result["long"]["measured"], result["long"]["gain_rate"]), (4, .5))
+        self.assertAlmostEqual(result["long"]["average_return"], .005)
+        self.assertAlmostEqual(result["watch"]["average_return"], -.01)
+        self.assertIsNone(signal_statistics([])["long"]["gain_rate"])
 
     def test_drawdown(self):
         self.assertEqual(max_drawdown([100, 120, 90]), .25)

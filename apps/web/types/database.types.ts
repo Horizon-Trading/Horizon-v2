@@ -721,6 +721,65 @@ export type Database = {
           },
         ]
       }
+      signal_outcomes: {
+        Row: {
+          attempts: number
+          available_at: string
+          direction: string | null
+          horizon_sessions: number
+          measured_at: string | null
+          next_check_at: string
+          outcome_date: string | null
+          outcome_price: number | null
+          reference_date: string | null
+          reference_price: number | null
+          return_fraction: number | null
+          signal_id: string
+          status: string
+          strategy_version: string
+        }
+        Insert: {
+          attempts?: number
+          available_at: string
+          direction?: string | null
+          horizon_sessions?: number
+          measured_at?: string | null
+          next_check_at: string
+          outcome_date?: string | null
+          outcome_price?: number | null
+          reference_date?: string | null
+          reference_price?: number | null
+          return_fraction?: number | null
+          signal_id: string
+          status?: string
+          strategy_version: string
+        }
+        Update: {
+          attempts?: number
+          available_at?: string
+          direction?: string | null
+          horizon_sessions?: number
+          measured_at?: string | null
+          next_check_at?: string
+          outcome_date?: string | null
+          outcome_price?: number | null
+          reference_date?: string | null
+          reference_price?: number | null
+          return_fraction?: number | null
+          signal_id?: string
+          status?: string
+          strategy_version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signal_outcomes_signal_id_fkey"
+            columns: ["signal_id"]
+            isOneToOne: true
+            referencedRelation: "signals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       signal_predictions: {
         Row: {
           assumptions: Json
@@ -995,6 +1054,18 @@ export type Database = {
         Returns: string
       }
       portfolio_trade_stats: { Args: never; Returns: Json }
+      record_trade_skips: { Args: { since: string; skip_reason: string }; Returns: undefined }
+      signal_outcome_groups: {
+        Args: { from_time: string; to_time: string; version?: string }
+        Returns: {
+          direction: string
+          gains: number
+          return_sum: number
+          signals: number
+          status: string
+          traded: boolean
+        }[]
+      }
       recovery_backlog: { Args: never; Returns: Json }
     }
     Enums: {

@@ -43,3 +43,24 @@ def max_drawdown(levels: list[float]) -> float | None:
         peak = max(peak, level)
         drawdown = max(drawdown, (peak - level) / peak)
     return drawdown
+
+
+def signal_statistics(groups: list[dict]) -> dict:
+    """Outcomes of all eligible signals, from signal_outcome_groups() rows.
+
+    Only measured signals affect averages. Pending signals and missing prices are
+    counted on their own, never as losses.
+    """
+    def count(**match) -> int:
+        return sum(row["signals"] for row in groups if all(row[key] == value for key, value in match.items()))
+
+    def measured(direction: str) -> dict:
+        rows = [row for row in groups if row["status"] == "measured" and row["direction"] == direction]
+        total = sum(row["signals"] for row in rows)
+        return {"measured": total,
+                "gain_rate": sum(row["gains"] for row in rows) / total if total else None,
+                "average_return": sum(row["return_sum"] for row in rows) / total if total else None}
+
+    return {"total": count(), "measured": count(status="measured"), "pending": count(status="pending"),
+            "missing_price": count(status="missing_price"), "traded": count(traded=True), "not_traded": count(traded=False),
+            "long": measured("long"), "watch": measured("watch")}

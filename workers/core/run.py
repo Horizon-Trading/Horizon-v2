@@ -10,6 +10,7 @@ from trader.portfolio import capture_portfolio
 from core.runtime import configure_logging, record_status
 from core.recovery import recover_features
 from core.schedule import run_periodic
+from signals.outcomes import measure_outcomes
 from core import db_metrics, throughput
 from news.repository import supabase
 
@@ -70,6 +71,18 @@ def portfolio_cycle():
         capture_portfolio()
 
 
+async def track_outcomes():
+    if not settings.outcome_tracking_enabled:
+        logger.warning("Signal outcomes suspended by OUTCOME_TRACKING_ENABLED=false")
+        return
+    await run_periodic("outcomes", outcome_cycle, settings.outcome_interval_seconds, settings.failure_backoff_max_seconds)
+
+
+def outcome_cycle():
+    if not db_metrics.degraded():
+        measure_outcomes()
+
+
 def log_throughput():
     counts = throughput.take()
     logger.info("Worker throughput %s", " ".join(f"{k}={v}" for k, v in counts.items()) or "idle",
@@ -90,8 +103,9 @@ async def main():
     feed = asyncio.create_task(track_feed())
     trading = asyncio.create_task(run_trader())
     portfolio = asyncio.create_task(report_portfolio())
+    outcomes = asyncio.create_task(track_outcomes())
     metrics = asyncio.create_task(report_metrics())
-    background = (recovery, feed, trading, portfolio, metrics)
+    background = (recovery, feed, trading, portfolio, outcomes, metrics)
     try:
         async for article in stream_news():
             progress.processing(article)

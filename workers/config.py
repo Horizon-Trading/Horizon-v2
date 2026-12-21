@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     # Older missing time is recorded as unresolved instead of requested.
     news_gap_max_hours: int = Field(default=24, ge=1, le=168)
     news_gap_recovery_enabled: bool = True
+    # How often to look for signals whose outcome can be measured.
+    outcome_interval_seconds: int = Field(default=3600, ge=300, le=86400)
+    outcome_tracking_enabled: bool = True
     # Workload controls for incidents: suspend nonessential work without
     # touching ingestion, snapshot/signal recovery or trading safety.
     feature_recovery_enabled: bool = True

@@ -57,3 +57,25 @@ Results so far from partly sold positions are shown separately.
 
 A breakeven trade counts as a trade, but as neither a win nor a loss. A figure with
 no trades behind it, or a profit factor with no losing trades, has no value.
+
+## Signal outcomes
+
+Signal results are separate from trade results. They cover every eligible signal,
+including the ones the trader skipped.
+
+- **Eligible:** a signal from live Alpaca news, scored under a recorded strategy
+  version. Seed, sample and recovered news is left out, and so are signals from
+  before versions were recorded.
+- **Reference price:** the opening price of the first session that opens after the
+  signal was created. A signal created during a session uses the next one, so
+  the move earlier that day is never counted.
+- **Outcome:** the closing price of the fifth session, counting the reference
+  session as the first. Sessions follow the exchange calendar as shown by SPY.
+- **Return:** outcome divided by reference, minus one. Prices are IEX daily bars
+  adjusted for splits, without dividends, fees or spread.
+- **Pending:** the fifth session has not finished.
+- **Missing price:** the ticker has no usable IEX price for either session after
+  three daily checks.
+
+Pending signals and missing prices are counted but never treated as losses. The
+first prediction is measured; later rescoring does not start a new one.
