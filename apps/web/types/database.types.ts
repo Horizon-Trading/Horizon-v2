@@ -58,6 +58,30 @@ export type Database = {
         }
         Relationships: []
       }
+      benchmark_prices: {
+        Row: {
+          close: number
+          session_date: string
+          source: string
+          symbol: string
+          updated_at: string
+        }
+        Insert: {
+          close: number
+          session_date: string
+          source: string
+          symbol: string
+          updated_at?: string
+        }
+        Update: {
+          close?: number
+          session_date?: string
+          source?: string
+          symbol?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       executions: {
         Row: {
           cumulative_quantity: number

@@ -10,6 +10,7 @@ from trader.portfolio import capture_portfolio
 from core.runtime import configure_logging, record_status
 from core.recovery import recover_features
 from core.schedule import run_periodic
+from market_data.benchmark import update_benchmark
 from signals.outcomes import measure_outcomes
 from core import db_metrics, throughput
 from news.repository import supabase
@@ -73,14 +74,22 @@ def portfolio_cycle():
 
 async def track_outcomes():
     if not settings.outcome_tracking_enabled:
-        logger.warning("Signal outcomes suspended by OUTCOME_TRACKING_ENABLED=false")
+        logger.warning("Signal outcomes and benchmark prices suspended by OUTCOME_TRACKING_ENABLED=false")
         return
-    await run_periodic("outcomes", outcome_cycle, settings.outcome_interval_seconds, settings.failure_backoff_max_seconds)
+    # Separate schedules, so a failure in one does not hold up the other.
+    await asyncio.gather(*(
+        run_periodic(name, cycle, settings.outcome_interval_seconds, settings.failure_backoff_max_seconds)
+        for name, cycle in (("outcomes", outcome_cycle), ("benchmark", benchmark_cycle))))
 
 
 def outcome_cycle():
     if not db_metrics.degraded():
         measure_outcomes()
+
+
+def benchmark_cycle():
+    if not db_metrics.degraded():
+        update_benchmark()
 
 
 def log_throughput():

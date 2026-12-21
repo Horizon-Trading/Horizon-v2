@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 16 done, 7 partial, 20 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 17 done, 7 partial, 19 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H17, H18 and H27.
+> Ready to start: H18 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -113,10 +113,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — A mature skipped signal contributes to signal statistics only. Pending records and missing prices do not count as losses. Counts reconcile to the full population.  
   **Status: Done** — Every eligible signal gets one row in `signal_outcomes`, traded or not (`20261221000100_signal_outcomes.sql`). `workers/signals/outcomes.py` measures the move from the next opening price to the close of the fifth session, using completed sessions only. Pending signals and missing prices are counted separately. Not yet run against live prices.
 
-- [ ] **H17 · Align a benchmark**  
+- [x] **H17 · Align a benchmark**  
   Needs H14. Use an approved or synthetic benchmark series. Align dates, currency, starting value, distributions and market sessions. State the return basis.  
   **Check** — A test spanning a weekend and a missing observation compares matched dates only. The chart flags unavailable coverage.  
-  **Status: Missing** — SPY bars are used only as a feature input. No benchmark series is aligned with the portfolio.
+  **Status: Done** — `align()` in `apps/api/src/benchmark.py` compares account and SPY only on dates both have, starting both at 100, and reports coverage. The worker stores daily SPY closes in `benchmark_prices` (`20261221000200_benchmark_prices.sql`): USD, price return, split-adjusted, without dividends. H19 shows the coverage flag on the chart. Alpaca display rights are still pending.
 
 - [ ] **H18 · Serve performance summaries**  
   Needs H15, H16, H17. Expose bounded date and version filters, sample sizes, freshness, coverage, equity and benchmark series. Separate predictions from executed paper trades.  

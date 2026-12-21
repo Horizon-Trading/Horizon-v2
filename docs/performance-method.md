@@ -79,3 +79,20 @@ including the ones the trader skipped.
 
 Pending signals and missing prices are counted but never treated as losses. The
 first prediction is measured; later rescoring does not start a new one.
+
+## Comparison with the market
+
+The benchmark is SPY, a fund that follows the S&P 500. Prices are IEX daily closes
+in US dollars.
+
+- **Return basis:** price only. Closes are adjusted for splits but leave out
+  dividends, which the paper account does not receive either. A total-return
+  figure for SPY would be higher.
+- **Dates:** the account's last value of each New York day is compared with that
+  day's close. The account may be recorded some time after the close.
+- **Matching:** only dates with both values are compared. Weekends and missing
+  days are left out, never filled in. Both series start at 100 on the first
+  shared date.
+- **Coverage:** the page shows how many weekdays matched. A weekday without a
+  price is either a market holiday or a gap.
+- Deposits and withdrawals do not affect the account's line.
