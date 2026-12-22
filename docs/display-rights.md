@@ -120,6 +120,18 @@ real values are never public even if the provider allows display.
 | `entry_order_id`, `opened_at`, `closed_at`, `exposure_closed`, `trading_enabled` | Own | Never | Never | Unused | Own | Own |
 | `error`, `submission_attempts`, `history_error` | Own | Never | Never | Never | Own | Own |
 
+## Performance
+
+`GET /performance`, `/performance/trades` and `/performance/signals`, from the paper account,
+`signal_outcomes` and `benchmark_prices`. Trade fields follow the table above.
+
+| Field | Dashboard | Public | Alerts | Exports | Logs | Cache |
+| --- | --- | --- | --- | --- | --- | --- |
+| `account`: `index`, `drawdown`, `trading_pnl`, `net_flow`, `net_pnl` totals | Pending | Never | Never | Unused | Unused | Pending |
+| `benchmark`: SPY closes rebased to 100, `benchmark_return` | Pending | Never | Unused | Unused | Unused | Pending |
+| `reference_price`, `outcome_price`, `return_fraction` and averages (derived from IEX bars) | Pending | Never | Unused | Unused | Unused | Pending |
+| `status`, `traded`, `available_at`, `reference_date`, `outcome_date`, `versions`, counts and coverage | Own | Never | Unused | Unused | Unused | Own |
+
 ## Operations
 
 `GET /status`, `GET /feed-status`, `GET /ready` and `GET /health`.

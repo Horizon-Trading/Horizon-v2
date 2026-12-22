@@ -37,6 +37,10 @@ ORDER_COLUMNS = ("id,signal_id,entry_order_id,client_order_id,broker_order_id,ti
 ORDER_EVENT_COLUMNS = "status,filled_quantity,occurred_at"
 EXECUTION_COLUMNS = "quantity,price,source,observed_at"
 SKIP_COLUMNS = "reason,decided_at"
+PERFORMANCE_TRADE_COLUMNS = ("entry_order_id,signal_id,ticker,strategy_version,opened_at,closed_at,realized_pnl,fees,"
+                             "fees_known,net_pnl")
+PERFORMANCE_SIGNAL_COLUMNS = ("signal_id,ticker,strategy_version,direction,available_at,status,traded,reference_date,"
+                              "outcome_date,return_fraction")
 
 
 def parse_time(value: str | None) -> datetime | None:

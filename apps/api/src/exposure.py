@@ -26,6 +26,15 @@ _portfolio_snapshot = columns(domain.PORTFOLIO_SNAPSHOT_COLUMNS, broker_position
 _prediction = columns(domain.PREDICTION_COLUMNS, inputs=WHOLE, assumptions=WHOLE)
 _revision = fields(*domain.HISTORY_FIELDS)
 
+_performance = fields(
+    "as_of", "versions", filters=fields("from", "to", "version"),
+    account=fields("start_date", "end_date", "days", "weekdays", "days_without_value", "days_with_old_prices", "last_recorded_at",
+                   "total_return", "trading_pnl", "net_flow", "max_drawdown",
+                   series=fields("date", "equity", "net_flow", "trading_pnl", "index", "drawdown", "stale", "source")),
+    benchmark=fields("symbol", "status", "error", "matched_days", "expected_days", "missing_dates", "account_return",
+                     "benchmark_return", series=fields("date", "account", "benchmark")),
+    trades=WHOLE, signals=WHOLE)
+
 PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
     # Signed-in dashboard: everything the screens use.
     (OWNER, WEB): {
@@ -40,6 +49,9 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
                                orders=columns(domain.ORDER_COLUMNS, events=columns(domain.ORDER_EVENT_COLUMNS),
                                               executions=columns(domain.EXECUTION_COLUMNS))),
         "trade": columns(domain.POSITION_COLUMNS),
+        "performance": _performance,
+        "performance_trade": columns(domain.PERFORMANCE_TRADE_COLUMNS),
+        "performance_signal": columns(domain.PERFORMANCE_SIGNAL_COLUMNS),
         "feed": fields("state", "checked_at", "last_ingested_at", "heartbeat_at", "open_gaps", "recent_errors"),
     },
     # Anyone, without signing in. Real provider data is not cleared for this

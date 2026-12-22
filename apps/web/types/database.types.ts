@@ -1077,6 +1077,7 @@ export type Database = {
         Args: { event: Database["public"]["Tables"]["news_events"]["Row"] }
         Returns: string
       }
+      performance_summary: { Args: { from_day: string; to_day: string; version?: string }; Returns: Json }
       portfolio_trade_stats: { Args: never; Returns: Json }
       record_trade_skips: { Args: { since: string; skip_reason: string }; Returns: undefined }
       signal_outcome_groups: {

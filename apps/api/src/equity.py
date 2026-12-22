@@ -37,7 +37,7 @@ def daily_equity(snapshots: list[dict], flows: list[dict], fees: list[dict]) -> 
         pending_flow += flow
         total_flow += flow
         point = {"date": day, "equity": equity, "net_flow": flow, "trading_pnl": None, "index": None,
-                 "stale": bool(row.get("stale_marks")), "source": "calculated" if check else "broker"}
+                 "drawdown": None, "stale": bool(row.get("stale_marks")), "source": "calculated" if check else "broker"}
         if equity is not None:
             if start is None:
                 start, total_flow = equity, 0.0

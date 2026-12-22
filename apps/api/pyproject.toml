@@ -9,6 +9,7 @@ dependencies = [
   "supabase",
   "pydantic-settings",
   "httpx",
+  "tzdata>=2026.6",
 ]
 
 [project.optional-dependencies]

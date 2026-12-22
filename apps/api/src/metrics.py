@@ -34,15 +34,18 @@ def trade_metrics(totals: dict) -> dict:
             "trades_without_fees": totals["trades_without_fees"]}
 
 
-def max_drawdown(levels: list[float]) -> float | None:
-    """Largest fall from an earlier peak, as a fraction of that peak."""
-    if not levels or levels[0] <= 0:
-        return None
-    peak, drawdown = levels[0], 0.0
+def drawdowns(levels: list[float]) -> list[float]:
+    """At each level, the fall from the highest level so far as a fraction of it."""
+    peak, falls = 0.0, []
     for level in levels:
         peak = max(peak, level)
-        drawdown = max(drawdown, (peak - level) / peak)
-    return drawdown
+        falls.append((peak - level) / peak if peak > 0 else 0.0)
+    return falls
+
+
+def max_drawdown(levels: list[float]) -> float | None:
+    """Largest fall from an earlier peak, as a fraction of that peak."""
+    return max(drawdowns(levels)) if levels else None
 
 
 def signal_statistics(groups: list[dict]) -> dict:

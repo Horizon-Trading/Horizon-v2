@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 17 done, 7 partial, 19 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 18 done, 6 partial, 19 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H18 and H27.
+> Ready to start: H19, H26 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -118,10 +118,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — A test spanning a weekend and a missing observation compares matched dates only. The chart flags unavailable coverage.  
   **Status: Done** — `align()` in `apps/api/src/benchmark.py` compares account and SPY only on dates both have, starting both at 100, and reports coverage. The worker stores daily SPY closes in `benchmark_prices` (`20261221000200_benchmark_prices.sql`): USD, price return, split-adjusted, without dividends. H19 shows the coverage flag on the chart. Alpaca display rights are still pending.
 
-- [ ] **H18 · Serve performance summaries**  
+- [x] **H18 · Serve performance summaries**  
   Needs H15, H16, H17. Expose bounded date and version filters, sample sizes, freshness, coverage, equity and benchmark series. Separate predictions from executed paper trades.  
   **Check** — For the same filters, summary totals reconcile with detail records. Invalid ranges fail clearly. Unavailable benchmark data leaves portfolio results visible.  
-  **Status: Partial** — `GET /portfolio` returns equity and trade totals. No date or version filters, sample coverage, benchmark or signal statistics.
+  **Status: Done** — `GET /performance` returns the account series, benchmark, trade results and signal outcomes for one period and strategy version, with sample sizes, coverage and freshness (`20261221000300_performance_summary.sql`). `/performance/trades` and `/performance/signals` list the records behind the totals. If benchmark prices cannot be read, the rest still shows. Account value cannot be split by version.
 
 - [ ] **H19 · Build the performance page**  
   Needs H04, H18. Show an equity chart, benchmark, drawdown, closed trades and signal outcomes. Label paper results and sample data separately. Link to methodology and limitations.  
