@@ -7,10 +7,16 @@ from fastapi import APIRouter, HTTPException
 
 from ..domain import news_with_latency, signal_timing
 from ..exposure import PUBLIC, expose
+from ..metrics import trade_totals
+from ..performance import report
 
 router = APIRouter(prefix="/sample", tags=["sample"])
 # The same records as supabase/fixtures/sample.sql (checked by tests/test_sample.py).
 SAMPLE = json.loads((Path(__file__).resolve().parents[1] / "sample.json").read_text(encoding="utf-8"))
+
+
+# An invented account that holds the sample trade.
+PERFORMANCE = json.loads((Path(__file__).resolve().parents[1] / "sample_performance.json").read_text(encoding="utf-8"))
 
 
 def sample_signals() -> list[dict]:
@@ -30,6 +36,23 @@ def get_sample():
     return {"signals": expose("signal", summaries, PUBLIC),
             "orders": expose("order", SAMPLE["orders"], PUBLIC),
             "trades": expose("trade", [sample_trade()], PUBLIC)}
+
+
+@router.get("/performance")
+def get_sample_performance():
+    """The performance page's calculations applied to invented records."""
+    trades = [{**sample_trade(), "strategy_version": None}]
+    signals = [{**outcome, "signal_id": signal["id"], "ticker": signal["ticker"], "strategy_version": None,
+                "direction": signal["analysis"]["direction"], "available_at": signal["created_at"],
+                "return_fraction": outcome["outcome_price"] / outcome["reference_price"] - 1}
+               for signal, outcome in zip(SAMPLE["signals"], PERFORMANCE["outcomes"], strict=True)]
+    groups = [{**row, "signals": 1, "gains": int(row["return_fraction"] > 0), "return_sum": row["return_fraction"]} for row in signals]
+    fees = [{"trading_day": order["broker_updated_at"][:10], "amount": order["fee"]} for order in SAMPLE["orders"]]
+    data = {"days": PERFORMANCE["days"], "flows": PERFORMANCE["flows"], "fees": fees, "versions": [],
+            "trades": trade_totals(trades), "signals": groups}
+    summary = report(data, PERFORMANCE["benchmark"], PERFORMANCE["benchmark_symbol"], PERFORMANCE["period"], PERFORMANCE["as_of"])
+    return {"report": expose("performance", summary, PUBLIC), "trades": expose("performance_trade", trades, PUBLIC),
+            "signals": expose("performance_signal", signals, PUBLIC)}
 
 
 @router.get("/signals/{signal_id}")

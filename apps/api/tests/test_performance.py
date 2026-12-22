@@ -62,7 +62,7 @@ class PerformanceRouteTests(unittest.TestCase):
             response = self.client.get("/performance")
         self.assertEqual(response.status_code, 200)
         body = response.json()
-        self.assertEqual((body["benchmark"]["status"], body["benchmark"]["error"], body["benchmark"]["series"]), ("unavailable", True, []))
+        self.assertEqual((body["benchmark"]["status"], body["benchmark"]["load_failed"], body["benchmark"]["series"]), ("unavailable", True, []))
         self.assertEqual(len(body["account"]["series"]), 4)
 
     def test_invalid_ranges_fail_before_reading_data(self):

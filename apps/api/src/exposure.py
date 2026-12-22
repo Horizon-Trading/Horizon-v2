@@ -26,14 +26,16 @@ _portfolio_snapshot = columns(domain.PORTFOLIO_SNAPSHOT_COLUMNS, broker_position
 _prediction = columns(domain.PREDICTION_COLUMNS, inputs=WHOLE, assumptions=WHOLE)
 _revision = fields(*domain.HISTORY_FIELDS)
 
+_outcomes = fields("measured", "gain_rate", "average_return")
 _performance = fields(
     "as_of", "versions", filters=fields("from", "to", "version"),
     account=fields("start_date", "end_date", "days", "weekdays", "days_without_value", "days_with_old_prices", "last_recorded_at",
                    "total_return", "trading_pnl", "net_flow", "max_drawdown",
-                   series=fields("date", "equity", "net_flow", "trading_pnl", "index", "drawdown", "stale", "source")),
-    benchmark=fields("symbol", "status", "error", "matched_days", "expected_days", "missing_dates", "account_return",
+                   series=fields("date", "value", "net_flow", "trading_pnl", "index", "drawdown", "stale", "source")),
+    benchmark=fields("symbol", "status", "load_failed", "matched_days", "expected_days", "missing_dates", "account_return",
                      "benchmark_return", series=fields("date", "account", "benchmark")),
-    trades=WHOLE, signals=WHOLE)
+    trades=fields("closed_trades", "win_rate", "net_pnl", "gross_pnl", "profit_factor", "trades_without_fees"),
+    signals=fields("total", "measured", "pending", "missing_price", "traded", "not_traded", long=_outcomes, watch=_outcomes))
 
 PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
     # Signed-in dashboard: everything the screens use.
@@ -77,6 +79,10 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
         "trade": fields("signal_id", "ticker", "quantity", "avg_entry_price", "avg_exit_price", "realized_pnl",
                         "fees", "fees_known", "net_pnl",
                         "opened_at", "closed_at"),
+        # Invented figures from sample_performance.json, never the real account.
+        "performance": _performance,
+        "performance_trade": columns(domain.PERFORMANCE_TRADE_COLUMNS),
+        "performance_signal": columns(domain.PERFORMANCE_SIGNAL_COLUMNS),
         # Our own operational times, not provider data.
         "feed": fields("state", "checked_at", "last_ingested_at"),
     },

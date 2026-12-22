@@ -18,7 +18,8 @@ def report(data: dict, prices: list[dict] | None, symbol: str, filters: dict, as
         "filters": filters, "as_of": as_of, "versions": data["versions"],
         # The account runs one strategy at a time, so its value has no version.
         "account": {
-            "series": points, "start_date": valued[0]["date"] if valued else None, "end_date": valued[-1]["date"] if valued else None,
+            "series": [{"value": point["equity"], **point} for point in points],
+            "start_date": valued[0]["date"] if valued else None, "end_date": valued[-1]["date"] if valued else None,
             "days": len(valued), "weekdays": len(weekdays), "days_without_value": len(points) - len(valued),
             "days_with_old_prices": sum(point["stale"] for point in points),
             "last_recorded_at": data["days"][-1]["captured_at"] if data["days"] else None,
@@ -27,7 +28,7 @@ def report(data: dict, prices: list[dict] | None, symbol: str, filters: dict, as
             "net_flow": sum(point["net_flow"] for point in points),
             "max_drawdown": max(point["drawdown"] for point in valued) if enough else None,
         },
-        "benchmark": {"symbol": symbol, **align(points, prices or []), "error": prices is None},
+        "benchmark": {"symbol": symbol, **align(points, prices or []), "load_failed": prices is None},
         "trades": trade_metrics(data["trades"]),
         "signals": signal_statistics(data["signals"]),
     }

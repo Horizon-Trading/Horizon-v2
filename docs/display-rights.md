@@ -124,6 +124,7 @@ real values are never public even if the provider allows display.
 
 `GET /performance`, `/performance/trades` and `/performance/signals`, from the paper account,
 `signal_outcomes` and `benchmark_prices`. Trade fields follow the table above.
+`GET /sample/performance` is public and holds invented figures only.
 
 | Field | Dashboard | Public | Alerts | Exports | Logs | Cache |
 | --- | --- | --- | --- | --- | --- | --- |

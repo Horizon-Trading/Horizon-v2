@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 18 done, 6 partial, 19 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 19 done, 5 partial, 19 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H19, H26 and H27.
+> Ready to start: H20, H26 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -123,10 +123,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — For the same filters, summary totals reconcile with detail records. Invalid ranges fail clearly. Unavailable benchmark data leaves portfolio results visible.  
   **Status: Done** — `GET /performance` returns the account series, benchmark, trade results and signal outcomes for one period and strategy version, with sample sizes, coverage and freshness (`20261221000300_performance_summary.sql`). `/performance/trades` and `/performance/signals` list the records behind the totals. If benchmark prices cannot be read, the rest still shows. Account value cannot be split by version.
 
-- [ ] **H19 · Build the performance page**  
+- [x] **H19 · Build the performance page**  
   Needs H04, H18. Show an equity chart, benchmark, drawdown, closed trades and signal outcomes. Label paper results and sample data separately. Link to methodology and limitations.  
   **Check** — Switch period and strategy version. Every panel updates together. A visitor can see start date, sample size, fees, gaps and whether the series is simulated.  
-  **Status: Partial** — `apps/web/app/portfolio/page.tsx` shows equity, drawdown and closed trades with a method note. No benchmark, signal outcomes, or period and version switch.
+  **Status: Done** — `/performance` shows account value against SPY, drawdown, closed trades and signal outcomes, with a period and version switch that updates every panel together. It states the start date, sample sizes, fees, gaps and that results are paper trading. `/sample/performance` is public and shows the same page with invented data. Method and limits are on both pages. Checked in a browser with stand-in data, not a real account.
 
 
 ## 4. Trader experience

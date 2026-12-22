@@ -1,0 +1,37 @@
+{
+  "benchmark_symbol": "XMPLF",
+  "period": {"from": "2026-10-01", "to": "2026-10-16", "version": null},
+  "as_of": "2026-10-16T20:05:00+00:00",
+  "days": [
+    {"trading_day": "2026-10-02", "captured_at": "2026-10-02T20:05:00+00:00", "equity": 1000.0, "cash": 1000.0, "holdings": 0, "stale_marks": 0, "missing_marks": 0},
+    {"trading_day": "2026-10-05", "captured_at": "2026-10-05T20:05:00+00:00", "equity": 1006.0, "cash": 0.0, "holdings": 1006.0, "stale_marks": 0, "missing_marks": 0},
+    {"trading_day": "2026-10-06", "captured_at": "2026-10-06T20:05:00+00:00", "equity": 1012.0, "cash": 0.0, "holdings": 1012.0, "stale_marks": 0, "missing_marks": 0},
+    {"trading_day": "2026-10-07", "captured_at": "2026-10-07T20:05:00+00:00", "equity": 994.0, "cash": 0.0, "holdings": 994.0, "stale_marks": 0, "missing_marks": 0},
+    {"trading_day": "2026-10-08", "captured_at": "2026-10-08T20:05:00+00:00", "equity": 981.0, "cash": 0.0, "holdings": 981.0, "stale_marks": 0, "missing_marks": 0},
+    {"trading_day": "2026-10-09", "captured_at": "2026-10-09T20:05:00+00:00", "equity": 1009.0, "cash": 0.0, "holdings": 1009.0, "stale_marks": 0, "missing_marks": 0},
+    {"trading_day": "2026-10-12", "captured_at": "2026-10-12T20:05:00+00:00", "equity": 1020.0, "cash": 1020.0, "holdings": 0, "stale_marks": 0, "missing_marks": 0},
+    {"trading_day": "2026-10-13", "captured_at": "2026-10-13T20:05:00+00:00", "equity": 1020.0, "cash": 1020.0, "holdings": 0, "stale_marks": 0, "missing_marks": 0},
+    {"trading_day": "2026-10-14", "captured_at": "2026-10-14T20:05:00+00:00", "equity": 1520.0, "cash": 1520.0, "holdings": 0, "stale_marks": 0, "missing_marks": 0},
+    {"trading_day": "2026-10-15", "captured_at": "2026-10-15T20:05:00+00:00", "equity": 1520.0, "cash": 1520.0, "holdings": 0, "stale_marks": 0, "missing_marks": 0},
+    {"trading_day": "2026-10-16", "captured_at": "2026-10-16T20:05:00+00:00", "equity": 1520.0, "cash": 1520.0, "holdings": 0, "stale_marks": 0, "missing_marks": 0}
+  ],
+  "flows": [
+    {"occurred_on": "2026-10-14", "amount": 500.0}
+  ],
+  "benchmark": [
+    {"session_date": "2026-10-02", "close": 50.0},
+    {"session_date": "2026-10-05", "close": 50.2},
+    {"session_date": "2026-10-06", "close": 50.35},
+    {"session_date": "2026-10-07", "close": 50.1},
+    {"session_date": "2026-10-09", "close": 50.3},
+    {"session_date": "2026-10-12", "close": 50.45},
+    {"session_date": "2026-10-13", "close": 50.4},
+    {"session_date": "2026-10-14", "close": 50.6},
+    {"session_date": "2026-10-15", "close": 50.55},
+    {"session_date": "2026-10-16", "close": 50.7}
+  ],
+  "outcomes": [
+    {"status": "measured", "traded": true, "reference_date": "2026-10-06", "outcome_date": "2026-10-12", "reference_price": 100.8, "outcome_price": 102.3},
+    {"status": "measured", "traded": false, "reference_date": "2026-10-06", "outcome_date": "2026-10-12", "reference_price": 50.1, "outcome_price": 49.8}
+  ]
+}

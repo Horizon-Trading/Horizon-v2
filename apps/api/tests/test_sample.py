@@ -49,11 +49,24 @@ class SampleTests(unittest.TestCase):
         self.db.supabase.table.assert_not_called()
         self.db.supabase.rpc.assert_not_called()
 
+    def test_performance_matches_the_sample_trade(self):
+        body = self.client.get("/sample/performance").json()
+        account, benchmark = body["report"]["account"], body["report"]["benchmark"]
+        # The $500 deposit is not profit; the trade made $20 less $2 in fees.
+        self.assertEqual((account["series"][-1]["value"], account["net_flow"], account["trading_pnl"]), (1518, 500, 18))
+        self.assertEqual((body["report"]["trades"]["net_pnl"], body["trades"][0]["net_pnl"]), (18, 18))
+        self.assertAlmostEqual(account["total_return"], .018)
+        self.assertEqual((benchmark["symbol"], benchmark["status"], benchmark["missing_dates"]), ("XMPLF", "partial", ["2026-10-08"]))
+        self.assertEqual([row["traded"] for row in body["signals"]], [True, False])
+        self.assertEqual(body["report"]["signals"]["total"], 2)
+        self.assertNotIn("SPY", json.dumps(body))
+        self.db.supabase.rpc.assert_not_called()
+
     def test_unknown_signals_and_writes_are_refused(self):
         self.assertEqual(self.client.get("/sample/signals/99999999-9999-9999-9999-999999999999").status_code, 404)
         self.assertEqual(self.client.get("/sample/signals/../portfolio").status_code, 404)
         for method in ("post", "put", "patch", "delete"):
-            for path in ("/sample", f"/sample/signals/{TRADED}"):
+            for path in ("/sample", "/sample/performance", f"/sample/signals/{TRADED}"):
                 self.assertEqual(getattr(self.client, method)(path).status_code, 405)
 
 

@@ -26,6 +26,7 @@ export default function SamplePage() {
           <SignalCard signal={signal} basePath="/sample/signals/" />
           <SampleOutcome trade={sample.trades.find(trade => trade.signal_id === signal.id)} />
         </section>)}
+    <Link className="text-blue-600 underline" href="/sample/performance">Sample performance page</Link>
     <Link className="text-blue-600 underline" href="/" prefetch={false}>Private dashboard (sign-in required)</Link>
   </main>;
 }

@@ -45,6 +45,7 @@ export default function PortfolioPage() {
   return <main className="mx-auto w-full max-w-6xl space-y-6 p-6">
     <Link href="/" className="text-blue-600 underline">Back to dashboard</Link>
     <h1 className="text-3xl font-bold">Paper portfolio</h1>
+    <p><Link href="/performance" className="text-blue-600 underline">Results over time, compared with the market</Link></p>
     <FreshnessNote section={portfolio} now={checkedAt} />
     <DegradedBanner failures={failures} retry={()=>setRevision(revision+1)} />
     {!data && !portfolio.error && <p role="status">Loading portfolio…</p>}

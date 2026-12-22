@@ -183,7 +183,10 @@ or native failure produces a watch-only baseline. This is not a causal news
 model or calibrated forecast; it omits fees, slippage, liquidity and fat tails.
 See [engine/README.md](engine/README.md) for the API, assumptions and benchmark.
 
-Portfolio return/drawdown use broker performance series rather than deposit
+The performance page (`/performance`) shows account value against SPY, drawdown,
+closed trades and signal outcomes for one period and strategy version;
+`/sample/performance` shows the same page with invented data. On the portfolio
+page, return and drawdown use broker performance series rather than deposit
 changes. Win rate uses closed Horizon trades. Missing statistics remain
 unavailable. The equity chart uses actual broker equity.
 
@@ -192,7 +195,7 @@ unavailable. The equity chart uses actual broker equity.
 Endpoints: `/news`, `/signals`, `/signals/{id}`, `/signals/{id}/history`,
 `/portfolio`, `/portfolio/orders`, `/portfolio/trades`, `/performance`,
 `/performance/trades`, `/performance/signals`, and the public synthetic
-`/sample` and `/sample/signals/{id}`. Feeds use bounded
+`/sample`, `/sample/performance` and `/sample/signals/{id}`. Feeds use bounded
 `limit` with a keyset `cursor` (next page in the `X-Next-Cursor` header;
 `offset` still works). The `/performance` routes take `from`, `to` (New York days,
 at most 366) and `version`; [the method](docs/performance-method.md) defines every
