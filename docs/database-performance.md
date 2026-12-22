@@ -563,3 +563,7 @@ analysis each. Measured December 2026; not measured on the hosted database.
 
 `news_feed` reads 20 of 40,000 articles with their tickers in 1.4 ms, and 0.6 ms for a
 later page.
+
+`comparable_outcomes` compares one signal with 9,761 earlier ones, out of 40,000, in
+4.3 ms. It runs once when a signal page opens. The four migrations
+took about a second in total on that database and left existing records unchanged.

@@ -131,3 +131,23 @@ drops its trigger. No data is lost:
 | Start measuring new signals | `signals_track_outcome` on `signals` |
 
 Do not drop `positions_trade_totals` on `positions`: the portfolio page needs it.
+
+## 8. Signal and news pages (`20261222000100` to `20261222000400`)
+
+These add functions, indexes and two columns on `signal_outcomes`. The only
+existing rows they change are in `signal_outcomes`, which gain the category their
+news has at the upgrade. They also drop `signals_ticker_idx`, which the new
+`signals_ticker_feed_idx` replaces. Daily prices after a signal are kept from the
+upgrade on; signals measured earlier show only their last close.
+
+Deploy in the same order as section 6: stop the workers, apply the migrations,
+deploy the API and web app, then start the workers. The new API needs the new
+functions, so do not deploy it first.
+
+The news page reads `news_articles`. If older events are not linked to articles
+yet, run the article backfill in the [runbook](migration-runbook.md) first;
+until then the page leaves them out. No news is lost.
+
+The previous workers, API and web app run against the new schema, so a code
+rollback needs no schema change. While the previous workers run, measured signals
+do not keep their daily prices, and this is not filled in later.
