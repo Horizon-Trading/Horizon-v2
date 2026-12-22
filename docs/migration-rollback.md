@@ -105,3 +105,29 @@ To turn off one behaviour, add a migration that drops its trigger. No data is lo
 | Keep the first receipt time and recovered label | `news_events_keep_first_receipt` on `news_events` |
 | Count worker errors | `worker_status_count_errors` on `worker_status` |
 | Record original predictions | `signals_record_prediction` on `signals` |
+
+## 7. Performance changes (`20261220000200` to `20261221000300`)
+
+These add columns, tables, triggers and functions. The only existing row they
+change is the single row of trade totals, which gains totals after fees. Old
+orders and positions are marked "fees not recorded". Skip reasons, order states
+and signal outcomes start from the upgrade; nothing earlier is filled in.
+
+Deploy in the same order as section 6: stop the workers, apply the migrations,
+deploy the API and web app, then start the workers.
+
+The previous workers, API and web app run against the new schema, so a code
+rollback needs no schema change. While they run, account snapshots do not
+record holdings, deposits and benchmark prices are not updated, and signals wait to be
+measured. The new workers catch up on all of these except the holdings.
+
+To stop measuring signals and updating SPY prices, set
+`OUTCOME_TRACKING_ENABLED=false`. To turn off one recording, add a migration that
+drops its trigger. No data is lost:
+
+| Behaviour | Trigger |
+| --- | --- |
+| Record order states | `orders_record_created` and `orders_record_change` on `orders` |
+| Start measuring new signals | `signals_track_outcome` on `signals` |
+
+Do not drop `positions_trade_totals` on `positions`: the portfolio page needs it.

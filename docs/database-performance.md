@@ -529,3 +529,20 @@ replays and unchanged rescoring return a row again (as the old code
 expects), new signals get an insert-time history row, the recovery RPCs and
 `portfolio_trade_stats()` keep their shapes, and the optional payload
 restore statement in `docs/migration-rollback.md` runs. No rows were deleted.
+
+## 85. Performance page queries
+
+Local PostgreSQL with synthetic data: 40,000 account snapshots, 20,000 signals (half
+with a version) and 2,000 closed trades. Measured December 2026; not measured on the
+hosted database.
+
+| Query | Period | Buffers | Time |
+| --- | --- | --- | --- |
+| `performance_summary` | 30 days | 2,228 | 21 ms |
+| `performance_summary` | 90 days | 2,601 | 54 ms |
+| `performance_summary` | 365 days | 3,294 | 82 ms |
+| Pending signal outcomes, first 100 | | 4 | under 1 ms |
+
+The summary finds each day's last snapshot with one index lookup. The API keeps a
+result for 60 seconds. The worker looks for finished signals once an hour
+(`OUTCOME_INTERVAL_SECONDS`) and asks for SPY prices once a day.
