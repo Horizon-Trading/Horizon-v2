@@ -37,7 +37,9 @@ def sample_trade() -> dict:
 def get_sample():
     # The list omits analysis, like the /signals feed.
     summaries = [{key: value for key, value in signal.items() if key != "analysis"} for signal in sample_signals()]
-    return {"signals": expose("signal", summaries, PUBLIC),
+    article = {**news_with_latency(SAMPLE["article"]), "id": "sample-article-1",
+               "tickers": [{"ticker": signal["ticker"], "signal_id": signal["id"]} for signal in SAMPLE["signals"]]}
+    return {"article": expose("article", article, PUBLIC), "signals": expose("signal", summaries, PUBLIC),
             "orders": expose("order", SAMPLE["orders"], PUBLIC),
             "trades": expose("trade", [sample_trade()], PUBLIC)}
 

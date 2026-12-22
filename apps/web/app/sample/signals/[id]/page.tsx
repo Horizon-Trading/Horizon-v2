@@ -1,6 +1,6 @@
 "use client";
 import { use, useEffect, useState } from "react";
-import Link from "next/link";
+import BackLink from "@/app/components/BackLink";
 import { getSampleSignal } from "@/lib/api/sample";
 import { isAbort } from "@/lib/api/client";
 import SignalExplanation from "@/app/components/SignalExplanation";
@@ -18,7 +18,7 @@ export default function SampleSignalPage({ params }: { params: Promise<{ id: str
     return () => controller.abort();
   }, [id]);
   return <main className="mx-auto w-full max-w-4xl space-y-6 p-6">
-    <Link className="text-blue-600 underline" href="/sample">Back to sample</Link>
+    <BackLink sample />
     <h1 className="text-2xl font-bold">{detail ? "Sample signal for " + detail.signal.ticker : "Sample signal"}</h1>
     <SampleNotice />
     {error ? <p role="alert">{error === "Not found" ? "This sample signal does not exist." : "The signal could not be loaded: " + error + ". Reload the page to try again."}</p>

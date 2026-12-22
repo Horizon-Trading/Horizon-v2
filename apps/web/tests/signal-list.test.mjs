@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeDirection, describeStatus, listQuery, mergePage } from "../lib/signalList.ts";
+import { describeDirection, describeStatus, listQuery } from "../lib/signalList.ts";
+import { backTarget, mergeBy } from "../lib/feed.ts";
+
+const mergePage = mergeBy(item => item.created_at);
 
 const row = (id, minute, score = 50) => ({ id, score, created_at: "2026-12-01T10:" + minute + ":00Z" });
 const page = (...rows) => ({ rows, nextCursor: "c", newCount: 0 });
@@ -34,4 +37,11 @@ test("direction and status are words, not only symbols", () => {
   assert.equal(describeStatus({ trade_state: "skipped", outcome: { status: "measured", return_fraction: -.006 } }), "Not traded. Price then moved −0.60%");
   assert.equal(describeStatus({ trade_state: "not_evaluated", outcome: null }), "No trade decision yet");
   assert.match(describeStatus({ trade_state: "traded", outcome: { status: "missing_price", return_fraction: null } }), /no price/);
+});
+
+test("back returns to the filtered list, and only to our own lists", () => {
+  assert.deepEqual(backTarget("/?ticker=AAA&min_score=60", false), { href: "/?ticker=AAA&min_score=60", name: "Back to signals" });
+  assert.deepEqual(backTarget("/news?cursor=abc", false), { href: "/news?cursor=abc", name: "Back to news" });
+  assert.equal(backTarget("/sample?ticker=XMPLA", true).href, "/sample?ticker=XMPLA");
+  for (const stored of [null, "", "//evil.example", "https://evil.example", "/portfolio", "/sample"]) assert.equal(backTarget(stored, false).href, "/", String(stored));
 });

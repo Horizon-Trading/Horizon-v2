@@ -41,6 +41,7 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
     # Signed-in dashboard: everything the screens use.
     (OWNER, WEB): {
         "news": _news,
+        "article": columns(domain.ARTICLE_COLUMNS, ingestion_latency_seconds=None, tickers=fields("ticker", "signal_id")),
         "signal": columns(domain.SIGNAL_COLUMNS, analysis=WHOLE, news_event=_news, market_snapshot=_snapshot,
                           timing=_timing, predictions=_prediction, direction=None, trade_state=None,
                           outcome=columns(domain.OUTCOME_COLUMNS)),
@@ -60,6 +61,8 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
     # Anyone, without signing in. Real provider data is not cleared for this
     # audience: apart from "feed", only synthetic records may be passed with it.
     (PUBLIC, WEB): {
+        "article": fields("id", "provider", "title", "summary", "event_type", "source", "published_at", "received_at",
+                          "ingestion_latency_seconds", tickers=fields("ticker", "signal_id")),
         "signal": fields(
             "id", "ticker", "score", "confidence", "expected_return", "probability_profit",
             "model_version", "created_at", "direction", "trade_state", timing=_timing,

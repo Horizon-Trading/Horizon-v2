@@ -6,6 +6,7 @@ from uuid import UUID
 # Public news event fields. Never includes raw_data (the provider payload).
 NEWS_COLUMNS = ("id,provider,provider_event_id,article_id,ticker,title,url,published_at,received_at,"
                 "source,author,event_type,summary,recovered,created_at,snapshot_attempts,snapshot_error")
+ARTICLE_COLUMNS = "id,provider,title,url,summary,event_type,source,author,published_at,received_at,recovered"
 SNAPSHOT_COLUMNS = ("id,news_event_id,ticker,price,volume,relative_volume,market_cap,float_shares,captured_at,"
                     "available_at,price_observed_at,price_change,market_adjusted_return,volatility,feature_data")
 # Nested resources for joined signal reads: no provider payloads, no

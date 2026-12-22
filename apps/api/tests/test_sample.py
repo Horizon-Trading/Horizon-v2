@@ -39,6 +39,7 @@ class SampleTests(unittest.TestCase):
     def test_list_and_detail_show_public_fields_without_the_database(self):
         body = self.client.get("/sample").json()
         self.assertEqual([signal["ticker"] for signal in body["signals"]], ["XMPLA", "XMPLB"])
+        self.assertEqual([item["ticker"] for item in body["article"]["tickers"]], ["XMPLA", "XMPLB"])
         self.assertEqual(body["trades"][0]["realized_pnl"], 20)
         self.assertEqual([(row["direction"], row["trade_state"], row["outcome"]["status"]) for row in body["signals"]],
                          [("long", "traded", "measured"), ("watch", "skipped", "measured")])

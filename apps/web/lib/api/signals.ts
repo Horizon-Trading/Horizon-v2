@@ -1,11 +1,11 @@
 import { getJson, getReply, type Reply } from "./client";
 import type { Signal, SignalSummary } from "../types/Signal";
-import type { SignalPage } from "../signalList";
+import type { FeedPage } from "../feed";
 import type { SignalTrade } from "../trade";
 import type { Database } from "@/types/database.types";
 const PAGE_SIZE = 20;
 // `query` comes from listQuery().
-export async function getSignals(query: string, signal?: AbortSignal): Promise<Reply<SignalPage>> {
+export async function getSignals(query: string, signal?: AbortSignal): Promise<Reply<FeedPage<SignalSummary>>> {
   const reply = await getReply<SignalSummary[]>("/signals?limit=" + PAGE_SIZE + query.replace("?", "&"), signal);
   return { ...reply, value: { rows: reply.value, nextCursor: reply.nextCursor, newCount: 0 } };
 }

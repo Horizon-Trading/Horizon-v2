@@ -13,19 +13,6 @@ export function listQuery(params: { get: (name: string) => string | null }, chan
   return query.size ? "?" + query : "";
 }
 
-export type SignalPage = { rows: SignalSummary[]; nextCursor: string | null; newCount: number };
-
-// Refreshing updates the rows on screen but never moves them: newer signals are
-// only counted, and shown when the reader asks.
-export function mergePage(shown: SignalPage, fresh: SignalPage): SignalPage {
-  const first = shown.rows[0];
-  if (!first) return fresh;
-  const latest = new Map(fresh.rows.map(row => [row.id, row]));
-  const known = new Set(shown.rows.map(row => row.id));
-  const newer = fresh.rows.filter(row => !known.has(row.id) && Date.parse(row.created_at) >= Date.parse(first.created_at));
-  return { ...shown, rows: shown.rows.map(row => latest.get(row.id) ?? row), newCount: newer.length };
-}
-
 // Words carry the meaning; the symbol only helps scanning.
 export function describeDirection(direction: string | null): { symbol: string; text: string } {
   if (direction === "long") return { symbol: "▲", text: "Long: model expects a rise" };

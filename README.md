@@ -192,7 +192,7 @@ unavailable. The equity chart uses actual broker equity.
 
 ## API and health
 
-Endpoints: `/news`, `/signals`, `/signals/{id}`, `/signals/{id}/history`,
+Endpoints: `/news`, `/news/articles`, `/signals`, `/signals/{id}`, `/signals/{id}/history`,
 `/portfolio`, `/portfolio/orders`, `/portfolio/trades`, `/performance`,
 `/performance/trades`, `/performance/signals`, and the public synthetic
 `/sample`, `/sample/performance` and `/sample/signals/{id}`. Feeds use bounded

@@ -38,7 +38,16 @@ class NewsTests(unittest.TestCase):
             columns = db.supabase.table.return_value.select.call_args.args[0]
             self.assertNotIn("*", columns)
             self.assertNotIn("raw_data", columns)
-            for path in ("/news?limit=101", "/news?limit=0", "/news?offset=-1"):
+            row = {"id": "11111111-1111-1111-1111-111111111111", "published_at": "2026-12-01T10:00:00+00:00", "title": "T", "raw_data": {},
+                   "tickers": [{"ticker": "A", "signal_id": None}, {"ticker": "B", "signal_id": "s"}]}
+            db.supabase.rpc.return_value.execute.return_value.data = [row]
+            response = client.get("/news/articles?limit=1")
+            self.assertEqual([item["ticker"] for item in response.json()[0]["tickers"]], ["A", "B"])
+            self.assertNotIn("raw_data", response.json()[0])
+            client.get("/news/articles?limit=5&cursor=" + response.headers["X-Next-Cursor"])
+            self.assertEqual(db.supabase.rpc.call_args.args, ("news_feed", {
+                "row_limit": 5, "after_time": row["published_at"], "after_id": row["id"]}))
+            for path in ("/news/articles?limit=101", "/news/articles?cursor=bad", "/news?limit=101", "/news?limit=0", "/news?offset=-1"):
                 self.assertEqual(client.get(path).status_code, 422)
 
 

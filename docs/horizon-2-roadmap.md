@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 23 done, 1 partial, 19 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 24 done, 0 partial, 19 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H24, H26 and H27.
+> Ready to start: H25, H26 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -151,10 +151,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — The sample shows what was known at decision time and what happened later. No invented reason or implied probability appears for an unexplained score.  
   **Status: Done** — The signal page separates what was known when the signal was created from what happened later. `lib/explain.ts` splits the first recorded score into its parts only when the recorded numbers add up; otherwise it gives no reason and no probability. The model probability is shown apart from the ranking score. The public sample uses the same page.
 
-- [ ] **H24 · Connect news and tickers**  
+- [x] **H24 · Connect news and tickers**  
   Needs H23. Link a headline to all affected symbols and a symbol to its chronological signal history. Preserve filters when navigating back.  
   **Check** — The two-ticker article appears once in news and links to both signal histories. An unrelated article has no false association.  
-  **Status: Partial** — The schema links events to one article through `article_id`. The screens do not use it: a two-ticker article appears twice, and there is no ticker page.
+  **Status: Done** — `news_feed()` returns each stored article once with the tickers it is stored for; the news page links each ticker to its signal history (`/?ticker=…`), and every symbol in the signal list does the same. The back link on a signal returns to the last list address, filters included. Checked in a browser.
 
 - [ ] **H25 · Plot the event on a price chart**  
   Needs H24. Add approved or synthetic price bars and distinct markers for publication, signal availability and simulated fills. Provide a text alternative.  

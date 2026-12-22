@@ -560,3 +560,6 @@ analysis each. Measured December 2026; not measured on the hosted database.
 | Direction `long`, score 75 or more | 4.3 ms |
 | A score no signal reaches (reads every signal) | 6.9 ms |
 | Last seven days | 4.4 ms |
+
+`news_feed` reads 20 of 40,000 articles with their tickers in 1.4 ms, and 0.6 ms for a
+later page.

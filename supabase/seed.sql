@@ -156,3 +156,6 @@ values
     0.56,
     '2026-09-21T15:18:00Z'
 );
+
+-- Give the seeded events their articles, as the news worker does.
+select public.backfill_news_articles();
