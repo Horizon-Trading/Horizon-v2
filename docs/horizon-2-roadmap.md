@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 24 done, 0 partial, 19 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 25 done, 0 partial, 18 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H25, H26 and H27.
+> Ready to start: H26 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -156,10 +156,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — The two-ticker article appears once in news and links to both signal histories. An unrelated article has no false association.  
   **Status: Done** — `news_feed()` returns each stored article once with the tickers it is stored for; the news page links each ticker to its signal history (`/?ticker=…`), and every symbol in the signal list does the same. The back link on a signal returns to the last list address, filters included. Checked in a browser.
 
-- [ ] **H25 · Plot the event on a price chart**  
+- [x] **H25 · Plot the event on a price chart**  
   Needs H24. Add approved or synthetic price bars and distinct markers for publication, signal availability and simulated fills. Provide a text alternative.  
   **Check** — A delayed signal plots after publication. Missing bars stay visible as gaps. Times agree with the detail panel across daylight saving changes.  
-  **Status: Missing** — The detail page plots daily closes without dates or event markers.
+  **Status: Done** — `EventChart.tsx` draws daily closing prices with separate marks for publication, signal availability and simulated fills, and lists the same facts with UTC times. Market days without a price are gaps. The worker keeps the daily closes after a signal in `signal_outcomes.session_prices` (`20261222000300_outcome_prices.sql`); signals measured earlier show only their last close.
 
 - [ ] **H26 · Show comparable outcomes**  
   Needs H19, H23. Group prior mature signals by version, event type, direction and horizon where recorded. Show count, median move and range. Define a small-sample warning.  

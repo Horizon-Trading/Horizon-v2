@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import type { Signal } from "@/lib/types/Signal";
 import { describeOutcome, explainScore } from "@/lib/explain";
+import { eventChart, type Fill } from "@/lib/eventChart";
 import { describeDirection } from "@/lib/signalList";
+import EventChart from "./EventChart";
 import NewsCard from "./NewsCard";
 import QuantResults from "./QuantResults";
 import SignalTiming from "./SignalTiming";
@@ -9,9 +11,11 @@ import SignalTiming from "./SignalTiming";
 const H2 = "text-xl font-semibold";
 
 // The same account of a signal for real and sample records: the news, what was
-// known when it was scored, then what happened. `trade` describes the paper trade.
-export default function SignalExplanation({ signal, trade, details }: { signal: Signal; trade: ReactNode; details?: ReactNode }) {
+// known when it was scored, then what happened. `trade` describes the paper trade
+// and `fills` are its simulated purchases and sales.
+export default function SignalExplanation({ signal, trade, fills, details }: { signal: Signal; trade: ReactNode; fills: Fill[]; details?: ReactNode }) {
   const { score, parts, probability, paths, horizonDays, rescored } = explainScore(signal);
+  const chart = eventChart(signal, fills);
   const first = signal.predictions?.[0], snapshot = signal.market_snapshot;
   const direction = describeDirection(first ? first.direction : (signal.direction ?? null));
   return <>
@@ -39,7 +43,8 @@ export default function SignalExplanation({ signal, trade, details }: { signal: 
     </section>
 
     <section className="space-y-5"><h2 className="border-t pt-5 text-2xl font-bold">What happened later</h2>
-      <div className="space-y-3"><h3 className={H2}>Price move</h3><p>{describeOutcome(signal.outcome)}</p></div>
+      <div className="space-y-3"><h3 className={H2}>Price move</h3><p>{describeOutcome(signal.outcome)}</p>
+        {chart ? <EventChart data={chart} ticker={signal.ticker} /> : <p className="text-sm">There are too few daily prices to draw a chart.</p>}</div>
       {trade}
     </section>
 

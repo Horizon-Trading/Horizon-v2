@@ -45,6 +45,13 @@ class OutcomeTests(unittest.TestCase):
             result = self.measure("2026-11-23T12:00:00+00:00", {key: bar for key, bar in self.bars.items() if key != day})
             self.assertEqual((result["status"], result["return_fraction"]), ("missing_price", None))
 
+    def test_daily_closes_start_on_the_signal_day_and_keep_missing_sessions(self):
+        bars = {key: bar for key, bar in self.bars.items() if key != date(2026, 11, 25)}
+        # 01:00 UTC on the 24th is still the 23rd in New York.
+        self.assertEqual(self.measure("2026-11-24T01:00:00+00:00", bars, horizon=3)["session_prices"], [
+            {"date": "2026-11-23", "close": 111}, {"date": "2026-11-24", "close": 112},
+            {"date": "2026-11-25", "close": None}, {"date": "2026-11-27", "close": 114}])
+
     def run_batch(self, bars, attempts=0):
         query = self.db.table.return_value.select.return_value.eq.return_value.lte.return_value.order.return_value
         query.order.return_value.limit.return_value.execute.return_value.data = [

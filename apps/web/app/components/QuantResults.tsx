@@ -11,7 +11,6 @@ const percent = (value: Json | undefined) => typeof value === "number" ? (value 
 export default function QuantResults({ signal }: { signal: Signal }) {
   const model = object(object(signal.analysis).model);
   const features = object(signal.market_snapshot?.feature_data);
-  const prices = Array.isArray(features.bars) ? features.bars.map(item => object(item).close).filter((item): item is number => typeof item === "number") : [];
   const counts = numbers(model.histogram_counts), edges = numbers(model.histogram_edges);
   const maximum = Math.max(1, ...counts);
   return <section className="space-y-5 rounded border border-gray-300 p-5">
@@ -23,7 +22,6 @@ export default function QuantResults({ signal }: { signal: Signal }) {
       <div><dt>Annualized sample volatility</dt><dd>{percent(signal.market_snapshot?.volatility)}</dd></div>
       <div><dt>Completed-session relative volume</dt><dd>{signal.market_snapshot?.relative_volume == null ? "Unavailable" : signal.market_snapshot.relative_volume.toFixed(2) + "x"}</dd></div>
     </dl>
-    <LineChart values={prices} label="Completed-session closing prices (USD)" />
     <h4 className="font-semibold">Monte Carlo simulation</h4>
     {typeof model.paths === "number" ? <>
       <p className="text-sm">{model.paths.toLocaleString()} paths · {String(model.horizon_days)} sessions · {String(model.observations)} historical returns</p>

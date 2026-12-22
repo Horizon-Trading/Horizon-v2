@@ -28,10 +28,13 @@ def measure(available_at: datetime, horizon: int, bars: dict[date, dict], sessio
     first, last = later[0], later[horizon - 1]
     reference, outcome = (valid_price(bars.get(first, {}).get("o")), valid_price(bars.get(last, {}).get("c")))
     complete = reference is not None and outcome is not None
+    # The day of the signal is included, so a chart can continue from earlier prices.
+    shown = [day for day in sessions if available_at.astimezone(NEW_YORK).date() <= day <= last]
     return {"status": "measured" if complete else "missing_price",
             "reference_date": first.isoformat(), "reference_price": reference,
             "outcome_date": last.isoformat(), "outcome_price": outcome,
-            "return_fraction": outcome / reference - 1 if complete else None}
+            "return_fraction": outcome / reference - 1 if complete else None,
+            "session_prices": [{"date": day.isoformat(), "close": valid_price(bars.get(day, {}).get("c"))} for day in shown]}
 
 
 def measure_outcomes() -> int:

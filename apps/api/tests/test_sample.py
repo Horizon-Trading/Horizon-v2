@@ -69,6 +69,7 @@ class SampleTests(unittest.TestCase):
     def test_later_prices_fit_the_price_at_the_signal(self):
         for signal, outcome in zip(SAMPLE["signals"], PERFORMANCE["outcomes"], strict=True):
             self.assertAlmostEqual(outcome["reference_price"] / signal["market_snapshot"]["price"], 1, delta=.02)
+            self.assertEqual(outcome["session_prices"][-1], {"date": outcome["outcome_date"], "close": outcome["outcome_price"]})
 
     def test_unknown_signals_and_writes_are_refused(self):
         self.assertEqual(self.client.get("/sample/signals/99999999-9999-9999-9999-999999999999").status_code, 404)

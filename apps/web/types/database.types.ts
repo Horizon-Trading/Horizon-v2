@@ -747,6 +747,7 @@ export type Database = {
       }
       signal_outcomes: {
         Row: {
+          session_prices: Json | null
           attempts: number
           available_at: string
           direction: string | null
@@ -763,6 +764,7 @@ export type Database = {
           strategy_version: string
         }
         Insert: {
+          session_prices?: Json | null
           attempts?: number
           available_at: string
           direction?: string | null
@@ -779,6 +781,7 @@ export type Database = {
           strategy_version: string
         }
         Update: {
+          session_prices?: Json | null
           attempts?: number
           available_at?: string
           direction?: string | null

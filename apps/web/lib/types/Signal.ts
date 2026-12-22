@@ -9,7 +9,8 @@ export type TimingStage = { stage: "published" | "received" | "snapshot_availabl
 export type Prediction = Omit<Database["public"]["Tables"]["signal_predictions"]["Row"], "id" | "signal_id">;
 // How the price moved after a signal. The list only has the first two fields.
 export type SignalOutcome = { status: "pending" | "measured" | "missing_price"; return_fraction: number | null; horizon_sessions?: number;
-  reference_date?: string | null; reference_price?: number | null; outcome_date?: string | null; outcome_price?: number | null };
+  reference_date?: string | null; reference_price?: number | null; outcome_date?: string | null; outcome_price?: number | null;
+  session_prices?: { date: string; close: number | null }[] | null };
 // Detail shape returned by GET /signals/{id}.
 export type Signal = SignalRow & { news_event: NewsEvent | null; market_snapshot: MarketSnapshot | null; timing: TimingStage[];
   predictions?: Prediction[]; direction?: string | null; outcome: SignalOutcome | null };

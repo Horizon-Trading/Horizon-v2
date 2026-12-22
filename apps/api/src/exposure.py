@@ -24,6 +24,7 @@ _news = columns(domain.NEWS_COLUMNS, ingestion_latency_seconds=None)
 _snapshot = columns(domain.SNAPSHOT_COLUMNS, feature_data=WHOLE)
 _portfolio_snapshot = columns(domain.PORTFOLIO_SNAPSHOT_COLUMNS, broker_positions=WHOLE)
 _prediction = columns(domain.PREDICTION_COLUMNS, inputs=WHOLE, assumptions=WHOLE)
+_outcome = {**columns(domain.OUTCOME_COLUMNS), "session_prices": fields("date", "close")}
 _revision = fields(*domain.HISTORY_FIELDS)
 
 _outcomes = fields("measured", "gain_rate", "average_return")
@@ -44,7 +45,7 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
         "article": columns(domain.ARTICLE_COLUMNS, ingestion_latency_seconds=None, tickers=fields("ticker", "signal_id")),
         "signal": columns(domain.SIGNAL_COLUMNS, analysis=WHOLE, news_event=_news, market_snapshot=_snapshot,
                           timing=_timing, predictions=_prediction, direction=None, trade_state=None,
-                          outcome=columns(domain.OUTCOME_COLUMNS)),
+                          outcome=_outcome),
         "signal_history": fields("id", "signal_id", "recorded_at", data=_revision),
         "portfolio": fields("open_realized_pnl", trades=WHOLE, snapshot=_portfolio_snapshot,
                             performance=WHOLE, account_check=WHOLE, managed_positions=columns(domain.POSITION_COLUMNS)),
@@ -66,7 +67,7 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
         "signal": fields(
             "id", "ticker", "score", "confidence", "expected_return", "probability_profit",
             "model_version", "created_at", "direction", "trade_state", timing=_timing,
-            outcome=columns(domain.OUTCOME_COLUMNS),
+            outcome=_outcome,
             analysis=fields("event_type", "score_kind", "confidence_kind", "direction", "explanation",
                             model=fields("expected_return", "probability_profit", "p05", "median", "p95",
                                          "histogram_edges", "histogram_counts", "rolling_5_session_volatility",
@@ -77,7 +78,8 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
                                    "available_at",
                                    "price_observed_at", "price_change", "market_adjusted_return", "volatility",
                                    feature_data=fields("status", "feed", "benchmark", "as_of",
-                                                       bars=fields("date", "close"))),
+                                                       bars=fields("date", "close"),
+                                                       benchmark_bars=fields("date", "close"))),
         ),
         "order": fields("id", "signal_id", "ticker", "purpose", "side", "quantity", "limit_price", "status",
                         "filled_quantity", "filled_avg_price", "fee", "fee_source", "reason", "created_at"),
