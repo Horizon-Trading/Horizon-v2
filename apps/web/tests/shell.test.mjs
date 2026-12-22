@@ -8,6 +8,7 @@ test("navigation marks the current area and names the data", () => {
   assert.deepEqual(current("/"), ["Signals"]);
   assert.deepEqual(current("/signals/abc"), ["Signals"]);
   assert.deepEqual(current("/performance"), ["Performance"]);
+  assert.deepEqual(navigation("/sign-in").links, []);
   assert.match(navigation("/news").mode, /^Paper trading/);
 });
 

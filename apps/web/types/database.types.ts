@@ -1172,6 +1172,7 @@ export type Database = {
           row_limit: number
           row_offset?: number
           ticker_filter?: string
+          ticker_list?: string[]
           to_day?: string
         }
         Returns: Json[]

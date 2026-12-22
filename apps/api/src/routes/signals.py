@@ -1,7 +1,9 @@
 from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from .. import watchlists
+from ..accounts import account
 from ..cache import cached
 from ..db import supabase
 from ..domain import (EXECUTION_COLUMNS, HISTORY_FIELDS, ORDER_COLUMNS, ORDER_EVENT_COLUMNS, OUTCOME_COLUMNS, PREDICTION_COLUMNS,
@@ -28,11 +30,13 @@ def filters(ticker: Annotated[str | None, Query(pattern=r"^[A-Za-z][A-Za-z0-9./-
 
 
 @router.get("")
-def get_signals(response: Response, chosen: Annotated[dict, Depends(filters)], limit: int = Query(50, ge=1, le=100),
-                offset: int = Query(0, ge=0, le=100000), cursor: str | None = Query(None, max_length=200)):
+def get_signals(request: Request, response: Response, chosen: Annotated[dict, Depends(filters)], limit: int = Query(50, ge=1, le=100),
+                offset: int = Query(0, ge=0, le=100000), cursor: str | None = Query(None, max_length=200),
+                watchlist: UUID | None = None):
     """Feed of signal summaries; /signals/{id} has full analysis.
 
-    `cursor` (from X-Next-Cursor) pages by key instead of offset.
+    `cursor` (from X-Next-Cursor) pages by key instead of offset. `watchlist` keeps
+    only the symbols of one of the visitor's own lists.
     """
     page = {"row_limit": limit, "row_offset": 0 if cursor else offset, "after_time": None, "after_id": None}
     if cursor:
@@ -40,8 +44,11 @@ def get_signals(response: Response, chosen: Annotated[dict, Depends(filters)], l
             page["after_time"], page["after_id"] = decode_cursor(cursor)
         except ValueError:
             raise HTTPException(status_code=422, detail="Invalid cursor")
-    parameters = {**page, **chosen}
-    rows = cached(("signals", *parameters.values()), lambda: supabase.rpc("signal_feed", parameters).execute().data, response=response)
+    symbols = watchlists.tickers(account(request), str(watchlist)) if watchlist else None
+    if symbols == []:
+        return []
+    parameters = {**page, **chosen, "ticker_list": symbols}
+    rows = cached(("signals", str(parameters)), lambda: supabase.rpc("signal_feed", parameters).execute().data, response=response)
     if len(rows) == limit:
         response.headers["X-Next-Cursor"] = encode_cursor(rows[-1]["created_at"], rows[-1]["id"])
     return expose("signal", [enrich_signal(row) for row in rows])

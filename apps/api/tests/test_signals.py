@@ -105,7 +105,7 @@ class SignalApiTests(unittest.TestCase):
         self.assertEqual(response.json()[0]["trade_state"], "skipped")
         self.assertEqual(self.db.rpc.call_args.args, ("signal_feed", {
             "row_limit": 2, "row_offset": 4, "after_time": None, "after_id": None, "ticker_filter": "BRK.B",
-            "from_day": "2026-12-01", "to_day": "2026-12-02", "direction_filter": "long", "min_score": 55.5}))
+            "from_day": "2026-12-01", "to_day": "2026-12-02", "direction_filter": "long", "min_score": 55.5, "ticker_list": None}))
 
     def test_next_cursor_continues_after_the_last_row(self):
         row = {"id": "11111111-1111-1111-1111-111111111111", "created_at": "2026-12-01T10:00:00.123456+00:00"}

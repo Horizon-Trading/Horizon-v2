@@ -1,7 +1,7 @@
 import type { SignalSummary } from "./types/Signal";
 import { signedPercent } from "./performance.ts";
 
-const FILTERS = ["ticker", "direction", "min_score", "from", "to", "cursor"];
+const FILTERS = ["watchlist", "ticker", "direction", "min_score", "from", "to", "cursor"];
 
 // The filters of a page address, in a fixed order and without anything else.
 export function listQuery(params: { get: (name: string) => string | null }, changes: Record<string, string> = {}): string {

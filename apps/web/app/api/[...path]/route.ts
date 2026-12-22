@@ -3,13 +3,18 @@ import { callApi, readBody } from "../../../lib/server-api.ts";
 import { SESSION_COOKIE, sameOrigin } from "../../../lib/session.ts";
 
 const READABLE = ["health", "ready", "status", "feed-status", "news", "signals", "portfolio", "performance", "sample"];
+// Personal data. FastAPI decides whose.
+const OWN = "account";
 type Context = { params: Promise<{ path: string[] }> };
 
 async function forward(request: NextRequest, { params }: Context) {
   const { path } = await params, reading = request.method === "GET";
-  if (!path.length || !(reading && READABLE.includes(path[0]))) return Response.json({ detail: "Not found" }, { status: 404 });
+  if (!path.length || !(path[0] === OWN || (reading && READABLE.includes(path[0])))) return Response.json({ detail: "Not found" }, { status: 404 });
+  if (!reading && !sameOrigin(request.headers)) return Response.json({ detail: "Not allowed" }, { status: 403 });
   try {
-    const response = await callApi(path, request.nextUrl.search, request.cookies.get(SESSION_COOKIE)?.value);
+    const body = reading ? "" : await readBody(request);
+    if (body === null) return Response.json({ detail: "Too large" }, { status: 413 });
+    const response = await callApi(path, request.nextUrl.search, request.cookies.get(SESSION_COOKIE)?.value, { method: request.method, ...(body && { body }) });
     const headers = new Headers({ "Content-Type": "application/json", "Cache-Control": "no-store" });
     // Paging, and whether the API had to serve a saved copy.
     for (const name of ["X-Next-Cursor", "X-Data-Stale", "X-Data-Age-Seconds"]) {
@@ -22,4 +27,4 @@ async function forward(request: NextRequest, { params }: Context) {
   }
 }
 
-export { forward as GET };
+export { forward as GET, forward as POST, forward as PUT, forward as DELETE };

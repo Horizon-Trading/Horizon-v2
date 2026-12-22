@@ -35,6 +35,16 @@ begin
     if exists (select 1 from public.signal_feed(10, 'FEEDA''; drop table signals; --')) then raise exception 'filter text must be a value'; end if;
 end $$;
 
+-- Several tickers at once keep the same order; an unknown one changes nothing.
+do $$ begin
+    if array(select (row->>'id')::uuid from public.signal_feed(100, null, '2030-03-02', '2030-03-02', ticker_list => array['FEEDA', 'FEEDB', 'NONE']) row)
+       is distinct from array(select id from public.signals where ticker in ('FEEDA', 'FEEDB') order by created_at desc, id)
+       or (select count(*) from public.signal_feed(100, null, '2030-03-02', '2030-03-02', ticker_list => array['FEEDB'])) <> 12
+       or exists (select 1 from public.signal_feed(100, ticker_list => '{}')) then
+        raise exception 'the ticker list is not applied';
+    end if;
+end $$;
+
 -- What happened to the signal.
 do $$
 declare target uuid; found jsonb;

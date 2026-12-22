@@ -37,6 +37,20 @@ class WatchlistTests(unittest.TestCase):
         self.assertEqual(self.lists(self.ana), [("Tech", ["AAA"])])
         self.assertTrue((str(self.tables["watchlists"][:1]) + str(self.tables["watchlist_tickers"])) == before)
 
+    def test_signals_of_a_watchlist_are_for_its_owner(self):
+        path = self.create(self.ana)
+        query = "/signals?watchlist=" + path.rsplit("/", 1)[1]
+        self.db.rpc.return_value.execute.return_value.data = []
+        self.assertEqual(self.client.get(query, headers=self.ana).json(), [])
+        self.db.rpc.assert_not_called()  # an empty list never means every symbol
+        self.client.put(path + "/tickers/bbb", headers=self.ana)
+        self.client.put(path + "/tickers/aaa", headers=self.ana)
+        self.assertEqual(self.client.get(query, headers=self.ana).status_code, 200)
+        self.assertEqual(self.db.rpc.call_args.args[1]["ticker_list"], ["AAA", "BBB"])
+        self.assertEqual(self.client.get(query, headers=self.ben).status_code, 404)
+        self.assertEqual(self.client.get(query, headers=sign_in(self.client, *SHARED)).status_code, 403)
+        self.assertEqual(self.client.get("/signals?watchlist=x", headers=self.ana).status_code, 422)
+
     def test_shared_login_has_no_watchlists(self):
         headers = sign_in(self.client, *SHARED)
         self.assertEqual(self.client.get("/account/watchlists", headers=headers).status_code, 403)

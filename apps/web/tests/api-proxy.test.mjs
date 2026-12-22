@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GET } from "../app/api/[...path]/route.ts";
+import { GET, PUT } from "../app/api/[...path]/route.ts";
 
 test("runtime binding preserves base path/query and keeps credentials server-side", async () => {
   const previous = { ...process.env };
@@ -31,6 +31,11 @@ test("runtime binding preserves base path/query and keeps credentials server-sid
     assert.equal((await GET(request, params)).status, 503);
     assert.equal(calls, 1);
     assert.equal((await GET(request, { params: Promise.resolve({ path: ["admin"] }) })).status, 404);
+    // Changes reach account data only, and only from our own pages.
+    const own = { origin: "https://dashboard.example", host: "dashboard.example" };
+    const change = headers => Object.assign(new Request("https://dashboard.example/", { method: "PUT", headers, body: "{}" }), { cookies: request.cookies, nextUrl: request.nextUrl });
+    assert.equal((await PUT(change(own), params)).status, 404);
+    assert.equal((await PUT(change({ ...own, origin: "https://evil.example" }), { params: Promise.resolve({ path: ["account", "watchlists"] }) })).status, 403);
     assert.equal(calls, 1);
     process.env.API_INTERNAL_URL = "http://api:8000";
     globalThis.fetch = async (url) => {
