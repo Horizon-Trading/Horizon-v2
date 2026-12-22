@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 21 done, 3 partial, 19 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 22 done, 2 partial, 19 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H22, H26 and H27.
+> Ready to start: H23, H26 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -141,10 +141,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — Two pages with tied timestamps contain no duplicates or omissions on a fixed dataset. Invalid filters and excessive limits are handled.  
   **Status: Done** — `GET /signals` takes `ticker`, `from`, `to`, `direction` and `min_score`, and refuses invalid values before reading data. `signal_feed()` (`20261222000100_signal_feed.sql`) orders by time then ID, so pages over equal times have no repeats or omissions, and it returns at most 100 rows.
 
-- [ ] **H22 · Build a scannable signal list**  
+- [x] **H22 · Build a scannable signal list**  
   Needs H20, H21. Show symbol, catalyst, age, score, direction and status. Persist filters in the URL and preserve the current position on refresh.  
   **Check** — A copied filtered URL reproduces the list. New events do not move the row being read. Direction is understandable without colour.  
-  **Status: Partial** — `SignalCard.tsx` shows symbol, headline, score and time. No direction or status, no filters in the URL, and position is not deliberately preserved on refresh.
+  **Status: Done** — `SignalList.tsx` shows symbol, news category, age, score, direction in words, and what happened to each signal. Filters and page live in the address, so a copied link gives the same list. Refreshing updates rows in place and only counts newer signals until the reader asks for them. Checked in a browser against a local database.
 
 - [ ] **H23 · Explain one signal**  
   Needs H22, H16. Show the catalyst, permitted source link, score components, forecast window, timestamps and observed outcome. Distinguish model probability from a ranking score.  

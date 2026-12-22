@@ -62,7 +62,8 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
     (PUBLIC, WEB): {
         "signal": fields(
             "id", "ticker", "score", "confidence", "expected_return", "probability_profit",
-            "model_version", "created_at", timing=_timing,
+            "model_version", "created_at", "direction", "trade_state", timing=_timing,
+            outcome=fields("status", "return_fraction"),
             analysis=fields("event_type", "score_kind", "confidence_kind", "direction", "explanation",
                             model=fields("expected_return", "probability_profit", "p05", "median", "p95",
                                          "histogram_edges", "histogram_counts", "rolling_5_session_volatility",

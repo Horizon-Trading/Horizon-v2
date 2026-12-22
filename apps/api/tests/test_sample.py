@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
 
-from src.routes.sample import SAMPLE
+from src.routes.sample import PERFORMANCE, SAMPLE
 
 TRADED, SKIPPED = (signal["id"] for signal in SAMPLE["signals"])
 
@@ -40,6 +40,8 @@ class SampleTests(unittest.TestCase):
         body = self.client.get("/sample").json()
         self.assertEqual([signal["ticker"] for signal in body["signals"]], ["XMPLA", "XMPLB"])
         self.assertEqual(body["trades"][0]["realized_pnl"], 20)
+        self.assertEqual([(row["direction"], row["trade_state"], row["outcome"]["status"]) for row in body["signals"]],
+                         [("long", "traded", "measured"), ("watch", "skipped", "measured")])
         self.assertNotIn("client_order_id", json.dumps(body))
         detail = self.client.get(f"/sample/signals/{TRADED}").json()
         self.assertEqual(detail["signal"]["analysis"]["direction"], "long")
@@ -61,6 +63,10 @@ class SampleTests(unittest.TestCase):
         self.assertEqual(body["report"]["signals"]["total"], 2)
         self.assertNotIn("SPY", json.dumps(body))
         self.db.supabase.rpc.assert_not_called()
+
+    def test_later_prices_fit_the_price_at_the_signal(self):
+        for signal, outcome in zip(SAMPLE["signals"], PERFORMANCE["outcomes"], strict=True):
+            self.assertAlmostEqual(outcome["reference_price"] / signal["market_snapshot"]["price"], 1, delta=.02)
 
     def test_unknown_signals_and_writes_are_refused(self):
         self.assertEqual(self.client.get("/sample/signals/99999999-9999-9999-9999-999999999999").status_code, 404)

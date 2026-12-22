@@ -22,7 +22,7 @@ export function applyReply<T>(previous: Section<T>, result: PromiseSettledResult
 
 export type Freshness = { state: "loading" | "current" | "stale" | "failed"; label: string };
 
-function age(ms: number): string {
+export function age(ms: number): string {
   const minutes = Math.floor(ms / 60000);
   if (minutes < 1) return "just now";
   if (minutes < 60) return minutes + " min ago";

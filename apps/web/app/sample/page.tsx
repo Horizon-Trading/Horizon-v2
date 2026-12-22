@@ -2,12 +2,13 @@
 import { useEffect, useState } from "react";
 import { getSample } from "@/lib/api/sample";
 import { isAbort } from "@/lib/api/client";
-import SignalCard from "@/app/components/SignalCard";
+import SignalList from "@/app/components/SignalList";
 import SampleNotice from "@/app/components/SampleNotice";
 import SampleOutcome from "@/app/components/SampleOutcome";
 
 export default function SamplePage() {
   const [sample, setSample] = useState<Awaited<ReturnType<typeof getSample>> | null>(null);
+  const [now] = useState(() => Date.now());
   const [error, setError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
@@ -21,9 +22,7 @@ export default function SamplePage() {
     <p>One article affected two tickers. Horizon scored each one separately, traded the first on paper and skipped the second.</p>
     {error ? <p role="alert">The sample could not be loaded: {error}. Reload the page to try again.</p>
       : !sample ? <p role="status">Loading sample…</p>
-      : sample.signals.map(signal => <section key={signal.id} className="space-y-3">
-          <SignalCard signal={signal} basePath="/sample/signals/" />
-          <SampleOutcome trade={sample.trades.find(trade => trade.signal_id === signal.id)} />
-        </section>)}
+      : <><SignalList signals={sample.signals} now={now} basePath="/sample/signals/" />
+        {sample.trades.map(trade => <SampleOutcome key={trade.signal_id} trade={trade} />)}</>}
   </main>;
 }

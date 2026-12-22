@@ -2,7 +2,7 @@ import type { Section } from "@/lib/sections";
 import FreshnessNote from "./FreshnessNote";
 
 // Loading, failed, stale and empty, each in its own words.
-export default function ListState({ section, now, busy, refresh, empty, children }: { section: Section<unknown[]>; now: number;
+export default function ListState({ section, isEmpty, now, busy, refresh, empty, children }: { section: Section<unknown>; isEmpty: boolean; now: number;
   busy: boolean; refresh: () => void; empty: React.ReactNode; children: React.ReactNode }) {
   return <>
     <div className="flex flex-wrap items-center gap-4">
@@ -10,7 +10,8 @@ export default function ListState({ section, now, busy, refresh, empty, children
       <FreshnessNote section={section} now={now} />
     </div>
     {section.error && <p role="alert" className="rounded border border-amber-500 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-50">
-      {section.value ? "The last refresh failed. This is the last list that loaded." : "The list could not be loaded."} Trying again automatically while this tab is open.</p>}
-    {section.value?.length === 0 ? <p>{empty}</p> : children}
+      {section.error.includes("(422)") ? "This address has a filter that is not valid. Change or clear the filters."
+        : (section.value ? "The last refresh failed. This is the last list that loaded." : "The list could not be loaded.") + " Trying again automatically while this tab is open."}</p>}
+    {isEmpty ? <p>{empty}</p> : children}
   </>;
 }
