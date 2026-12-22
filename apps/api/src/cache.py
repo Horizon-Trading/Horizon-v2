@@ -87,6 +87,11 @@ def cached(key: Hashable, compute: Callable[[], T], ttl: float | None = None,
     return value
 
 
+def forget(key: Hashable) -> None:
+    with _lock:
+        _entries.pop(key, None)
+
+
 def clear() -> None:
     with _lock:
         _entries.clear()

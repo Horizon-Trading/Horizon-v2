@@ -10,7 +10,7 @@ class SecurityTests(unittest.TestCase):
     def test_token_required_except_liveness(self):
         config = ModuleType("src.config")
         config.settings = SimpleNamespace(
-            cors_origins=[], horizon_api_token="test-token"
+            cors_origins=[], horizon_api_token="test-token", app_env="development", dashboard_password=""
         )
         db = ModuleType("src.db")
         db.supabase = MagicMock()
@@ -42,7 +42,7 @@ class SecurityTests(unittest.TestCase):
 
     def test_liveness_does_not_touch_the_database(self):
         config = ModuleType("src.config")
-        config.settings = SimpleNamespace(cors_origins=[], horizon_api_token="", api_cache_seconds=0)
+        config.settings = SimpleNamespace(cors_origins=[], horizon_api_token="", app_env="development", dashboard_password="", api_cache_seconds=0)
         db = ModuleType("src.db")
         db.supabase = MagicMock()
         with patch.dict(sys.modules, {"src.config": config, "src.db": db}):

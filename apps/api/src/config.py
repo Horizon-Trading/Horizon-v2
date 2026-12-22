@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     supabase_url: str
     supabase_secret_key: str
     horizon_api_token: str = ""
+    # Optional shared login for the dashboard. It has no account data.
+    dashboard_user: str = "horizon"
+    dashboard_password: str = ""
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     # Seconds read-only feed/portfolio responses are shared between requests;
     # 0 disables. Kept well below the 60 s dashboard polling interval.
@@ -27,6 +30,8 @@ class Settings(BaseSettings):
             raise ValueError(
                 "Production requires HORIZON_API_TOKEN of at least 32 characters"
             )
+        if self.app_env == "production" and 0 < len(self.dashboard_password) < 16:
+            raise ValueError("Production requires DASHBOARD_PASSWORD of at least 16 characters, or none")
         return self
 
     model_config = SettingsConfigDict(

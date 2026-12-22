@@ -6,7 +6,9 @@ User: demo
 
 Password: 86b66a2c7ffd8a86
 
-A synthetic sample needs no login: open `/sample` on a running deployment.
+This shared login shows the dashboard. Personal data needs an account of your own; see
+[accounts](docs/accounts.md). A synthetic sample needs no login: open `/sample` on a
+running deployment.
 
 ## Overview
 

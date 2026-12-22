@@ -1,10 +1,11 @@
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from secrets import compare_digest
 from .config import settings
+from .accounts import viewer
 from .cache import cached
 from .db import supabase
 from .domain import FEED_GAP_COLUMNS, WORKER_STATUS_COLUMNS
@@ -20,6 +21,7 @@ from .routes.signals import router as signals_router
 from .routes.portfolio import router as portfolio_router
 from .routes.performance import router as performance_router
 from .routes.sample import router as sample_router
+from .routes.session import router as session_router
 
 app = FastAPI(
     title="Horizon API",
@@ -34,10 +36,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(news_router)
-app.include_router(signals_router)
-app.include_router(portfolio_router)
-app.include_router(performance_router)
+# The routers below need a signed-in visitor (see test_accounts.py).
+for private in (news_router, signals_router, portfolio_router, performance_router):
+    app.include_router(private, dependencies=[Depends(viewer)])
+app.include_router(session_router)
 app.include_router(sample_router)
 
 
@@ -105,7 +107,7 @@ def shared_status(response: Response):
     return cached(("status",), load_status, ttl=max(15, settings.api_cache_seconds), response=response)
 
 
-@app.get("/status")
+@app.get("/status", dependencies=[Depends(viewer)])
 def status(response: Response):
     value = shared_status(response)
     return {**value, "feed": expose("feed", value["feed"])}

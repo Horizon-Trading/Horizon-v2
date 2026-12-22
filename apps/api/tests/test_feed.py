@@ -60,7 +60,7 @@ class FeedStateTests(unittest.TestCase):
 class FeedRouteTests(unittest.TestCase):
     def test_public_status_exposes_no_internals(self):
         config, db = ModuleType("src.config"), ModuleType("src.db")
-        config.settings = SimpleNamespace(cors_origins=[], horizon_api_token="", api_cache_seconds=0,
+        config.settings = SimpleNamespace(cors_origins=[], horizon_api_token="", app_env="development", dashboard_password="", api_cache_seconds=0,
                                           heartbeat_interval_seconds=300)
         db.supabase = MagicMock()
         with patch.dict(sys.modules, {"src.config": config, "src.db": db}):

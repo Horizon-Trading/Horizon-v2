@@ -17,10 +17,11 @@ it is not a short-lived serverless job.
    API/workers. Set `SUPABASE_DOCKER_URL` to the actual project URL. Build contexts
    exclude `.env` files.
 4. Set `APP_ENV=production`, random `HORIZON_API_TOKEN` (at least 32 characters),
-   `DASHBOARD_PASSWORD` (at least 16 characters), and optional `DASHBOARD_USER`.
-   Supply matching API tokens to API and web. Production API startup fails
-   without a token; web refuses access without its protection configuration.
-   Dashboard HTTP Basic authentication requires HTTPS outside localhost.
+   and optionally `DASHBOARD_USER` with `DASHBOARD_PASSWORD` (at least 16
+   characters) for a shared login. Supply the API token and the shared login to
+   both API and web. Production API startup fails without a token; web refuses
+   access without it. Create user accounts as described in [accounts](accounts.md).
+   Signing in requires HTTPS outside localhost.
 5. Keep API internal and route HTTPS to web. Compose publishes only on loopback
    for a host reverse proxy; adapt networking to the chosen host. The web server
    proxies to `API_INTERNAL_URL`; its token stays server-only. Application tables

@@ -5,10 +5,11 @@ const PRIVATE_LINKS = [["/", "Signals"], ["/news", "News"], ["/performance", "Pe
 const SAMPLE_LINKS = [["/sample", "Sample signals"], ["/sample/performance", "Sample performance"]] as const;
 
 export function navigation(pathname: string) {
+  if (pathname === "/sign-in") return { sample: false, signedOut: true, mode: "", links: [] };
   const sample = pathname === "/sample" || pathname.startsWith("/sample/");
   // A signal page belongs to the signal list it was opened from.
   const current = pathname.startsWith("/signals/") ? "/" : pathname.startsWith("/sample/signals/") ? "/sample" : pathname;
-  return { sample, mode: sample ? "Invented sample data" : "Paper trading, no real money",
+  return { sample, signedOut: false, mode: sample ? "Invented sample data" : "Paper trading, no real money",
     links: (sample ? SAMPLE_LINKS : PRIVATE_LINKS).map(([href, name]) => ({ href, name, current: href === current })) };
 }
 

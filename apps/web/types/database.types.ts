@@ -960,6 +960,30 @@ export type Database = {
           },
         ]
       }
+      user_sessions: {
+        Row: {
+          created_at: string
+          email: string | null
+          expires_at: string
+          token_hash: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          expires_at: string
+          token_hash: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          expires_at?: string
+          token_hash?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       worker_status: {
         Row: {
           errors_since: string | null

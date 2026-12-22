@@ -79,7 +79,7 @@ class ExposureTests(unittest.TestCase):
             return expose("signal", cache.cached(("sample",), load, ttl=60, response=response), PUBLIC)
 
         config, db = ModuleType("src.config"), ModuleType("src.db")
-        config.settings = SimpleNamespace(cors_origins=[], horizon_api_token="", api_cache_seconds=0)
+        config.settings = SimpleNamespace(cors_origins=[], horizon_api_token="", app_env="development", dashboard_password="", api_cache_seconds=0)
         db.supabase = MagicMock()
         with patch.dict(sys.modules, {"src.config": config, "src.db": db}):
             from src.main import dependency_error

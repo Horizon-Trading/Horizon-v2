@@ -1,20 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { timingSafeEqual } from "node:crypto";
 import { isPublicPath } from "./lib/public-paths";
+import { SESSION_COOKIE } from "./lib/session";
 
-// Shown when a visitor cancels the sign-in prompt.
-const SIGN_IN_PAGE='<!doctype html><html lang="en"><title>Horizon</title><h1>Sign-in required</h1><p>You can <a href="/sample">view a public sample</a> without signing in.</p></html>';
-
+// Sends visitors without a session to the sign-in page. Pages hold no data of
+// their own; the API checks the session itself on every request.
 export function proxy(request: NextRequest) {
-  if(isPublicPath(request.nextUrl.pathname)) return NextResponse.next();
-  const password=process.env.DASHBOARD_PASSWORD;
-  if(process.env.APP_ENV==="production" && (!password || password.length<16 || !process.env.HORIZON_API_TOKEN)) {
-    return new NextResponse("Dashboard access is not configured",{status:503});
-  }
-  if(!password) return NextResponse.next();
-  const expected=Buffer.from("Basic "+Buffer.from((process.env.DASHBOARD_USER || "horizon")+":"+password).toString("base64"));
-  const received=Buffer.from(request.headers.get("authorization") || "");
-  if(received.length===expected.length && timingSafeEqual(received,expected)) return NextResponse.next();
-  return new NextResponse(SIGN_IN_PAGE,{status:401,headers:{"Content-Type":"text/html; charset=utf-8","WWW-Authenticate":"Basic realm=\"Horizon\", charset=\"UTF-8\""}});
+  const { pathname, search } = request.nextUrl;
+  if (isPublicPath(pathname)) return NextResponse.next();
+  const production = process.env.APP_ENV === "production";
+  if (production && !process.env.HORIZON_API_TOKEN) return new NextResponse("Dashboard access is not configured", { status: 503 });
+  if (!production && !process.env.DASHBOARD_PASSWORD) return NextResponse.next();
+  if (request.cookies.has(SESSION_COOKIE)) return NextResponse.next();
+  if (pathname.startsWith("/api/")) return NextResponse.json({ detail: "Sign in to continue" }, { status: 401 });
+  const target = new URL("/sign-in", request.url);
+  if (pathname !== "/") target.searchParams.set("next", pathname + search);
+  return NextResponse.redirect(target);
 }
-export const config={matcher:["/((?!_next/static|_next/image|favicon.ico).*)"]};
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };

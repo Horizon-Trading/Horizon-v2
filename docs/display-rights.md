@@ -20,8 +20,9 @@ does. It is not legal advice.
 
 The uses are:
 
-- **Dashboard**: the screens behind the shared login. That login is published in
-  `README.md`, so this audience is effectively the public.
+- **Dashboard**: the screens behind sign-in. The shared login is published in
+  `README.md`, so this audience is effectively the public. Account data is the exception:
+  only its owner sees it.
 - **Public**: pages that need no login.
 - **Alerts**: email or other messages. Planned, not built.
 - **Exports**: file downloads or a customer API. None exist.
@@ -136,6 +137,15 @@ real values are never public even if the provider allows display.
 | `benchmark`: SPY closes rebased to 100, `benchmark_return` | Pending | Never | Unused | Unused | Unused | Pending |
 | `reference_price`, `outcome_price`, `return_fraction` and averages (derived from IEX bars) | Pending | Never | Unused | Unused | Unused | Pending |
 | `status`, `traded`, `available_at`, `reference_date`, `outcome_date`, `versions`, counts and coverage | Own | Never | Unused | Unused | Unused | Own |
+
+## Accounts
+
+Table `user_sessions`. Typed by the user or created by Horizon, and sent only to that
+user. The session token is stored as a hash and never sent to a page.
+
+| Field | Dashboard | Public | Alerts | Exports | Logs | Cache |
+| --- | --- | --- | --- | --- | --- | --- |
+| `email`, `user_id`, `signed_in`, `has_account` | Own | Never | Never | Never | Never | Own |
 
 ## Operations
 

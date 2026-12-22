@@ -56,8 +56,8 @@ Configure values in Vercel project settings, never committed `.env` files:
 | `SUPABASE_URL` | Hosted project URL, not localhost/Docker hostname |
 | `SUPABASE_SECRET_KEY` | Server-side Supabase secret |
 | `HORIZON_API_TOKEN` | Shared API/web token, at least 32 random characters |
-| `DASHBOARD_USER` | Login name; defaults to `horizon` |
-| `DASHBOARD_PASSWORD` | Dashboard password, at least 16 random characters |
+| `DASHBOARD_USER` | Shared login name; defaults to `horizon` |
+| `DASHBOARD_PASSWORD` | Optional shared login password, at least 16 random characters. Empty means accounts only |
 | `ALPACA_API_KEY_ID`, `ALPACA_API_SECRET_KEY` | Dedicated paper-account credentials for production daemon |
 | `PAPER_TRADING_ENABLED` | `false` during setup and verification |
 

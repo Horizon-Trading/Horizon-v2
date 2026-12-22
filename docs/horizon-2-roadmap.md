@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 26 done, 0 partial, 17 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 27 done, 0 partial, 16 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H27.
+> Ready to start: H28, H33 and H39.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -169,10 +169,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
 
 ## 5. Accounts, watchlists and alerts
 
-- [ ] **H27 · Establish user sessions**  
+- [x] **H27 · Establish user sessions**  
   Needs H01. Reuse existing authentication where possible. Add sign-in, sign-out and protected account routes with server-side identity checks.  
   **Check** — A signed-out request cannot access account data. Signing out clears private cached views and the public sample still works.  
-  **Status: Missing** — One shared Basic auth login. No user accounts, sign-out or per-user identity.
+  **Status: Done** — One sign-in page takes a Supabase account or the shared login (`docs/accounts.md`). FastAPI keeps the sessions (`user_sessions`) and checks them on every private route; a test walks all routes. Signing out deletes the session, reloads into an empty page and sends other tabs to sign-in. The public sample needs no session. Checked in a browser with a stand-in for Supabase Auth.
 
 - [ ] **H28 · Isolate watchlist data**  
   Needs H27. Add owner-scoped lists and memberships with database policies or equivalent enforcement. Normalize symbols and prevent duplicates per list.  

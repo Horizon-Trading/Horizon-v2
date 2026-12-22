@@ -15,11 +15,12 @@ test("runtime binding preserves base path/query and keeps credentials server-sid
       calls++;
       assert.equal(url.href, "https://bound.example/internal/api/signals?limit=10&offset=20");
       assert.equal(options.headers["x-horizon-token"], "test-server-token");
+      assert.equal(options.headers["x-horizon-session"], "abc");
       assert.equal(options.cache, "no-store");
       assert.equal(options.redirect, "error");
       return Response.json({ detail: "Unauthorized" }, { status: 401 });
     };
-    const request = { nextUrl: new URL("https://dashboard.example/api/signals?limit=10&offset=20") };
+    const request = { method: "GET", cookies: { get: () => ({ value: "abc" }) }, nextUrl: new URL("https://dashboard.example/api/signals?limit=10&offset=20") };
     const params = { params: Promise.resolve({ path: ["signals"] }) };
     const response = await GET(request, params);
     assert.equal(response.status, 401);
