@@ -197,7 +197,8 @@ Endpoints: `/news`, `/signals`, `/signals/{id}`, `/signals/{id}/history`,
 `/performance/trades`, `/performance/signals`, and the public synthetic
 `/sample`, `/sample/performance` and `/sample/signals/{id}`. Feeds use bounded
 `limit` with a keyset `cursor` (next page in the `X-Next-Cursor` header;
-`offset` still works). The `/performance` routes take `from`, `to` (New York days,
+`offset` still works). `/signals` also takes `ticker`, `from`, `to`, `direction`
+(`long` or `watch`) and `min_score`. The `/performance` routes take `from`, `to` (New York days,
 at most 366) and `version`; [the method](docs/performance-method.md) defines every
 figure. `/signals` returns summaries; `/signals/{id}` the full
 analysis. Read responses are cached briefly; if the database fails, the last

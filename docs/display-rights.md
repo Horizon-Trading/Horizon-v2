@@ -90,6 +90,8 @@ Tables `signals`, `signal_history` and `signal_predictions`. Calculated by Horiz
 | --- | --- | --- | --- | --- | --- | --- |
 | `score`, `confidence` | Pending | Pending | Pending | Unused | Unused | Pending |
 | `expected_return`, `probability_profit` | Pending | Pending | Pending | Unused | Unused | Pending |
+| `outcome`: `return_fraction` (derived from IEX bars) | Pending | Never | Unused | Unused | Unused | Pending |
+| `trade_state`, `outcome`: `status` | Own | Never | Unused | Unused | Unused | Own |
 | `analysis`: direction, category, simulation output | Pending | Pending | Pending | Unused | Unused | Unused |
 | `inputs`: headline, prices and returns the prediction used; `direction` | Pending | Pending | Unused | Unused | Unused | Unused |
 | `strategy_version`, `decided_at`, `horizon_days`, `assumptions` | Own | Unused | Unused | Own | Unused | Unused |

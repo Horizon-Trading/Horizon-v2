@@ -1080,6 +1080,20 @@ export type Database = {
       performance_summary: { Args: { from_day: string; to_day: string; version?: string }; Returns: Json }
       portfolio_trade_stats: { Args: never; Returns: Json }
       record_trade_skips: { Args: { since: string; skip_reason: string }; Returns: undefined }
+      signal_feed: {
+        Args: {
+          after_id?: string
+          after_time?: string
+          direction_filter?: string
+          from_day?: string
+          min_score?: number
+          row_limit: number
+          row_offset?: number
+          ticker_filter?: string
+          to_day?: string
+        }
+        Returns: Json[]
+      }
       signal_outcome_groups: {
         Args: { from_time: string; to_time: string; version?: string }
         Returns: {

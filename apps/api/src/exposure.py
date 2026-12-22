@@ -42,7 +42,8 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
     (OWNER, WEB): {
         "news": _news,
         "signal": columns(domain.SIGNAL_COLUMNS, analysis=WHOLE, news_event=_news, market_snapshot=_snapshot,
-                          timing=_timing, predictions=_prediction),
+                          timing=_timing, predictions=_prediction, direction=None, trade_state=None,
+                          outcome=fields("status", "return_fraction")),
         "signal_history": fields("id", "signal_id", "recorded_at", data=_revision),
         "portfolio": fields("open_realized_pnl", trades=WHOLE, snapshot=_portfolio_snapshot,
                             performance=WHOLE, account_check=WHOLE, managed_positions=columns(domain.POSITION_COLUMNS)),

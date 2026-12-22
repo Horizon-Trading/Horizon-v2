@@ -1,9 +1,11 @@
+from datetime import date
+from typing import Annotated, Literal
 from uuid import UUID
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from ..cache import cached
 from ..db import supabase
 from ..domain import (EXECUTION_COLUMNS, HISTORY_FIELDS, ORDER_COLUMNS, ORDER_EVENT_COLUMNS, PREDICTION_COLUMNS,
-                      SIGNAL_COLUMNS, SIGNAL_RELATIONS, SIGNAL_SUMMARY_COLUMNS, SKIP_COLUMNS, encode_cursor, keyset, news_with_latency, signal_timing)
+                      SIGNAL_COLUMNS, SIGNAL_RELATIONS, SKIP_COLUMNS, decode_cursor, encode_cursor, news_with_latency, signal_timing)
 from ..exposure import expose
 
 HISTORY_COLUMNS = "id,signal_id,recorded_at," + ",".join(f"{key}:data->{key}" for key in HISTORY_FIELDS)
@@ -14,21 +16,32 @@ router = APIRouter(
 )
 
 
+def filters(ticker: Annotated[str | None, Query(pattern=r"^[A-Za-z][A-Za-z0-9./-]{0,14}$")] = None,
+            from_: Annotated[date | None, Query(alias="from")] = None, to: date | None = None,
+            direction: Literal["long", "watch"] | None = None,
+            min_score: Annotated[float | None, Query(ge=0, le=100, allow_inf_nan=False)] = None) -> dict:
+    """Both days are New York days and both are included."""
+    if from_ and to and from_ > to:
+        raise HTTPException(status_code=422, detail="'from' must not be after 'to'")
+    return {"ticker_filter": ticker.upper() if ticker else None, "from_day": from_.isoformat() if from_ else None,
+            "to_day": to.isoformat() if to else None, "direction_filter": direction, "min_score": min_score}
+
+
 @router.get("")
-def get_signals(response: Response, limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
-                cursor: str | None = Query(None, max_length=200)):
-    """Feed of lightweight signal summaries; /signals/{id} has full analysis.
+def get_signals(response: Response, chosen: Annotated[dict, Depends(filters)], limit: int = Query(50, ge=1, le=100),
+                offset: int = Query(0, ge=0, le=100000), cursor: str | None = Query(None, max_length=200)):
+    """Feed of signal summaries; /signals/{id} has full analysis.
 
     `cursor` (from X-Next-Cursor) pages by key instead of offset.
     """
-    query = supabase.table("signals").select(SIGNAL_SUMMARY_COLUMNS)
-    try:
-        query = keyset(query, "created_at", cursor)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid cursor")
-    query = query.order("created_at", desc=True).order("id")
-    page = query.limit(limit) if cursor else query.range(offset, offset + limit - 1)
-    rows = cached(("signals", limit, offset, cursor), lambda: page.execute().data, response=response)
+    page = {"row_limit": limit, "row_offset": 0 if cursor else offset, "after_time": None, "after_id": None}
+    if cursor:
+        try:
+            page["after_time"], page["after_id"] = decode_cursor(cursor)
+        except ValueError:
+            raise HTTPException(status_code=422, detail="Invalid cursor")
+    parameters = {**page, **chosen}
+    rows = cached(("signals", *parameters.values()), lambda: supabase.rpc("signal_feed", parameters).execute().data, response=response)
     if len(rows) == limit:
         response.headers["X-Next-Cursor"] = encode_cursor(rows[-1]["created_at"], rows[-1]["id"])
     return expose("signal", [enrich_signal(row) for row in rows])

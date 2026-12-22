@@ -253,7 +253,7 @@ section 1 (unique constraints create their own indexes):
 | `market_snapshots_news_event_id_idx` | duplicate of `market_snapshots_news_event_unique` | dropped |
 | `signals_news_event_id_idx` | duplicate of `signals_news_event_unique` | dropped |
 | `news_events_snapshot_retry_idx` | predicate matched nearly all history | dropped (section 31) |
-| `news_events_ticker_idx`, `market_snapshots_ticker_idx`, `signals_ticker_idx` | no application query filters by ticker | keep until production `idx_scan` confirms zero use; then drop |
+| `news_events_ticker_idx`, `market_snapshots_ticker_idx` | no application query filters by ticker | keep until production `idx_scan` confirms zero use; then drop |
 | `snapshot_event_ticker_unique` | required by the composite signal → snapshot foreign key | keep |
 | `news_events_published_at_idx`, `signals_created_at_idx` | serve the news and signal feeds | keep (feeds tie-break on `id`; see section 46) |
 | `orders_created_idx` | serves `/portfolio/orders` | keep |
@@ -546,3 +546,17 @@ hosted database.
 The summary finds each day's last snapshot with one index lookup. The API keeps a
 result for 60 seconds. The worker looks for finished signals once an hour
 (`OUTCOME_INTERVAL_SECONDS`) and asks for SPY prices once a day.
+
+## 86. Signal list queries
+
+Local PostgreSQL with synthetic data: 40,000 signals over 500 tickers, about 5 KB of
+analysis each. Measured December 2026; not measured on the hosted database.
+
+| `signal_feed`, 20 rows | Time |
+| --- | --- |
+| No filter | 4.8 ms |
+| One ticker | 4.5 ms |
+| Direction `long` | 4.1 ms |
+| Direction `long`, score 75 or more | 4.3 ms |
+| A score no signal reaches (reads every signal) | 6.9 ms |
+| Last seven days | 4.4 ms |

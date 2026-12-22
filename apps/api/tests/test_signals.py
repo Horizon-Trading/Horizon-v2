@@ -84,18 +84,31 @@ class SignalApiTests(unittest.TestCase):
         self.db.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value.data = []
         self.assertEqual(self.client.get("/signals/11111111-1111-1111-1111-111111111111").status_code, 404)
 
-    def test_joined_signal_and_feed_bounds(self):
-        query = self.db.table.return_value.select.return_value.order.return_value.order.return_value
-        query.range.return_value.execute.return_value.data = [{"id": "signal", "news_event": {"raw_data": {"body": "large"}}}]
-        response = self.client.get("/signals?limit=2&offset=4")
+    def feed(self, query="", rows=()):
+        self.db.rpc.return_value.execute.return_value.data = list(rows)
+        return self.client.get("/signals" + query)
+
+    def test_feed_hides_payloads_and_passes_every_filter(self):
+        response = self.feed("?ticker=brk.b&from=2026-12-01&to=2026-12-02&direction=long&min_score=55.5&limit=2&offset=4",
+                             [{"id": "signal", "direction": "long", "trade_state": "skipped",
+                               "outcome": {"status": "pending", "return_fraction": None},
+                               "news_event": {"raw_data": {"body": "large"}}}])
         self.assertEqual(response.status_code, 200)
-        query.range.assert_called_once_with(4, 5)
         self.assertNotIn("raw_data", response.json()[0]["news_event"])
-        self.assertEqual(self.client.get("/signals?limit=101").status_code, 422)
-        select = self.db.table.return_value.select.call_args.args[0]
-        self.assertNotIn("analysis", select)
-        self.assertNotIn("feature_data", select)
-        self.assertNotIn("summary", select)
-        self.assertNotIn("news_events(*)", select)
-        self.assertNotIn("(*)", select)
-        self.assertNotIn("raw_data", select)
+        self.assertEqual(response.json()[0]["trade_state"], "skipped")
+        self.assertEqual(self.db.rpc.call_args.args, ("signal_feed", {
+            "row_limit": 2, "row_offset": 4, "after_time": None, "after_id": None, "ticker_filter": "BRK.B",
+            "from_day": "2026-12-01", "to_day": "2026-12-02", "direction_filter": "long", "min_score": 55.5}))
+
+    def test_next_cursor_continues_after_the_last_row(self):
+        row = {"id": "11111111-1111-1111-1111-111111111111", "created_at": "2026-12-01T10:00:00.123456+00:00"}
+        cursor = self.feed("?limit=1", [row]).headers["X-Next-Cursor"]
+        self.assertNotIn("X-Next-Cursor", self.feed(f"?limit=2&offset=9&cursor={cursor}", [row]).headers)
+        sent = self.db.rpc.call_args.args[1]
+        self.assertEqual((sent["after_time"], sent["after_id"], sent["row_offset"]), (row["created_at"], row["id"], 0))
+
+    def test_invalid_filters_fail_before_reading_data(self):
+        for query in ("limit=101", "limit=0", "offset=-1", "cursor=nonsense", "ticker=A%20B", "ticker=" + "A" * 16, "ticker=1;--",
+                      "direction=short", "min_score=101", "min_score=nan", "from=yesterday", "from=2026-12-02&to=2026-12-01"):
+            self.assertEqual(self.feed("?" + query).status_code, 422, query)
+        self.db.rpc.assert_not_called()

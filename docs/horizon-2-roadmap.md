@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 20 done, 4 partial, 19 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 21 done, 3 partial, 19 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H21, H26 and H27.
+> Ready to start: H22, H26 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -136,10 +136,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — At 390 px and 1440 px, users can navigate with keyboard or touch. Loading, stale, empty and error states are distinct.  
   **Status: Done** — `SiteHeader.tsx` gives every page the same navigation, the data mode and the news feed state; signals and news are separate pages. Lists show when they last refreshed, keep the last good view after a failure, and say when the API served a saved copy. Checked in a browser at 390 px and 1440 px with keyboard and with loading, current, saved, failed and empty data.
 
-- [ ] **H21 · Query the signal feed**  
+- [x] **H21 · Query the signal feed**  
   Needs H04, H10. Support ticker, time range, direction where available, and minimum score. Use stable ordering and bounded pagination.  
   **Check** — Two pages with tied timestamps contain no duplicates or omissions on a fixed dataset. Invalid filters and excessive limits are handled.  
-  **Status: Partial** — Ordering is stable, pages are bounded, and a keyset cursor handles tied timestamps. No ticker, time, direction or score filters. The dashboard still pages by offset.
+  **Status: Done** — `GET /signals` takes `ticker`, `from`, `to`, `direction` and `min_score`, and refuses invalid values before reading data. `signal_feed()` (`20261222000100_signal_feed.sql`) orders by time then ID, so pages over equal times have no repeats or omissions, and it returns at most 100 rows.
 
 - [ ] **H22 · Build a scannable signal list**  
   Needs H20, H21. Show symbol, catalyst, age, score, direction and status. Persist filters in the URL and preserve the current position on refresh.  
