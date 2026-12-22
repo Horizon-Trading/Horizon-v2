@@ -15,7 +15,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{p
     const response=await fetch(target,{
       headers:{"x-horizon-token":process.env.HORIZON_API_TOKEN || ""},cache:"no-store",signal:AbortSignal.timeout(15000),redirect:"error",
     });
-    return new Response(await response.text(),{status:response.status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+    const headers=new Headers({"Content-Type":"application/json","Cache-Control":"no-store"});
+    // Paging, and whether the API had to serve a saved copy.
+    for (const name of ["X-Next-Cursor","X-Data-Stale","X-Data-Age-Seconds"]) {
+      const value=response.headers.get(name);
+      if (value) headers.set(name,value);
+    }
+    return new Response(await response.text(),{status:response.status,headers});
   } catch {
     return Response.json({detail:"API unavailable"},{status:503});
   }

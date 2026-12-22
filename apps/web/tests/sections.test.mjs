@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyResult, describeFreshness, emptySection } from "../lib/sections.ts";
+import { applyReply, applyResult, describeFreshness, emptySection } from "../lib/sections.ts";
 
 test("a failed section keeps its last good value", () => {
   let section = applyResult(emptySection(), { status: "fulfilled", value: [1] }, 100);
@@ -43,4 +43,12 @@ test("status codes map to readable degraded-state messages", async () => {
   assert.equal(describeStatus(504), "API unreachable (504)");
   assert.equal(describeStatus(404), "Not found");
   assert.equal(describeStatus(500), "API request failed (500)");
+});
+
+test("a saved copy from the API is stale, even right after a refresh", () => {
+  const section = applyReply(emptySection(), { status: "fulfilled", value: { value: [1], nextCursor: null, savedSeconds: 180 } }, 1000);
+  assert.deepEqual(describeFreshness(section, 1000, 60000), { state: "stale", label: "Saved copy, 3 min ago: the database is not answering" });
+  const live = applyReply(section, { status: "fulfilled", value: { value: [], nextCursor: null, savedSeconds: null } }, 2000);
+  assert.equal(describeFreshness(live, 2000, 60000).state, "current");
+  assert.deepEqual(applyReply(section, { status: "rejected", reason: new Error("down") }, 2000).value, [1]);
 });

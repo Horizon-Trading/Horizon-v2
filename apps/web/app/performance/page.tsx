@@ -23,7 +23,6 @@ export default function PerformancePage() {
   const loading = settled.filters !== filters, error = loading ? "" : settled.error;
   const versions = [...new Set([...(view?.report.versions ?? []), filters.version])].filter(Boolean).sort();
   return <main className="mx-auto w-full max-w-4xl space-y-6 p-6">
-    <Link href="/" className="text-blue-600 underline">Back to dashboard</Link>
     <h1 className="text-3xl font-bold">Performance</h1>
     <p role="note" className="rounded border border-gray-400 p-3 text-sm"><strong>Paper trading.</strong> These are recorded results of a simulated account. No real money is used. <Link className="text-blue-600 underline" href="/sample/performance">See the invented sample instead</Link></p>
     <div className="flex flex-wrap gap-5">

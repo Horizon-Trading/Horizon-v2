@@ -34,9 +34,11 @@ test("runtime binding preserves base path/query and keeps credentials server-sid
     process.env.API_INTERNAL_URL = "http://api:8000";
     globalThis.fetch = async (url) => {
       assert.equal(url.href, "http://api:8000/signals?limit=10&offset=20");
-      return Response.json([]);
+      return Response.json([], { headers: { "X-Next-Cursor": "abc", "X-Data-Stale": "true", "X-Data-Age-Seconds": "40", "X-Internal": "secret" } });
     };
-    assert.equal((await GET(request, params)).status, 200);
+    const page = await GET(request, params);
+    assert.equal(page.status, 200);
+    assert.deepEqual(["x-next-cursor", "x-data-stale", "x-data-age-seconds", "x-internal"].map(name => page.headers.get(name)), ["abc", "true", "40", null]);
   } finally {
     globalThis.fetch = originalFetch;
     for (const key of ["APP_ENV", "HORIZON_API_URL", "API_INTERNAL_URL", "HORIZON_API_TOKEN"]) {

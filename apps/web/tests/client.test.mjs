@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getJson, isAbort } from "../lib/api/client.ts";
+import { getJson, getReply, isAbort } from "../lib/api/client.ts";
 import { applyResult, emptySection } from "../lib/sections.ts";
 
 function withFetch(implementation, run) {
@@ -42,4 +42,10 @@ test("one failing feed leaves the other sections updated", () => withFetch(async
   assert.deepEqual(newsSection.value, [{ id: "old-news" }], "news keeps its last good data");
   assert.equal(newsSection.error, "API unreachable (504)");
   assert.equal(newsSection.updatedAt, 1, "its age is not reset by the failed refresh");
+}));
+
+test("a reply carries the next page and the age of a saved copy", () => withFetch(async url => Response.json([1], url.endsWith("/saved")
+  ? { headers: { "X-Data-Stale": "true", "X-Data-Age-Seconds": "90" } } : { headers: { "X-Next-Cursor": "abc" } }), async () => {
+  assert.deepEqual(await getReply("/news"), { value: [1], nextCursor: "abc", savedSeconds: null });
+  assert.deepEqual(await getReply("/saved"), { value: [1], nextCursor: null, savedSeconds: 90 });
 }));

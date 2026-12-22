@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 19 done, 5 partial, 19 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 20 done, 4 partial, 19 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H20, H26 and H27.
+> Ready to start: H21, H26 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -131,10 +131,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
 
 ## 4. Trader experience
 
-- [ ] **H20 · Create the dashboard shell**  
+- [x] **H20 · Create the dashboard shell**  
   Needs H05, H09. Add navigation for signals, news and performance. Show last refresh, data mode and feed health. Preserve the last successful view on refresh failure.  
   **Check** — At 390 px and 1440 px, users can navigate with keyboard or touch. Loading, stale, empty and error states are distinct.  
-  **Status: Partial** — Loading, stale, empty and error states exist, and the last good view is kept. No shared navigation, data mode or feed health. The proxy drops `X-Data-Stale`. The 390 px and 1440 px layouts were not checked.
+  **Status: Done** — `SiteHeader.tsx` gives every page the same navigation, the data mode and the news feed state; signals and news are separate pages. Lists show when they last refreshed, keep the last good view after a failure, and say when the API served a saved copy. Checked in a browser at 390 px and 1440 px with keyboard and with loading, current, saved, failed and empty data.
 
 - [ ] **H21 · Query the signal feed**  
   Needs H04, H10. Support ticker, time range, direction where available, and minimum score. Use stable ordering and bounded pagination.  

@@ -1,4 +1,4 @@
-import { getJson } from "./client";
+import { getReply } from "./client";
 import type { Database } from "@/types/database.types";
 type Tables = Database["public"]["Tables"];
 // Null means undefined for these trades, not zero.
@@ -12,6 +12,6 @@ export type Portfolio = {
   trades: TradeMetrics; open_realized_pnl: number;
   managed_positions: Tables["positions"]["Row"][];
 };
-export const getPortfolio = (signal?: AbortSignal) => getJson<Portfolio>("/portfolio", signal);
-export const getOrders = (offset=0, signal?: AbortSignal) => getJson<Tables["orders"]["Row"][]>("/portfolio/orders?limit=50&offset="+offset, signal);
-export const getTrades = (offset=0, signal?: AbortSignal) => getJson<Tables["positions"]["Row"][]>("/portfolio/trades?limit=50&offset="+offset, signal);
+export const getPortfolio = (signal?: AbortSignal) => getReply<Portfolio>("/portfolio", signal);
+export const getOrders = (offset=0, signal?: AbortSignal) => getReply<Tables["orders"]["Row"][]>("/portfolio/orders?limit=50&offset="+offset, signal);
+export const getTrades = (offset=0, signal?: AbortSignal) => getReply<Tables["positions"]["Row"][]>("/portfolio/trades?limit=50&offset="+offset, signal);
