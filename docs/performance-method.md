@@ -96,3 +96,17 @@ in US dollars.
 - **Coverage:** the page shows how many weekdays matched. A weekday without a
   price is either a market holiday or a gap.
 - Deposits and withdrawals do not affect the account's line.
+
+## Earlier signals of the same kind
+
+A signal page compares a signal with measured signals that have the same strategy
+version, news category, direction and number of sessions. Only signals whose last
+session had closed when the selected signal became available are counted, so the
+selected signal and later results are never included.
+
+- It shows the count, the median return and the lowest and highest return.
+- Below 30 signals it adds a small-sample warning. 30 is a rule of thumb, not a test
+  of significance.
+- No comparison is made when the category or direction is missing, or when the
+  category is `other`, which groups unrelated news.
+- Signals recorded before this feature use the category their news had at the upgrade.

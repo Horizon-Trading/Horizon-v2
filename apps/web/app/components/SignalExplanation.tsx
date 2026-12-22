@@ -3,6 +3,7 @@ import type { Signal } from "@/lib/types/Signal";
 import { describeOutcome, explainScore } from "@/lib/explain";
 import { eventChart, type Fill } from "@/lib/eventChart";
 import { describeDirection } from "@/lib/signalList";
+import ComparableSignals from "./ComparableSignals";
 import EventChart from "./EventChart";
 import NewsCard from "./NewsCard";
 import QuantResults from "./QuantResults";
@@ -39,6 +40,7 @@ export default function SignalExplanation({ signal, trade, fills, details }: { s
         {snapshot ? <p className="text-sm">{signal.ticker} last traded at {snapshot.price.toLocaleString("en-US", { style: "currency", currency: "USD" })}.
           {" "}Volume so far that day: {snapshot.volume?.toLocaleString() ?? "unknown"}{signal.news_event?.provider === "sample" ? " (invented)" : " (IEX only)"}.</p> : <p>No price was captured.</p>}
       </div>
+      <ComparableSignals comparable={signal.comparable} />
       <SignalTiming timing={signal.timing} />
     </section>
 

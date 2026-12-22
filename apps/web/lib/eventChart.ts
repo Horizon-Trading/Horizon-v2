@@ -14,6 +14,9 @@ export function closingTime(date: string): number {
   return guess + (16 - Number(hour.format(guess))) * 3600_000;
 }
 
+const calendar = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
+export const newYorkDay = (time: number) => calendar.format(time);
+
 const record = (value: unknown): Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const list = (value: unknown): Record<string, unknown>[] => Array.isArray(value) ? value.map(record).filter(item => typeof item.date === "string") : [];
 const money = (value: number) => value.toLocaleString("en-US", { style: "currency", currency: "USD" });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { closingTime, eventChart, utc } from "../lib/eventChart.ts";
+import { closingTime, eventChart, newYorkDay, utc } from "../lib/eventChart.ts";
 import { segments } from "../lib/chart.ts";
 import { describeStage } from "../lib/timing.ts";
 
@@ -24,6 +24,11 @@ test("a delayed signal comes after its news, and before that day's close", () =>
   assert.deepEqual(events.map(event => event.kind), ["news", "signal", "buy"]);
   assert.ok(events[0].time < events[1].time && events[1].time < points.find(point => point.date === "2026-11-02").time);
   assert.ok(events.every(event => event.time >= start && event.time <= end));
+});
+
+test("the axis ends where the last mark is, not at the last price", () => {
+  const { end } = eventChart(signal, [{ side: "sell", at: "2026-11-11T01:00:00Z", quantity: 2, price: 11.5 }]);
+  assert.equal(newYorkDay(end), "2026-11-10");
 });
 
 test("sessions without a price stay as gaps", () => {

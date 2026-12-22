@@ -1,7 +1,7 @@
 "use client";
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { segments, ticks } from "@/lib/chart";
-import { utc, type ChartEvent, type EventChartData } from "@/lib/eventChart";
+import { newYorkDay, utc, type ChartEvent, type EventChartData } from "@/lib/eventChart";
 import { day } from "@/lib/performance";
 
 const SYMBOL = { news: "●", signal: "◆", buy: "▲", sell: "▼" };
@@ -58,7 +58,7 @@ export default function EventChart({ data, ticker }: { data: EventChartData; tic
           style={{ left: x(event.time) + "%", top: y(event.price) + "%" }}>{SYMBOL[event.kind]}</span>)}
       </div>
     </div>
-    <div aria-hidden className="ml-16 flex justify-between text-xs"><span>{day(points[0].date)}</span><span>{day(points[points.length - 1].date)}</span></div>
+    <div aria-hidden className="ml-16 flex justify-between text-xs"><span>{day(newYorkDay(start))}</span><span>{day(newYorkDay(end))}</span></div>
     <ul className="space-y-1 text-sm">{events.map((event, position) => <li key={position}><span aria-hidden className="inline-block w-5">{SYMBOL[event.kind]}</span>{event.label}, {utc(event.time)} UTC</li>)}
       {missing.length > 0 && <li><span aria-hidden className="inline-block w-5">×</span>No price on {missing.map(point => day(point.date)).join("; ")}. The line has a gap there.</li>}</ul>
     <p className="text-xs">Each close is drawn at 4 pm New York time.</p>

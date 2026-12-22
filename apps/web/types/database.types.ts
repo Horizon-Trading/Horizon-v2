@@ -15,6 +15,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      comparable_outcomes: { Args: { selected: string }; Returns: Json }
       graphql: {
         Args: {
           extensions?: Json
@@ -747,6 +748,7 @@ export type Database = {
       }
       signal_outcomes: {
         Row: {
+          event_type: string | null
           session_prices: Json | null
           attempts: number
           available_at: string
@@ -764,6 +766,7 @@ export type Database = {
           strategy_version: string
         }
         Insert: {
+          event_type?: string | null
           session_prices?: Json | null
           attempts?: number
           available_at: string
@@ -781,6 +784,7 @@ export type Database = {
           strategy_version: string
         }
         Update: {
+          event_type?: string | null
           session_prices?: Json | null
           attempts?: number
           available_at?: string

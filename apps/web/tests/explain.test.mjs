@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeOutcome, explainScore } from "../lib/explain.ts";
+import { describeComparable, describeOutcome, explainScore } from "../lib/explain.ts";
 
 const created = "2026-10-05T14:30:07+00:00";
 const analysis = { score_kind: "20pct_news_attention_80pct_model_probability", model: { paths: 10000, horizon_days: 5 } };
@@ -29,6 +29,17 @@ test("an unexplained score gets no reason and no probability", () => {
 test("a news-only score never implies a probability", () => {
   const result = explainScore({ ...signal, score: 45, probability_profit: null, analysis: { score_kind: "keyword_attention" } });
   assert.deepEqual([result.parts.length, result.parts[0].points, result.probability], [1, 45, null]);
+});
+
+test("a small group shows its count and a warning", () => {
+  const group = { event_type: "merger_acquisition", direction: "long", horizon_sessions: 5, median: .01, lowest: -.02, highest: .04 };
+  const few = describeComparable({ ...group, signals: 29 });
+  assert.equal(few.result, "Median move: +1.00%. Range: −2.00% to +4.00%.");
+  assert.match(few.group, /Merger acquisition.*long.*5 trading days/);
+  assert.match(few.warning, /Fewer than 30/);
+  assert.equal(describeComparable({ ...group, signals: 30 }).warning, "");
+  const none = describeComparable({ ...group, signals: 0, median: null, lowest: null, highest: null });
+  assert.deepEqual([none.result, none.warning], ["", "There is nothing to compare with yet."]);
 });
 
 test("outcomes say what is known", () => {

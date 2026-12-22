@@ -64,9 +64,10 @@ def get_signal(signal_id: UUID):
                    .order("id").limit(20).execute().data)
     outcome = (supabase.table("signal_outcomes").select(OUTCOME_COLUMNS).eq("signal_id", str(signal_id))
                .limit(1).execute().data)
+    comparable = supabase.rpc("comparable_outcomes", {"selected": str(signal_id)}).execute().data if outcome else None
     return expose("signal", {**enrich_signal(response.data[0]), "timing": signal_timing(response.data[0]),
                              "direction": (response.data[0].get("analysis") or {}).get("direction"),
-                             "outcome": outcome[0] if outcome else None, "predictions": predictions})
+                             "outcome": outcome[0] if outcome else None, "comparable": comparable, "predictions": predictions})
 
 
 @router.get("/{signal_id}/history")

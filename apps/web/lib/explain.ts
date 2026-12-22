@@ -1,5 +1,6 @@
-import type { Signal, SignalOutcome } from "./types/Signal";
+import type { Comparable, Signal, SignalOutcome } from "./types/Signal";
 import { day, signedPercent } from "./performance.ts";
+import { categoryName } from "./signalList.ts";
 
 const money = (value: number) => value.toLocaleString("en-US", { style: "currency", currency: "USD" });
 const record = (value: unknown): Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -45,4 +46,16 @@ export function describeOutcome(outcome: SignalOutcome | null | undefined): stri
   }
   return "The price moved " + signedPercent(outcome.return_fraction) + ", from " + money(outcome.reference_price) + " at the opening on " + day(outcome.reference_date)
     + " to " + money(outcome.outcome_price) + " at the close on " + day(outcome.outcome_date) + ". Costs are not included.";
+}
+
+export const SMALL_SAMPLE = 30;
+
+export function describeComparable({ signals, median, lowest, highest, event_type, direction, horizon_sessions }: Comparable) {
+  return {
+    group: "Counted: signals with the category “" + categoryName(event_type) + "”, the direction “" + direction + "” and the same strategy version, whose price move over "
+      + horizon_sessions + " trading days was known before this signal. Costs are not included.",
+    result: signals === 0 ? "" : signals === 1 ? "It moved " + signedPercent(median) + "."
+      : "Median move: " + signedPercent(median) + ". Range: " + signedPercent(lowest) + " to " + signedPercent(highest) + ".",
+    warning: signals >= SMALL_SAMPLE ? "" : signals === 0 ? "There is nothing to compare with yet." : "Fewer than " + SMALL_SAMPLE + " signals say little about the next one.",
+  };
 }
