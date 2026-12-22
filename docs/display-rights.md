@@ -140,12 +140,13 @@ real values are never public even if the provider allows display.
 
 ## Accounts
 
-Table `user_sessions`. Typed by the user or created by Horizon, and sent only to that
+Tables `user_sessions`, `watchlists` and `watchlist_tickers`. Typed by the user or created by Horizon, and sent only to that
 user. The session token is stored as a hash and never sent to a page.
 
 | Field | Dashboard | Public | Alerts | Exports | Logs | Cache |
 | --- | --- | --- | --- | --- | --- | --- |
 | `email`, `user_id`, `signed_in`, `has_account` | Own | Never | Never | Never | Never | Own |
+| `name`, `ticker` in a watchlist (chosen by the user) | Own | Never | Own | Unused | Never | Unused |
 
 ## Operations
 

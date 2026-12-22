@@ -42,6 +42,7 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
     # Signed-in dashboard: everything the screens use.
     (OWNER, WEB): {
         "session": fields("signed_in", "email", "has_account"),
+        "watchlist": fields("id", "name", "tickers"),
         "news": _news,
         "article": columns(domain.ARTICLE_COLUMNS, ingestion_latency_seconds=None, tickers=fields("ticker", "signal_id")),
         "signal": columns(domain.SIGNAL_COLUMNS, analysis=WHOLE, news_event=_news, market_snapshot=_snapshot,

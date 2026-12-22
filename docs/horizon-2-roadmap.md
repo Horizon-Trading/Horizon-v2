@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 27 done, 0 partial, 16 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 28 done, 0 partial, 15 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H28, H33 and H39.
+> Ready to start: H29, H33 and H39.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -174,10 +174,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — A signed-out request cannot access account data. Signing out clears private cached views and the public sample still works.  
   **Status: Done** — One sign-in page takes a Supabase account or the shared login (`docs/accounts.md`). FastAPI keeps the sessions (`user_sessions`) and checks them on every private route; a test walks all routes. Signing out deletes the session, reloads into an empty page and sends other tabs to sign-in. The public sample needs no session. Checked in a browser with a stand-in for Supabase Auth.
 
-- [ ] **H28 · Isolate watchlist data**  
+- [x] **H28 · Isolate watchlist data**  
   Needs H27. Add owner-scoped lists and memberships with database policies or equivalent enforcement. Normalize symbols and prevent duplicates per list.  
   **Check** — Two local users cannot read or change each other's lists through supported data paths. Repeating a symbol adds one membership.  
-  **Status: Missing** — Nothing in the repository.
+  **Status: Done** — `watchlists` and `watchlist_tickers` carry their owner; a composite key makes the database refuse a symbol added by anyone but the owner of the list. The API takes the owner from the session only. Symbols are trimmed, upper-cased and kept once. Tests run two users against each other through the API and in SQL.
 
 - [ ] **H29 · Add watchlist controls**  
   Needs H22, H28. Support create, rename, add, remove and filter by watchlist. Include an empty state that suggests adding the first ticker.  

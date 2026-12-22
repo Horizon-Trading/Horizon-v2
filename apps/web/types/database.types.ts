@@ -984,6 +984,56 @@ export type Database = {
         }
         Relationships: []
       }
+      watchlist_tickers: {
+        Row: {
+          added_at: string
+          owner_id: string
+          ticker: string
+          watchlist_id: string
+        }
+        Insert: {
+          added_at?: string
+          owner_id: string
+          ticker: string
+          watchlist_id: string
+        }
+        Update: {
+          added_at?: string
+          owner_id?: string
+          ticker?: string
+          watchlist_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "watchlist_tickers_watchlist_id_owner_id_fkey"
+            columns: ["watchlist_id"]
+            isOneToOne: false
+            referencedRelation: "watchlists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      watchlists: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          owner_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
       worker_status: {
         Row: {
           errors_since: string | null

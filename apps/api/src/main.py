@@ -21,6 +21,7 @@ from .routes.signals import router as signals_router
 from .routes.portfolio import router as portfolio_router
 from .routes.performance import router as performance_router
 from .routes.sample import router as sample_router
+from .routes.account import router as account_router
 from .routes.session import router as session_router
 
 app = FastAPI(
@@ -39,6 +40,7 @@ app.add_middleware(
 # The routers below need a signed-in visitor (see test_accounts.py).
 for private in (news_router, signals_router, portfolio_router, performance_router):
     app.include_router(private, dependencies=[Depends(viewer)])
+app.include_router(account_router)
 app.include_router(session_router)
 app.include_router(sample_router)
 

@@ -3,19 +3,24 @@ import importlib
 import sys
 from types import ModuleType, SimpleNamespace
 from unittest.mock import MagicMock, patch
+from uuid import uuid4
 
 import httpx
+import src
 from fastapi.testclient import TestClient
+from postgrest.exceptions import APIError
 
 ANA, BEN = "00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"
 PASSWORDS = {"ana@example.com": (ANA, "ana-password"), "ben@example.com": (BEN, "ben-password")}
+ACCOUNT_TABLES = {"user_sessions", "watchlists", "watchlist_tickers"}
 SHARED = ("viewer", "shared-password-1")
 
 
 class Table:
     """The few query steps the account code uses, over a list of rows."""
-    def __init__(self, rows):
-        self.rows, self.tests, self.action = rows, [], lambda found: found
+    def __init__(self, tables, name):
+        self.tables, self.name, self.rows = tables, name, tables.setdefault(name, [])
+        self.tests, self.action = [], lambda found: found
 
     def select(self, *_args): return self
     def limit(self, *_args): return self
@@ -34,20 +39,44 @@ class Table:
         return self
 
     def insert(self, row):
-        self.rows.append(dict(row))
-        self.tests.append(lambda _row: False)
+        created = {"id": str(uuid4()), **row}
+        if self.name == "watchlist_tickers" and not any(
+                (parent["id"], parent["owner_id"]) == (row["watchlist_id"], row["owner_id"]) for parent in self.tables.get("watchlists", [])):
+            raise APIError({"code": "23503", "message": "foreign key", "details": None, "hint": None})  # as the database does
+        self.rows.append(created)
+        self.tests.append(lambda candidate: candidate is created)
+        return self
+
+    def upsert(self, row, on_conflict, ignore_duplicates=False):
+        same = [old for old in self.rows if all(old[key] == row[key] for key in on_conflict.split(","))]
+        if not same:
+            return self.insert(row)
+        if not ignore_duplicates:
+            same[0].update(row)
+        return self
+
+    def update(self, changes):
+        def change(found):
+            for row in found:
+                row.update(changes)
+            return found
+        self.action = change
         return self
 
     def delete(self):
         def remove(found):
-            self.rows[:] = [row for row in self.rows if row not in found]
+            self.rows[:] = [row for row in self.rows if not any(row is gone for gone in found)]
             return found
         self.action = remove
         return self
 
     def execute(self):
         found = [row for row in self.rows if all(test(row) for test in self.tests)]
-        return SimpleNamespace(data=self.action(found))
+        found = [dict(row) for row in self.action(found)]
+        if self.name == "watchlists":
+            for row in found:
+                row["tickers"] = [{"ticker": item["ticker"]} for item in self.tables.get("watchlist_tickers", []) if item["watchlist_id"] == row["id"]]
+        return SimpleNamespace(data=found)
 
 
 def auth_server(request: httpx.Request) -> httpx.Response:
@@ -61,19 +90,29 @@ def auth_server(request: httpx.Request) -> httpx.Response:
     return httpx.Response(200, json={"access_token": "t", "user": {"id": found[0], "email": body["email"]}})
 
 
+STATEFUL = ("main", "accounts", "watchlists", "alerts")
+
+
+def unload() -> dict:
+    """Forget every module that holds the database client or settings."""
+    for name in STATEFUL:
+        vars(src).pop(name, None)  # other tests can leave the attribute behind
+    return {name: sys.modules.pop(name) for name in list(sys.modules)
+            if name.startswith("src.routes") or name in {"src." + item for item in STATEFUL}}
+
+
 def start(test, **overrides):
-    """Returns (client, main module, database mock, stored sessions)."""
+    """Returns (client, main module, database mock, stored account rows by table)."""
     config, db = ModuleType("src.config"), ModuleType("src.db")
     config.settings = SimpleNamespace(**{**dict(
         cors_origins=[], horizon_api_token="", api_cache_seconds=0, app_env="production", dashboard_user=SHARED[0],
         dashboard_password=SHARED[1], supabase_url="http://auth.test", supabase_secret_key="secret",
         database_timeout_seconds=5, heartbeat_interval_seconds=300), **overrides})
-    sessions = []
+    tables = {"user_sessions": []}
     db.supabase = MagicMock()
     fallback = MagicMock()
-    db.supabase.table.side_effect = lambda name: Table(sessions) if name == "user_sessions" else fallback
-    names = [name for name in sys.modules if name == "src.main" or name == "src.accounts" or name.startswith("src.routes")]
-    saved = {name: sys.modules.pop(name) for name in names}
+    db.supabase.table.side_effect = lambda name: Table(tables, name) if name in ACCOUNT_TABLES else fallback
+    saved = unload()
     modules = patch.dict(sys.modules, {"src.config": config, "src.db": db})
     modules.start()
     main = importlib.import_module("src.main")
@@ -84,14 +123,13 @@ def start(test, **overrides):
 
     def restore():
         transport.stop()
+        unload()
         modules.stop()
-        for name in [name for name in sys.modules if name in ("src.main", "src.accounts") or name.startswith("src.routes")]:
-            sys.modules.pop(name)
         sys.modules.update(saved)
         main.cached.__globals__["clear"]()
     test.addCleanup(restore)
     main.cached.__globals__["clear"]()
-    return TestClient(main.app), main, db.supabase, sessions
+    return TestClient(main.app), main, db.supabase, tables
 
 
 def sign_in(client, name="ana@example.com", password="ana-password") -> dict:
