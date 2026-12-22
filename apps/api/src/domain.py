@@ -15,6 +15,7 @@ SIGNAL_RELATIONS = (f"news_event:news_events({NEWS_COLUMNS}),"
 # Full signal row for the detail page.
 SIGNAL_COLUMNS = ("id,news_event_id,market_snapshot_id,ticker,score,confidence,expected_return,"
                   "probability_profit,model_version,strategy_version,analysis,created_at,updated_at")
+OUTCOME_COLUMNS = "status,return_fraction,horizon_sessions,reference_date,reference_price,outcome_date,outcome_price"
 PREDICTION_COLUMNS = ("strategy_version,decided_at,model_version,direction,score,expected_return,probability_profit,"
                       "horizon_days,inputs,assumptions")
 HISTORY_FIELDS = ("strategy_version", "model_version", "score", "confidence", "expected_return", "probability_profit",

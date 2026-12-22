@@ -46,6 +46,7 @@ class SampleTests(unittest.TestCase):
         detail = self.client.get(f"/sample/signals/{TRADED}").json()
         self.assertEqual(detail["signal"]["analysis"]["direction"], "long")
         self.assertEqual(len(detail["trades"]), 1)
+        self.assertEqual((detail["signal"]["outcome"]["reference_date"], detail["signal"]["outcome"]["outcome_date"]), ("2026-10-06", "2026-10-12"))
         self.assertNotIn("daily_log_returns", json.dumps(detail))
         self.assertEqual(self.client.get(f"/sample/signals/{SKIPPED}").json()["trades"], [])
         self.db.supabase.table.assert_not_called()

@@ -35,12 +35,15 @@ class SignalApiTests(unittest.TestCase):
 
     def test_detail_lists_original_predictions_first(self):
         by_id = self.db.table.return_value.select.return_value.eq.return_value
-        by_id.limit.return_value.execute.return_value.data = [{"id": "s", "score": 10, "strategy_version": "v2"}]
+        by_id.limit.return_value.execute.side_effect = [
+            MagicMock(data=[{"id": "s", "score": 10, "strategy_version": "v2", "analysis": {"direction": "watch"}}]),
+            MagicMock(data=[{"status": "measured", "return_fraction": .02, "outcome_price": 102, "attempts": 1}])]
         by_id.order.return_value.limit.return_value.execute.return_value.data = [
             {"strategy_version": "v1", "score": 70, "inputs": {"headline": "T"}}, {"strategy_version": "v2", "score": 10}]
         body = self.client.get("/signals/11111111-1111-1111-1111-111111111111").json()
         self.assertEqual([(p["strategy_version"], p["score"]) for p in body["predictions"]], [("v1", 70), ("v2", 10)])
         self.assertEqual(body["predictions"][0]["inputs"], {"headline": "T"})
+        self.assertEqual((body["direction"], body["outcome"]), ("watch", {"status": "measured", "return_fraction": .02, "outcome_price": 102}))
         by_id.order.assert_called_once_with("id")
 
     def test_trade_shows_orders_or_the_skip_reason(self):

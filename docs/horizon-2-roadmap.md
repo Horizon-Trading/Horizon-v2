@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 22 done, 2 partial, 19 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 23 done, 1 partial, 19 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H23, H26 and H27.
+> Ready to start: H24, H26 and H27.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -146,10 +146,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — A copied filtered URL reproduces the list. New events do not move the row being read. Direction is understandable without colour.  
   **Status: Done** — `SignalList.tsx` shows symbol, news category, age, score, direction in words, and what happened to each signal. Filters and page live in the address, so a copied link gives the same list. Refreshing updates rows in place and only counts newer signals until the reader asks for them. Checked in a browser against a local database.
 
-- [ ] **H23 · Explain one signal**  
+- [x] **H23 · Explain one signal**  
   Needs H22, H16. Show the catalyst, permitted source link, score components, forecast window, timestamps and observed outcome. Distinguish model probability from a ranking score.  
   **Check** — The sample shows what was known at decision time and what happened later. No invented reason or implied probability appears for an unexplained score.  
-  **Status: Partial** — The detail page shows the news, source link, timestamps, model output and revisions. No score breakdown or observed outcome.
+  **Status: Done** — The signal page separates what was known when the signal was created from what happened later. `lib/explain.ts` splits the first recorded score into its parts only when the recorded numbers add up; otherwise it gives no reason and no probability. The model probability is shown apart from the ranking score. The public sample uses the same page.
 
 - [ ] **H24 · Connect news and tickers**  
   Needs H23. Link a headline to all affected symbols and a symbol to its chronological signal history. Preserve filters when navigating back.  

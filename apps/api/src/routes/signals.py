@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from ..cache import cached
 from ..db import supabase
-from ..domain import (EXECUTION_COLUMNS, HISTORY_FIELDS, ORDER_COLUMNS, ORDER_EVENT_COLUMNS, PREDICTION_COLUMNS,
+from ..domain import (EXECUTION_COLUMNS, HISTORY_FIELDS, ORDER_COLUMNS, ORDER_EVENT_COLUMNS, OUTCOME_COLUMNS, PREDICTION_COLUMNS,
                       SIGNAL_COLUMNS, SIGNAL_RELATIONS, SKIP_COLUMNS, decode_cursor, encode_cursor, news_with_latency, signal_timing)
 from ..exposure import expose
 
@@ -62,8 +62,11 @@ def get_signal(signal_id: UUID):
     # Oldest first: the first one is the original prediction.
     predictions = (supabase.table("signal_predictions").select(PREDICTION_COLUMNS).eq("signal_id", str(signal_id))
                    .order("id").limit(20).execute().data)
+    outcome = (supabase.table("signal_outcomes").select(OUTCOME_COLUMNS).eq("signal_id", str(signal_id))
+               .limit(1).execute().data)
     return expose("signal", {**enrich_signal(response.data[0]), "timing": signal_timing(response.data[0]),
-                             "predictions": predictions})
+                             "direction": (response.data[0].get("analysis") or {}).get("direction"),
+                             "outcome": outcome[0] if outcome else None, "predictions": predictions})
 
 
 @router.get("/{signal_id}/history")

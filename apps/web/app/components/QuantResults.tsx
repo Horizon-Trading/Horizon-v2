@@ -15,7 +15,7 @@ export default function QuantResults({ signal }: { signal: Signal }) {
   const counts = numbers(model.histogram_counts), edges = numbers(model.histogram_edges);
   const maximum = Math.max(1, ...counts);
   return <section className="space-y-5 rounded border border-gray-300 p-5">
-    <h2 className="text-xl font-semibold">Market analysis</h2>
+    <h3 className="text-xl font-semibold">Market analysis</h3>
     <p className="text-sm">Completed sessions through {typeof features.as_of === "string" ? features.as_of : "unavailable"}. {features.feed === "synthetic" ? "Synthetic prices and benchmark." : "Split-adjusted IEX data; benchmark SPY."}</p>
     <dl className="grid gap-3 text-sm sm:grid-cols-2">
       <div><dt>Completed-session price change</dt><dd>{percent(signal.market_snapshot?.price_change)}</dd></div>
@@ -24,7 +24,7 @@ export default function QuantResults({ signal }: { signal: Signal }) {
       <div><dt>Completed-session relative volume</dt><dd>{signal.market_snapshot?.relative_volume == null ? "Unavailable" : signal.market_snapshot.relative_volume.toFixed(2) + "x"}</dd></div>
     </dl>
     <LineChart values={prices} label="Completed-session closing prices (USD)" />
-    <h3 className="font-semibold">Monte Carlo simulation</h3>
+    <h4 className="font-semibold">Monte Carlo simulation</h4>
     {typeof model.paths === "number" ? <>
       <p className="text-sm">{model.paths.toLocaleString()} paths · {String(model.horizon_days)} sessions · {String(model.observations)} historical returns</p>
       <p className="text-sm">Terminal return percentiles: 5th {percent(model.p05)} · median {percent(model.median)} · 95th {percent(model.p95)}</p>

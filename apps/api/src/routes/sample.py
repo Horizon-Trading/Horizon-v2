@@ -23,7 +23,7 @@ def sample_signals() -> list[dict]:
     traded = {order["signal_id"] for order in SAMPLE["orders"]}
     return [{**signal, "news_event": news_with_latency(signal["news_event"]), "direction": signal["analysis"]["direction"],
              "trade_state": "traded" if signal["id"] in traded else "skipped",
-             "outcome": {**outcome, "return_fraction": outcome["outcome_price"] / outcome["reference_price"] - 1}}
+             "outcome": {**outcome, "horizon_sessions": 5, "return_fraction": outcome["outcome_price"] / outcome["reference_price"] - 1}}
             for signal, outcome in zip(SAMPLE["signals"], PERFORMANCE["outcomes"], strict=True)]
 
 

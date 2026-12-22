@@ -43,7 +43,7 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
         "news": _news,
         "signal": columns(domain.SIGNAL_COLUMNS, analysis=WHOLE, news_event=_news, market_snapshot=_snapshot,
                           timing=_timing, predictions=_prediction, direction=None, trade_state=None,
-                          outcome=fields("status", "return_fraction")),
+                          outcome=columns(domain.OUTCOME_COLUMNS)),
         "signal_history": fields("id", "signal_id", "recorded_at", data=_revision),
         "portfolio": fields("open_realized_pnl", trades=WHOLE, snapshot=_portfolio_snapshot,
                             performance=WHOLE, account_check=WHOLE, managed_positions=columns(domain.POSITION_COLUMNS)),
@@ -63,7 +63,7 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
         "signal": fields(
             "id", "ticker", "score", "confidence", "expected_return", "probability_profit",
             "model_version", "created_at", "direction", "trade_state", timing=_timing,
-            outcome=fields("status", "return_fraction"),
+            outcome=columns(domain.OUTCOME_COLUMNS),
             analysis=fields("event_type", "score_kind", "confidence_kind", "direction", "explanation",
                             model=fields("expected_return", "probability_profit", "p05", "median", "p95",
                                          "histogram_edges", "histogram_counts", "rolling_5_session_volatility",
