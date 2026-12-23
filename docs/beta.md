@@ -49,3 +49,14 @@ returning accounts. People who said no are missing from every number.
 ```sql
 select * from public.usage_summary('2027-01-04', '2027-01-15');
 ```
+
+## Feedback
+
+Accounts can write on `/feedback` what they did after their last signal and what they
+would miss. They see and delete only their own answers. Email someone about an answer
+only if `may_contact` is true for that answer; it does not depend on the usage choice.
+
+```sql
+select f.created_at, f.did_next, f.would_miss, case when f.may_contact then u.email end as contact
+from public.feedback f join auth.users u on u.id = f.owner_id order by f.created_at desc;
+```

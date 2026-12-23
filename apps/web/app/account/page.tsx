@@ -32,6 +32,7 @@ export default function AccountPage() {
       : !session.has_account ? <p>This login has no account of its own. <Link className="underline" href="/sign-in">Sign in with an account</Link>.</p> : <>
         <p>Signed in as <strong className="[overflow-wrap:anywhere]">{session.email}</strong>.</p>
         <UsageChoice />
+        <p><Link className="inline-flex min-h-11 items-center text-blue-600 underline dark:text-blue-400" href="/feedback">Tell us how Horizon works for you</Link></p>
       </>}
   </main>;
 }

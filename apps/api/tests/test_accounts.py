@@ -14,7 +14,7 @@ class AccountTests(unittest.TestCase):
         for path, methods in main.app.openapi()["paths"].items():
             if path in OPEN:
                 continue
-            url = path.replace("{signal_id}", ID).replace("{watchlist_id}", ID).replace("{ticker}", "AAA")
+            url = path.replace("{signal_id}", ID).replace("{watchlist_id}", ID).replace("{ticker}", "AAA").replace("{feedback_id}", ID)
             for method in methods:
                 for headers in ({}, {"x-horizon-session": "forged"}):
                     self.assertEqual(client.request(method.upper(), url, headers=headers, json={}).status_code, 401, f"{method} {path}")

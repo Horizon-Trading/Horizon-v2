@@ -23,6 +23,7 @@ from .routes.performance import router as performance_router
 from .routes.sample import router as sample_router
 from .routes.account import router as account_router
 from .routes.beta import router as beta_router
+from .routes.feedback import router as feedback_router
 from .routes.session import router as session_router
 from .routes.unsubscribe import router as unsubscribe_router
 from .routes.usage import router as usage_router
@@ -45,6 +46,7 @@ for private in (news_router, signals_router, portfolio_router, performance_route
     app.include_router(private, dependencies=[Depends(viewer)])
 app.include_router(account_router)
 app.include_router(beta_router)
+app.include_router(feedback_router)
 app.include_router(session_router)
 app.include_router(unsubscribe_router)
 app.include_router(usage_router)

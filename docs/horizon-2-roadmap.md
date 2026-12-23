@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 36 done, 0 partial, 7 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 37 done, 0 partial, 6 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H37, H38 and H39.
+> Ready to start: H38 and H39.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -222,10 +222,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — A scripted journey produces the intended counts once. Opt-out suppresses optional tracking. Events omit email, ticker lists and raw news.  
   **Status: Done** — People are asked once; nothing is recorded before a yes, and a no deletes what was recorded. Events: `sample_opened` (anonymous), `first_visit`, `returned`, `signal_inspected`, `watchlist_created`; each holds a kind, a day, the account and a random number. A scripted journey in SQL and one in a browser gave each count once. Totals: `usage_summary()`, see `docs/beta.md`.
 
-- [ ] **H37 · Collect useful feedback**  
+- [x] **H37 · Collect useful feedback**  
   Needs H36. Add a private feedback form asking what the trader did next and what they would miss. Include optional consent for follow-up.  
   **Check** — Submit, validate and delete a local test response. Other users cannot access it. Feedback is separate from tracking consent.  
-  **Status: Missing** — Nothing in the repository.
+  **Status: Done** — `/feedback` asks what the trader did next and what they would miss, with contact consent per answer and off by default. People see and delete only their own answers; it does not touch the usage choice. Sending, validation, deletion and access by another user were checked in tests and a browser.
 
 - [ ] **H38 · Rehearse the beta**  
   Needs H19, H32, H36. Automate a sample-to-account journey through signal details, performance, watchlist and sandbox alert. Write a support and incident checklist.  

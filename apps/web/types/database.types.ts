@@ -208,6 +208,33 @@ export type Database = {
         }
         Relationships: []
       }
+      feedback: {
+        Row: {
+          created_at: string
+          did_next: string
+          id: string
+          may_contact: boolean
+          owner_id: string
+          would_miss: string | null
+        }
+        Insert: {
+          created_at?: string
+          did_next: string
+          id?: string
+          may_contact?: boolean
+          owner_id: string
+          would_miss?: string | null
+        }
+        Update: {
+          created_at?: string
+          did_next?: string
+          id?: string
+          may_contact?: boolean
+          owner_id?: string
+          would_miss?: string | null
+        }
+        Relationships: []
+      }
       market_snapshots: {
         Row: {
           available_at: string | null

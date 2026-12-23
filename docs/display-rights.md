@@ -149,6 +149,7 @@ user. The session token is stored as a hash and never sent to a page.
 | --- | --- | --- | --- | --- | --- | --- |
 | `email`, `user_id`, `signed_in`, `has_account` | Own | Never | Never | Never | Never | Own |
 | `enabled`, `paused`, `watchlist_id`, `min_score`, `direction`, `quiet_start`, `quiet_end`, `time_zone` (alert preferences) | Own | Never | Unused | Unused | Never | Unused |
+| `did_next`, `would_miss`, `may_contact` (feedback, typed by the user) | Own | Never | Never | Unused | Never | Unused |
 | `allowed` (usage consent) | Own | Never | Never | Unused | Never | Unused |
 | `name`, `ticker` in a watchlist (chosen by the user) | Own | Never | Own | Unused | Never | Unused |
 

@@ -8,6 +8,7 @@ NEWS_COLUMNS = ("id,provider,provider_event_id,article_id,ticker,title,url,publi
                 "source,author,event_type,summary,recovered,created_at,snapshot_attempts,snapshot_error")
 SESSION_COLUMNS = "user_id,email"
 ALERT_PREFERENCE_COLUMNS = "enabled,paused,watchlist_id,min_score,direction,quiet_start,quiet_end,time_zone"
+FEEDBACK_COLUMNS = "id,did_next,would_miss,may_contact,created_at"
 WATCHLIST_COLUMNS = "id,name,created_at,tickers:watchlist_tickers(ticker)"
 ARTICLE_COLUMNS = "id,provider,title,url,summary,event_type,source,author,published_at,received_at,recovered"
 SNAPSHOT_COLUMNS = ("id,news_event_id,ticker,price,volume,relative_volume,market_cap,float_shares,captured_at,"

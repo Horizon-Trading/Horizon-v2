@@ -12,7 +12,7 @@ from postgrest.exceptions import APIError
 
 ANA, BEN = "00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"
 PASSWORDS = {"ana@example.com": (ANA, "ana-password"), "ben@example.com": (BEN, "ben-password")}
-ACCOUNT_TABLES = {"user_sessions", "watchlists", "watchlist_tickers", "alert_preferences", "usage_consent"}
+ACCOUNT_TABLES = {"user_sessions", "watchlists", "watchlist_tickers", "alert_preferences", "usage_consent", "feedback"}
 SHARED = ("viewer", "shared-password-1")
 
 
@@ -39,7 +39,7 @@ class Table:
         return self
 
     def insert(self, row):
-        created = {"id": str(uuid4()), **row}
+        created = {"id": str(uuid4()), "created_at": "2026-12-01T00:00:00+00:00", **row}
         if self.name == "watchlist_tickers" and not any(
                 (parent["id"], parent["owner_id"]) == (row["watchlist_id"], row["owner_id"]) for parent in self.tables.get("watchlists", [])):
             raise APIError({"code": "23503", "message": "foreign key", "details": None, "hint": None})  # as the database does
