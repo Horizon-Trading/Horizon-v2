@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import SiteHeader from "./components/SiteHeader";
+import Usage from "./components/Usage";
 import { siteUrl } from "@/lib/site";
 
 const title = "Horizon: market news with the evidence behind it", base = siteUrl();
@@ -20,7 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className="h-full antialiased"
     >
-      <body className="min-h-full flex flex-col"><SiteHeader /><div id="content" tabIndex={-1} className="outline-none">{children}</div></body>
+      <body className="min-h-full flex flex-col"><SiteHeader /><Usage /><div id="content" tabIndex={-1} className="outline-none">{children}</div></body>
     </html>
   );
 }

@@ -149,11 +149,15 @@ user. The session token is stored as a hash and never sent to a page.
 | --- | --- | --- | --- | --- | --- | --- |
 | `email`, `user_id`, `signed_in`, `has_account` | Own | Never | Never | Never | Never | Own |
 | `enabled`, `paused`, `watchlist_id`, `min_score`, `direction`, `quiet_start`, `quiet_end`, `time_zone` (alert preferences) | Own | Never | Unused | Unused | Never | Unused |
+| `allowed` (usage consent) | Own | Never | Never | Unused | Never | Unused |
 | `name`, `ticker` in a watchlist (chosen by the user) | Own | Never | Own | Unused | Never | Unused |
 
 Beta requests (`beta_requests`) are typed by visitors and never sent to a page: `email`,
 `workflow`, `contact_preference`. The page shows only whether the beta is `open` and the
 support `contact`.
+
+Usage events (`usage_events`) hold a kind, a day and an account, only with consent, and
+are never sent to a page.
 
 ## Operations
 

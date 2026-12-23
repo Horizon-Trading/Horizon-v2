@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 35 done, 0 partial, 8 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 36 done, 0 partial, 7 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H36 and H39.
+> Ready to start: H37, H38 and H39.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -217,10 +217,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — A repeated submission stores one request and does not reveal whether the address exists. Entries are private. Tests use a local sink.  
   **Status: Done** — The landing page takes an email, an optional answer and a required contact choice. An address is stored once and the answer is the same either way. Limits: five an hour per visitor, 100 in total, and a hidden field for bots. The form is closed until `SUPPORT_EMAIL` is set; deletion steps are in `docs/beta.md`. Tests and the browser check used a local database; no mail is sent.
 
-- [ ] **H36 · Measure beta usage**  
+- [x] **H36 · Measure beta usage**  
   Needs H29, H35. Define opt-in events for sample opened, signal inspected, watchlist created and return on a different day. Exclude demo traffic from account retention.  
   **Check** — A scripted journey produces the intended counts once. Opt-out suppresses optional tracking. Events omit email, ticker lists and raw news.  
-  **Status: Missing** — Nothing in the repository.
+  **Status: Done** — People are asked once; nothing is recorded before a yes, and a no deletes what was recorded. Events: `sample_opened` (anonymous), `first_visit`, `returned`, `signal_inspected`, `watchlist_created`; each holds a kind, a day, the account and a random number. A scripted journey in SQL and one in a browser gave each count once. Totals: `usage_summary()`, see `docs/beta.md`.
 
 - [ ] **H37 · Collect useful feedback**  
   Needs H36. Add a private feedback form asking what the trader did next and what they would miss. Include optional consent for follow-up.  

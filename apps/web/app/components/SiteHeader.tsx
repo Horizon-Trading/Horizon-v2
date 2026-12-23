@@ -27,7 +27,7 @@ function Account() {
   }, []);
   if (!session?.signed_in) return null;
   return <span className="ml-auto flex flex-wrap items-center gap-x-3 text-sm">
-    <span className="[overflow-wrap:anywhere]">{session.email ?? "Shared login"}</span>
+    {session.has_account ? <Link className="flex min-h-11 items-center underline [overflow-wrap:anywhere]" href="/account">{session.email}</Link> : <span>Shared login</span>}
     <button className="min-h-11 underline" onClick={() => signOut().catch(() => setError("Could not sign out. Try again."))}>Sign out</button>
     {error && <span role="alert" className="text-red-700 dark:text-red-400">{error}</span>}
   </span>;

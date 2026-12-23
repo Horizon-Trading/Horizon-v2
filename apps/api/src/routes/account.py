@@ -6,7 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Path
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from .. import alerts, watchlists
+from .. import alerts, usage, watchlists
 from ..accounts import account
 from ..exposure import expose
 
@@ -26,7 +26,9 @@ def get_watchlists(owner: Owner):
 
 @router.post("/watchlists", status_code=201)
 def create_watchlist(owner: Owner, body: WatchlistName):
-    return expose("watchlist", watchlists.create(owner, body.name))
+    created = watchlists.create(owner, body.name)
+    usage.record("watchlist_created", owner)
+    return expose("watchlist", created)
 
 
 @router.put("/watchlists/{watchlist_id}", status_code=204)

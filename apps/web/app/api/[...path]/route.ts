@@ -4,7 +4,7 @@ import { SESSION_COOKIE, sameOrigin } from "../../../lib/session.ts";
 
 const READABLE = ["health", "ready", "status", "feed-status", "news", "signals", "portfolio", "performance", "sample"];
 // May change things: personal data, where FastAPI decides whose, and forms that need no account.
-const CHANGEABLE = ["account", "unsubscribe", "beta"];
+const CHANGEABLE = ["account", "unsubscribe", "beta", "usage"];
 type Context = { params: Promise<{ path: string[] }> };
 
 async function forward(request: NextRequest, { params }: Context) {

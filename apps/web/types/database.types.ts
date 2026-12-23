@@ -984,6 +984,48 @@ export type Database = {
           },
         ]
       }
+      usage_consent: {
+        Row: {
+          allowed: boolean
+          changed_at: string
+          owner_id: string
+        }
+        Insert: {
+          allowed: boolean
+          changed_at?: string
+          owner_id: string
+        }
+        Update: {
+          allowed?: boolean
+          changed_at?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
+      usage_events: {
+        Row: {
+          created_at: string
+          day: string
+          event_id: string
+          kind: string
+          owner_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          day: string
+          event_id: string
+          kind: string
+          owner_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          event_id?: string
+          kind?: string
+          owner_id?: string | null
+        }
+        Relationships: []
+      }
       user_sessions: {
         Row: {
           created_at: string
@@ -1293,6 +1335,9 @@ export type Database = {
       }
       finish_alert: { Args: { alert_id: string; attempt: number; error?: string }; Returns: undefined }
       request_beta: { Args: { contact_preference: string; email: string; workflow?: string }; Returns: undefined }
+      record_usage: { Args: { event_id: string; kind: string; owner?: string }; Returns: undefined }
+      set_usage_consent: { Args: { allowed: boolean; owner: string }; Returns: undefined }
+      usage_summary: { Args: { from_day: string; to_day: string }; Returns: { metric: string; value: number }[] }
       signal_feed: {
         Args: {
           after_id?: string

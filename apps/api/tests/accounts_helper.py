@@ -12,7 +12,7 @@ from postgrest.exceptions import APIError
 
 ANA, BEN = "00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"
 PASSWORDS = {"ana@example.com": (ANA, "ana-password"), "ben@example.com": (BEN, "ben-password")}
-ACCOUNT_TABLES = {"user_sessions", "watchlists", "watchlist_tickers", "alert_preferences"}
+ACCOUNT_TABLES = {"user_sessions", "watchlists", "watchlist_tickers", "alert_preferences", "usage_consent"}
 SHARED = ("viewer", "shared-password-1")
 
 
@@ -90,7 +90,7 @@ def auth_server(request: httpx.Request) -> httpx.Response:
     return httpx.Response(200, json={"access_token": "t", "user": {"id": found[0], "email": body["email"]}})
 
 
-STATEFUL = ("main", "accounts", "watchlists", "alerts")
+STATEFUL = ("main", "accounts", "watchlists", "alerts", "usage")
 
 
 def unload() -> dict:

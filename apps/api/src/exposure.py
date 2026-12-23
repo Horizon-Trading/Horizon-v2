@@ -43,6 +43,7 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
     (OWNER, WEB): {
         "session": fields("signed_in", "email", "has_account"),
         "watchlist": fields("id", "name", "tickers"),
+        "usage_consent": fields("allowed"),
         "alert_preferences": fields("enabled", "paused", "watchlist_id", "min_score", "direction", "quiet_start", "quiet_end", "time_zone"),
         "news": _news,
         "article": columns(domain.ARTICLE_COLUMNS, ingestion_latency_seconds=None, tickers=fields("ticker", "signal_id")),

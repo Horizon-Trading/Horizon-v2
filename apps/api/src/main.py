@@ -25,6 +25,7 @@ from .routes.account import router as account_router
 from .routes.beta import router as beta_router
 from .routes.session import router as session_router
 from .routes.unsubscribe import router as unsubscribe_router
+from .routes.usage import router as usage_router
 
 app = FastAPI(
     title="Horizon API",
@@ -46,6 +47,7 @@ app.include_router(account_router)
 app.include_router(beta_router)
 app.include_router(session_router)
 app.include_router(unsubscribe_router)
+app.include_router(usage_router)
 app.include_router(sample_router)
 
 

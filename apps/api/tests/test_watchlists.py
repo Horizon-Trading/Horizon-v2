@@ -40,6 +40,7 @@ class WatchlistTests(unittest.TestCase):
     def test_signals_of_a_watchlist_are_for_its_owner(self):
         path = self.create(self.ana)
         query = "/signals?watchlist=" + path.rsplit("/", 1)[1]
+        self.db.rpc.reset_mock()
         self.db.rpc.return_value.execute.return_value.data = []
         self.assertEqual(self.client.get(query, headers=self.ana).json(), [])
         self.db.rpc.assert_not_called()  # an empty list never means every symbol

@@ -29,3 +29,23 @@ delete from public.beta_requests where email = 'person@example.com';
 If they also have an account, delete the user in Supabase under Authentication → Users.
 That removes their sessions, watchlists, alerts and everything else tied to the account.
 Delete all remaining requests when the beta ends.
+
+## Usage
+
+People are asked once, on the sample and after signing in. Nothing is recorded before a
+yes. They can change their mind on `/account`; a no also deletes what was recorded.
+
+| Event | Recorded when |
+| --- | --- |
+| `sample_opened` | A visitor who agreed opens the sample. Anonymous, never tied to an account |
+| `first_visit`, `returned` | An account uses the dashboard: at most one a day (New York time); `returned` on any later day than the first |
+| `signal_inspected` | An account opens a signal; once per signal and browser tab |
+| `watchlist_created` | An account creates a watchlist |
+
+An event holds its kind, the day, the account and a random number, and nothing about
+symbols, signals, stories or addresses. The shared login and the sample never count as
+returning accounts. People who said no are missing from every number.
+
+```sql
+select * from public.usage_summary('2027-01-04', '2027-01-15');
+```
