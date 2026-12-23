@@ -567,3 +567,19 @@ later page.
 `comparable_outcomes` compares one signal with 9,761 earlier ones, out of 40,000, in
 4.3 ms. It runs once when a signal page opens. The four migrations
 took about a second in total on that database and left existing records unchanged.
+
+## 87. Watchlists and alerts
+
+Same method as section 86.
+
+| Operation | Time |
+| --- | --- |
+| `signal_feed` for 3 or 100 symbols, 51 rows of 40,000 | 1.8 ms |
+| Check one new signal against the rules of 10 matching accounts out of 200 | about 0.3 ms added to the insert |
+| `claim_alerts` with nothing due, next to 40,000 finished alerts | 2.2 ms, first call |
+
+The worker looks for due alerts every 30 seconds (`ALERT_INTERVAL_SECONDS`) and only
+when `ALERT_DELIVERY_ENABLED` is true. A partial index holds just the waiting ones.
+The API reads the session on private requests, at most once every five seconds per
+session. The six migrations took under a second on 40,000 signals and left existing
+records unchanged.

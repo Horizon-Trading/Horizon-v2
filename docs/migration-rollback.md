@@ -151,3 +151,28 @@ until then the page leaves them out. No news is lost.
 The previous workers, API and web app run against the new schema, so a code
 rollback needs no schema change. While the previous workers run, measured signals
 do not keep their daily prices, and this is not filled in later.
+
+## 9. Accounts, watchlists and alerts (`20261222000500` to `20261222001000`)
+
+These add tables, functions and one trigger on `signals`, and replace `signal_feed`
+with a version that also takes a list of symbols. No existing row changes, and signals
+saved before the upgrade never alert.
+
+The API and web app must be deployed together, because the new API refuses dashboard
+requests without a session and the old web app sends none. Give the API
+`DASHBOARD_USER` and `DASHBOARD_PASSWORD` too, or the shared login stops working. Then:
+stop the workers, apply the migrations, deploy the API and web app, and start the
+workers. Everyone signs in again on the new page.
+
+The previous code runs against the new schema, so roll back the API and web app
+together and leave the database alone. The previous web app asks for the shared login
+in a browser prompt and needs `DASHBOARD_USER` and `DASHBOARD_PASSWORD`. Accounts,
+watchlists and alert settings are kept but cannot be used meanwhile.
+
+To stop alerts:
+
+| To stop | Do this |
+| --- | --- |
+| Delivery | Set `ALERT_DELIVERY_ENABLED=false` and restart the workers. Alerts older than an hour are not sent when it is turned on again |
+| Matching new signals | Add a migration that drops the trigger `signals_queue_alerts` on `signals` |
+| Every session | `delete from public.user_sessions;` |
