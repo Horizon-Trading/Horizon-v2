@@ -17,6 +17,8 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
     environment:
       APP_ENV: ${APP_ENV:-development}
       API_INTERNAL_URL: http://api:8000

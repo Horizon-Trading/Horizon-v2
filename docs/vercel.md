@@ -1,8 +1,8 @@
 # Vercel deployment
 
 Root `vercel.json` is prepared for confirmation before deployment. Import the
-repository root as one project, not `apps/web` alone. Target domain:
-`horizon.yousefkart.com`.
+repository root as one project, not `apps/web` alone. To choose or change the
+domain, follow [domain](domain.md).
 
 ## Components and routing
 
@@ -53,6 +53,7 @@ Configure values in Vercel project settings, never committed `.env` files:
 | Variable | Purpose |
 | --- | --- |
 | `APP_ENV` | `production` for deployed environments, including previews |
+| `PUBLIC_BASE_URL` | Public address of the site, for production only. See [domain](domain.md) |
 | `SUPABASE_URL` | Hosted project URL, not localhost/Docker hostname |
 | `SUPABASE_SECRET_KEY` | Server-side Supabase secret |
 | `HORIZON_API_TOKEN` | Shared API/web token, at least 32 random characters |
@@ -82,7 +83,7 @@ Use a separate database for previews; do not use live-money Alpaca credentials.
    cannot prove daemon operation. Stop duplicate workers before production.
 5. Deploy production with execution disabled. Check stream/worker status,
    native analysis, fresh news/signals and portfolio updates.
-6. Add `horizon.yousefkart.com` in project Domains and apply Vercel's exact DNS
+6. Add the domain in project Domains and apply Vercel's exact DNS
    instructions at your DNS host. Verify HTTPS and login.
 7. Enable paper execution after checking account, exposure and risk settings;
    verify a genuine market-open entry/fill/exit. That remains outstanding.

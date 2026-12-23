@@ -21,7 +21,8 @@ it is not a short-lived serverless job.
    characters) for a shared login. Supply the API token and the shared login to
    both API and web. Production API startup fails without a token; web refuses
    access without it. Create user accounts as described in [accounts](accounts.md).
-   Signing in requires HTTPS outside localhost.
+   Signing in requires HTTPS outside localhost. Set `PUBLIC_BASE_URL` before building
+   the web image; see [domain](domain.md).
 5. Keep API internal and route HTTPS to web. Compose publishes only on loopback
    for a host reverse proxy; adapt networking to the chosen host. The web server
    proxies to `API_INTERNAL_URL`; its token stays server-only. Application tables

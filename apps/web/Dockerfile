@@ -4,6 +4,9 @@ WORKDIR /app/apps/web
 COPY apps/web/package.json apps/web/package-lock.json ./
 RUN npm ci
 COPY apps/web ./
+# Read while building: see docs/domain.md
+ARG PUBLIC_BASE_URL=
+ENV PUBLIC_BASE_URL=$PUBLIC_BASE_URL
 RUN npm run lint && npm run build -- --webpack
 
 FROM node:22-bookworm-slim
