@@ -106,7 +106,7 @@ def start(test, **overrides):
     config, db = ModuleType("src.config"), ModuleType("src.db")
     config.settings = SimpleNamespace(**{**dict(
         cors_origins=[], horizon_api_token="", api_cache_seconds=0, app_env="production", dashboard_user=SHARED[0],
-        dashboard_password=SHARED[1], supabase_url="http://auth.test", supabase_secret_key="secret",
+        dashboard_password=SHARED[1], support_email="", supabase_url="http://auth.test", supabase_secret_key="secret",
         database_timeout_seconds=5, heartbeat_interval_seconds=300), **overrides})
     tables = {"user_sessions": []}
     db.supabase = MagicMock()

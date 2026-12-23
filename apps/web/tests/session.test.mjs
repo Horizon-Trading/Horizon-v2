@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { cookie, safeNext, sameOrigin } from "../lib/session.ts";
+import { clientAddress } from "../lib/server-api.ts";
 import { DELETE, POST } from "../app/api/session/route.ts";
 
 const originalFetch = globalThis.fetch;
@@ -31,6 +32,11 @@ test("the token goes into a protected cookie and not to the page", async () => {
   process.env.APP_ENV = "production";
   assert.match(cookie("x", null), /Max-Age=0; Secure$/);
   delete process.env.APP_ENV;
+});
+
+test("the API gets the address that the nearest proxy saw", () => {
+  assert.equal(clientAddress(headers({ "x-forwarded-for": "1.1.1.1, 203.0.113.9" })), "203.0.113.9");
+  assert.equal(clientAddress(headers({})), undefined);
 });
 
 test("a refused sign-in never repeats the password", async () => {

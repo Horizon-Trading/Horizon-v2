@@ -97,6 +97,7 @@ PERMITTED: dict[tuple[str, str], dict[str, dict]] = {
         "performance_signal": columns(domain.PERFORMANCE_SIGNAL_COLUMNS),
         # Our own operational times, not provider data.
         "feed": fields("state", "checked_at", "last_ingested_at"),
+        "beta": fields("open", "contact"),
     },
 }
 

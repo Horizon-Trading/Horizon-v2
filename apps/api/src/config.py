@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     # Optional shared login for the dashboard. It has no account data.
     dashboard_user: str = "horizon"
     dashboard_password: str = ""
+    # Who to ask for deletion of personal data. Beta requests are closed without it.
+    support_email: str = Field(default="", pattern=r"^$|^[^@\s]+@[^@\s]+\.[^@\s]+$")
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     # Seconds read-only feed/portfolio responses are shared between requests;
     # 0 disables. Kept well below the 60 s dashboard polling interval.

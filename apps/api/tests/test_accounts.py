@@ -3,7 +3,7 @@ import unittest
 from tests.accounts_helper import ANA, SHARED, sign_in, start
 
 # Everything else must refuse a signed-out visitor.
-OPEN = {"/health", "/ready", "/feed-status", "/session", "/unsubscribe", "/sample", "/sample/performance", "/sample/signals/{signal_id}"}
+OPEN = {"/health", "/ready", "/feed-status", "/session", "/unsubscribe", "/beta", "/sample", "/sample/performance", "/sample/signals/{signal_id}"}
 ID = "5a3b1e00-0004-4000-8000-000000000011"
 
 

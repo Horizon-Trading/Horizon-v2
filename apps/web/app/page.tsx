@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import BetaForm from "./components/BetaForm";
 import screenshot from "./sample-signal.jpg";
 
 const SAMPLE_SIGNAL = "/sample/signals/5a3b1e00-0004-4000-8000-000000000011";
@@ -30,9 +31,10 @@ export default function LandingPage() {
       <h2 className="text-xl font-semibold">Paper trading only</h2>
       <p>Horizon tests its signals in a simulated account. It never buys or sells with real money, for itself or for you. Simulated results can differ from real trading, and nothing here is investment advice.</p>
     </section>
-    <section id="beta" className="space-y-2">
+    <section id="beta" className="space-y-4">
       <h2 className="text-xl font-semibold">Join the beta</h2>
       <p>Horizon is opening to a small group of people who trade around news. Beta members get their own watchlists and alerts. Access is by invitation.</p>
+      <BetaForm />
       <p><Link className="inline-flex min-h-11 items-center text-blue-600 underline dark:text-blue-400" href="/signals">Already invited? Sign in</Link></p>
     </section>
   </main>;

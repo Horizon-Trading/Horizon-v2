@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 34 done, 0 partial, 9 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 35 done, 0 partial, 8 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H35 and H39.
+> Ready to start: H36 and H39.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -212,10 +212,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — A staging configuration produces matching links and allowed callbacks without personal-domain dependencies. No DNS change is made.  
   **Status: Done** — `PUBLIC_BASE_URL` sets canonical links, social preview, sitemap, robots and alert links; a wrong value stops the build. A build with a staging address produced staging links on every public page. `callbackUrls()` lists the allowed callbacks. DNS, TLS and rollback checklist: `docs/domain.md`. No DNS change was made.
 
-- [ ] **H35 · Collect beta interest**  
+- [x] **H35 · Collect beta interest**  
   Needs H33. Capture email, optional trading workflow and explicit contact preference. Add validation, duplicate handling, abuse controls and deletion instructions.  
   **Check** — A repeated submission stores one request and does not reveal whether the address exists. Entries are private. Tests use a local sink.  
-  **Status: Missing** — Nothing in the repository.
+  **Status: Done** — The landing page takes an email, an optional answer and a required contact choice. An address is stored once and the answer is the same either way. Limits: five an hour per visitor, 100 in total, and a hidden field for bots. The form is closed until `SUPPORT_EMAIL` is set; deletion steps are in `docs/beta.md`. Tests and the browser check used a local database; no mail is sent.
 
 - [ ] **H36 · Measure beta usage**  
   Needs H29, H35. Define opt-in events for sample opened, signal inspected, watchlist created and return on a different day. Exclude demo traffic from account retention.  

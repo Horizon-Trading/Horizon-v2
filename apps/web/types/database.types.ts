@@ -139,6 +139,30 @@ export type Database = {
         }
         Relationships: []
       }
+      beta_requests: {
+        Row: {
+          contact_preference: string
+          created_at: string
+          email: string
+          id: string
+          workflow: string | null
+        }
+        Insert: {
+          contact_preference: string
+          created_at?: string
+          email: string
+          id?: string
+          workflow?: string | null
+        }
+        Update: {
+          contact_preference?: string
+          created_at?: string
+          email?: string
+          id?: string
+          workflow?: string | null
+        }
+        Relationships: []
+      }
       feed_gaps: {
         Row: {
           articles_checked: number
@@ -1268,6 +1292,7 @@ export type Database = {
         Returns: { alert_id: string; attempt: number; recipient: string; signal_id: string; unsubscribe_token: string; watchlist: string }[]
       }
       finish_alert: { Args: { alert_id: string; attempt: number; error?: string }; Returns: undefined }
+      request_beta: { Args: { contact_preference: string; email: string; workflow?: string }; Returns: undefined }
       signal_feed: {
         Args: {
           after_id?: string
