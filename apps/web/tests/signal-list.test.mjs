@@ -40,8 +40,8 @@ test("direction and status are words, not only symbols", () => {
 });
 
 test("back returns to the filtered list, and only to our own lists", () => {
-  assert.deepEqual(backTarget("/?ticker=AAA&min_score=60", false), { href: "/?ticker=AAA&min_score=60", name: "Back to signals" });
+  assert.deepEqual(backTarget("/signals?ticker=AAA&min_score=60", false), { href: "/signals?ticker=AAA&min_score=60", name: "Back to signals" });
   assert.deepEqual(backTarget("/news?cursor=abc", false), { href: "/news?cursor=abc", name: "Back to news" });
   assert.equal(backTarget("/sample?ticker=XMPLA", true).href, "/sample?ticker=XMPLA");
-  for (const stored of [null, "", "//evil.example", "https://evil.example", "/portfolio", "/sample"]) assert.equal(backTarget(stored, false).href, "/", String(stored));
+  for (const stored of [null, "", "//evil.example", "https://evil.example", "/portfolio", "/sample", "/?ticker=AAA"]) assert.equal(backTarget(stored, false).href, "/signals", String(stored));
 });

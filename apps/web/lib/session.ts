@@ -3,7 +3,7 @@ export type Session = { signed_in: boolean; email: string | null; has_account: b
 
 // Where to go after signing in: only a page of this site.
 export function safeNext(next: string | null): string {
-  return next && /^\/(?![/\\])[^\\\s]*$/.test(next) && !/^\/(api|sign-in)([/?]|$)/.test(next) ? next : "/";
+  return next && /^\/(?![/\\])[^\\\s]*$/.test(next) && !/^\/(api|sign-in)([/?]|$)/.test(next) ? next : "/signals";
 }
 
 // Browsers always send Origin with a request that changes something. Another

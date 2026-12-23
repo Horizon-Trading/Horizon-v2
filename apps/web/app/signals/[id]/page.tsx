@@ -28,7 +28,7 @@ export default function SignalPage({ params }: { params: Promise<{id: string}> }
     <BackLink />
     <h1 className="text-3xl font-bold">{signal ? "Signal for " + signal.ticker : "Signal"}</h1>
     {error ? <p role="alert" className="rounded border border-amber-500 bg-amber-50 p-3 text-amber-950 dark:bg-amber-950 dark:text-amber-50">{error === "Not found" ? "This signal does not exist." : "Signal could not be loaded: " + error + ". Reload the page to try again."}</p> : signal ? <>
-      <p><Link className="text-blue-600 underline dark:text-blue-400" href={"/?ticker=" + encodeURIComponent(signal.ticker)}>All signals for {signal.ticker}</Link></p>
+      <p><Link className="text-blue-600 underline dark:text-blue-400" href={"/signals?ticker=" + encodeURIComponent(signal.ticker)}>All signals for {signal.ticker}</Link></p>
       <SignalExplanation signal={signal} fills={(trade?.orders ?? []).flatMap(order => order.executions.map(fill => ({ side: order.side, at: fill.observed_at, quantity: fill.quantity, price: fill.price })))} trade={trade && <TradeTrace trade={trade} />} details={<>
       <OriginalPrediction signal={signal} />
       <section className="space-y-3"><h3 className="text-xl font-semibold">Analysis history</h3>

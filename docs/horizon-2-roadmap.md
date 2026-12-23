@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 32 done, 0 partial, 11 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 33 done, 0 partial, 10 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H33 and H39.
+> Ready to start: H34, H35 and H39.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -202,10 +202,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
 
 ## 6. Landing page and beta
 
-- [ ] **H33 · Build a focused landing page**  
+- [x] **H33 · Build a focused landing page**  
   Needs H05, H23. Lead with one trader question, one real product screenshot using sample records, a sample signal link and a beta invitation. Describe paper trading plainly.  
   **Check** — A new visitor can reach a signal in one click on mobile or desktop. No credential prompt, fabricated result or unverified performance claim appears.  
-  **Status: Missing** — Nothing in the repository.
+  **Status: Done** — The landing page is at `/`; the signal list moved to `/signals` and old links redirect. One click opens a sample signal without signing in. The screenshot is a real page with sample data that says so. Checked in a browser at phone and desktop size.
 
 - [ ] **H34 · Prepare a standalone domain**  
   Needs H33. Centralize the public base URL, canonical metadata, social preview and callback configuration. Provide a DNS, TLS and rollback checklist.  

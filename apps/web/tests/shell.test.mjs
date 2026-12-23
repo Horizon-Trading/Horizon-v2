@@ -5,7 +5,8 @@ import { describeFeed, navigation } from "../lib/shell.ts";
 const current = path => navigation(path).links.filter(link => link.current).map(link => link.name);
 
 test("navigation marks the current area and names the data", () => {
-  assert.deepEqual(current("/"), ["Signals"]);
+  assert.deepEqual(current("/signals"), ["Signals"]);
+  assert.deepEqual(navigation("/").links.map(link => link.href), ["/sample", "/signals"]);
   assert.deepEqual(current("/signals/abc"), ["Signals"]);
   assert.deepEqual(current("/performance"), ["Performance"]);
   assert.deepEqual(navigation("/sign-in").links, []);

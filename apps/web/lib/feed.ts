@@ -16,7 +16,7 @@ export const mergeBy = <T extends { id: string }>(time: (row: T) => string) => (
 // Anything but one of our list addresses is ignored.
 export const listKey = (sample: boolean) => sample ? "horizon:sample-list" : "horizon:list";
 export function backTarget(stored: string | null, sample: boolean): { href: string; name: string } {
-  const allowed = sample ? /^\/sample(\?[^#]*)?$/ : /^\/(news)?(\?[^#]*)?$/;
-  const href = stored && allowed.test(stored) ? stored : sample ? "/sample" : "/";
+  const allowed = sample ? /^\/sample(\?[^#]*)?$/ : /^\/(news|signals)(\?[^#]*)?$/;
+  const href = stored && allowed.test(stored) ? stored : sample ? "/sample" : "/signals";
   return { href, name: sample ? "Back to the sample" : href.startsWith("/news") ? "Back to news" : "Back to signals" };
 }

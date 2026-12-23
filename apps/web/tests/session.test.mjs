@@ -12,7 +12,7 @@ const own = { origin: "https://horizon.example", host: "horizon.example" };
 
 test("after signing in, only a page of this site opens", () => {
   assert.equal(safeNext("/signals/1?ticker=A"), "/signals/1?ticker=A");
-  for (const next of [null, "", "https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", "/api/signals", "/sign-in", "/sign-in?next=/x", "/a\nb"]) assert.equal(safeNext(next), "/", String(next));
+  for (const next of [null, "", "https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", "/api/signals", "/sign-in", "/sign-in?next=/x", "/a\nb"]) assert.equal(safeNext(next), "/signals", String(next));
 });
 
 test("other sites cannot use the session", async () => {

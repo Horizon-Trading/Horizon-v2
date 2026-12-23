@@ -7,8 +7,8 @@ User: demo
 Password: 86b66a2c7ffd8a86
 
 This shared login shows the dashboard. Personal data needs an account of your own; see
-[accounts](docs/accounts.md). A synthetic sample needs no login: open `/sample` on a
-running deployment.
+[accounts](docs/accounts.md). The landing page and a synthetic
+sample (`/sample`) need no login; the dashboard starts at `/signals`.
 
 ## Overview
 

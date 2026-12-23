@@ -24,9 +24,9 @@ function ListCard({ list, change }: { list: Watchlist; change: Watchlists["chang
     <h2 id={"list-" + list.id} className="text-xl font-semibold [overflow-wrap:anywhere]">{list.name}</h2>
     {list.tickers.length === 0 ? <p>This list is empty. Add your first symbol below, or choose “+ Watch” next to a signal.</p> : <>
       <ul className="flex flex-wrap gap-2">{list.tickers.map(ticker => <li key={ticker} className="flex items-center gap-2 rounded border pl-3">
-        <Link className="underline" href={"/?ticker=" + encodeURIComponent(ticker)}>{ticker}</Link>
+        <Link className="underline" href={"/signals?ticker=" + encodeURIComponent(ticker)}>{ticker}</Link>
         <button className="min-h-11 min-w-11" aria-label={"Remove " + ticker + " from " + list.name} onClick={() => change(() => removeTicker(list.id, ticker))}>×</button></li>)}</ul>
-      <p><Link className="inline-flex min-h-11 items-center text-blue-600 underline dark:text-blue-400" href={"/?watchlist=" + list.id}>Show signals for this list</Link></p></>}
+      <p><Link className="inline-flex min-h-11 items-center text-blue-600 underline dark:text-blue-400" href={"/signals?watchlist=" + list.id}>Show signals for this list</Link></p></>}
     <TextForm label="Symbol" button="Add" maxLength={15} className="w-28 uppercase" pattern="\s*[A-Za-z][A-Za-z0-9.\-]*\s*" title="A symbol such as AAPL or BRK.B" submit={value => change(() => addTicker(list.id, value))} />
     <details className="text-sm"><summary className="flex min-h-11 cursor-pointer items-center underline">Rename or delete</summary>
       <div className="space-y-4 pt-2">
