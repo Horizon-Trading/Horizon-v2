@@ -58,6 +58,13 @@ class Settings(BaseSettings):
     # How often to look for signals whose outcome can be measured.
     outcome_interval_seconds: int = Field(default=3600, ge=300, le=86400)
     outcome_tracking_enabled: bool = True
+    # Email alerts. The only adapter writes messages to files in the outbox folder.
+    alert_delivery_enabled: bool = False
+    alert_interval_seconds: int = Field(default=30, ge=5, le=3600)
+    alert_batch_size: int = Field(default=20, ge=1, le=100)
+    alert_outbox_path: str = str(Path(__file__).resolve().parents[1] / ".alert-outbox")
+    # Address of the website, for links in messages.
+    public_base_url: str = Field(default="http://localhost:3000", pattern=r"^https?://[^\s]+$")
     # Workload controls for incidents: suspend nonessential work without
     # touching ingestion, snapshot/signal recovery or trading safety.
     feature_recovery_enabled: bool = True

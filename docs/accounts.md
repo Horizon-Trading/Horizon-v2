@@ -43,3 +43,24 @@ failures by one visitor can briefly block sign-in for everyone.
 
 Without `DASHBOARD_PASSWORD` and outside production, the dashboard is open and only
 account data needs signing in.
+
+## Alerts
+
+An account chooses its rules on `/alerts`. Each new signal is checked once, when it is
+saved. `alerts` keeps one row per account and signal, with the reason when it was not
+sent:
+
+| Reason | Meaning |
+| --- | --- |
+| `not_live`, `recovered`, `stale` | Test data, news found after a gap, or news older than 15 minutes |
+| `paused`, `quiet_hours`, `direction`, `below_threshold` | The account's own rules |
+| `opted_out`, `expired` | Turned off while waiting, or waited more than an hour |
+| `too_many_attempts`, `no_address` | Could not be delivered |
+
+Delivery is off by default and **never sends mail**. With `ALERT_DELIVERY_ENABLED=true`
+the worker writes each message to a file in `.alert-outbox`, which holds real addresses:
+do not share it. A failed attempt is repeated after 1, 5 and 25 minutes. Set
+`PUBLIC_BASE_URL` to the website's address so the links work.
+
+Sending real mail needs an adapter for a mail provider that accepts a unique key per
+message, so a repeated attempt is not delivered twice.

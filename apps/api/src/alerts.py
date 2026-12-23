@@ -11,6 +11,11 @@ def preferences(owner: str) -> dict | None:
     return rows[0] if rows else None
 
 
+def unsubscribe(token: str) -> None:
+    """The database also cancels alerts that are still waiting."""
+    supabase.table("alert_preferences").update({"enabled": False}).eq("unsubscribe_token", token).eq("enabled", True).execute()
+
+
 def save(owner: str, values: dict) -> dict:
     try:
         return supabase.table("alert_preferences").upsert({**values, "owner_id": owner}, on_conflict="owner_id").execute().data[0]

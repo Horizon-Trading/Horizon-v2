@@ -24,7 +24,9 @@ The uses are:
   `README.md`, so this audience is effectively the public. Account data is the exception:
   only its owner sees it.
 - **Public**: pages that need no login.
-- **Alerts**: email or other messages. Planned, not built.
+- **Alerts**: email messages. Delivery is a sandbox that writes files; no mail is sent. A
+  message holds the watchlist name, a link to the signal behind sign-in, and a link to
+  stop. Fields marked Pending below are left out.
 - **Exports**: file downloads or a customer API. None exist.
 - **Logs**: worker and API output, kept as long as the host keeps it.
 - **Cache**: API memory. Fresh for up to 10 seconds by default, and reused for up

@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 31 done, 0 partial, 12 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 32 done, 0 partial, 11 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H32, H33 and H39.
+> Ready to start: H33 and H39.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -194,10 +194,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — A matching event creates one queued alert despite retries. Recovered, stale, muted and below-threshold events create none.  
   **Status: Done** — A database trigger checks each new signal once against opted-in watchlists and writes one `alerts` row per account, signal and channel: queued, or suppressed with a reason (not live, recovered, older than 15 minutes, paused, quiet hours, direction, below the lowest score). Retries and rescoring update the signal and never alert again. If queueing fails, the signal is still saved.
 
-- [ ] **H32 · Test one delivery channel**  
+- [x] **H32 · Test one delivery channel**  
   Needs H31, H04. Use a sandbox email adapter with approved fields, a detail link, unsubscribe control and bounded retries. Recheck opt-in before delivery.  
   **Check** — A transient failure retries without duplicate delivery in the test adapter. Unsubscribing cancels queued messages. No external mail is sent.  
-  **Status: Missing** — Nothing in the repository.
+  **Status: Done** — The worker claims due alerts, rechecks opt-in, pause and quiet hours, and writes each message once to a file in `.alert-outbox`; it cannot send mail and is off by default. A message holds the watchlist name, a signal link and an unsubscribe link. Failures repeat after 1, 5 and 25 minutes, then stop. Unsubscribing needs no login and cancels waiting alerts. Checked end to end with a local database and browser.
 
 
 ## 6. Landing page and beta

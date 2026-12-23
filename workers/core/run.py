@@ -10,6 +10,7 @@ from trader.portfolio import capture_portfolio
 from core.runtime import configure_logging, record_status
 from core.recovery import recover_features
 from core.schedule import run_periodic
+from alerts.delivery import deliver_due
 from market_data.benchmark import update_benchmark
 from signals.outcomes import measure_outcomes
 from core import db_metrics, throughput
@@ -92,6 +93,13 @@ def benchmark_cycle():
         update_benchmark()
 
 
+async def deliver_alerts():
+    if not settings.alert_delivery_enabled:
+        logger.info("Alert delivery is off (ALERT_DELIVERY_ENABLED=false)")
+        return
+    await run_periodic("alerts", deliver_due, settings.alert_interval_seconds, settings.failure_backoff_max_seconds)
+
+
 def log_throughput():
     counts = throughput.take()
     logger.info("Worker throughput %s", " ".join(f"{k}={v}" for k, v in counts.items()) or "idle",
@@ -113,8 +121,9 @@ async def main():
     trading = asyncio.create_task(run_trader())
     portfolio = asyncio.create_task(report_portfolio())
     outcomes = asyncio.create_task(track_outcomes())
+    alerts = asyncio.create_task(deliver_alerts())
     metrics = asyncio.create_task(report_metrics())
-    background = (recovery, feed, trading, portfolio, outcomes, metrics)
+    background = (recovery, feed, trading, portfolio, outcomes, alerts, metrics)
     try:
         async for article in stream_news():
             progress.processing(article)

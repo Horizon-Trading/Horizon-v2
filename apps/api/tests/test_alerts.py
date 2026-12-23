@@ -24,6 +24,15 @@ class AlertPreferenceTests(unittest.TestCase):
         self.assertFalse(self.client.get(URL, headers=self.ben).json()["enabled"])
         self.assertEqual(len(self.tables["alert_preferences"]), 1)
 
+    def test_unsubscribe_needs_only_the_token(self):
+        self.client.put(URL, headers=self.ana, json={"enabled": True, "watchlist_id": self.watchlist})
+        token = "5a3b1e00-0004-4000-8000-000000000011"
+        self.tables["alert_preferences"][0]["unsubscribe_token"] = token
+        for sent, status, enabled in (("x", 422, True), (token[:-1] + "2", 204, True), (token, 204, False), (token, 204, False)):
+            self.assertEqual(self.client.post("/unsubscribe", json={"token": sent}).status_code, status)
+            self.assertEqual(self.client.get(URL, headers=self.ana).json()["enabled"], enabled)
+        self.assertNotIn(token, self.client.get(URL, headers=self.ana).text)
+
     def test_invalid_ranges_fail(self):
         for wrong in ({"min_score": -1}, {"min_score": 101}, {"min_score": "NaN"}, {"direction": "short"}, {"quiet_start": "22:00"},
                       {"quiet_start": "22:00", "quiet_end": "22:00"}, {"quiet_start": "25:00", "quiet_end": "07:00"},

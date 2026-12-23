@@ -3,13 +3,13 @@ import { callApi, readBody } from "../../../lib/server-api.ts";
 import { SESSION_COOKIE, sameOrigin } from "../../../lib/session.ts";
 
 const READABLE = ["health", "ready", "status", "feed-status", "news", "signals", "portfolio", "performance", "sample"];
-// Personal data. FastAPI decides whose.
-const OWN = "account";
+// May change things: personal data, where FastAPI decides whose, and the unsubscribe link.
+const CHANGEABLE = ["account", "unsubscribe"];
 type Context = { params: Promise<{ path: string[] }> };
 
 async function forward(request: NextRequest, { params }: Context) {
   const { path } = await params, reading = request.method === "GET";
-  if (!path.length || !(path[0] === OWN || (reading && READABLE.includes(path[0])))) return Response.json({ detail: "Not found" }, { status: 404 });
+  if (!path.length || !(CHANGEABLE.includes(path[0]) || (reading && READABLE.includes(path[0])))) return Response.json({ detail: "Not found" }, { status: 404 });
   if (!reading && !sameOrigin(request.headers)) return Response.json({ detail: "Not allowed" }, { status: 403 });
   try {
     const body = reading ? "" : await readBody(request);

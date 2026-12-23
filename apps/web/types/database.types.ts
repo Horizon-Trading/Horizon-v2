@@ -1263,6 +1263,11 @@ export type Database = {
         Args: { at: string; quiet_end: string; quiet_start: string; time_zone: string }
         Returns: boolean
       }
+      claim_alerts: {
+        Args: { batch_size?: number }
+        Returns: { alert_id: string; attempt: number; recipient: string; signal_id: string; unsubscribe_token: string; watchlist: string }[]
+      }
+      finish_alert: { Args: { alert_id: string; attempt: number; error?: string }; Returns: undefined }
       signal_feed: {
         Args: {
           after_id?: string
