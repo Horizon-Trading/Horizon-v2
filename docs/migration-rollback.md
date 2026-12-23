@@ -176,3 +176,22 @@ To stop alerts:
 | Delivery | Set `ALERT_DELIVERY_ENABLED=false` and restart the workers. Alerts older than an hour are not sent when it is turned on again |
 | Matching new signals | Add a migration that drops the trigger `signals_queue_alerts` on `signals` |
 | Every session | `delete from public.user_sessions;` |
+
+## 10. Landing page and beta (`20261223000100` to `20261223000300`)
+
+These add the tables `beta_requests`, `usage_consent`, `usage_events` and `feedback` with
+their functions. No existing row or table changes. Apply the migrations, then deploy the
+API, then the web app. The workers need no new version.
+
+The landing page is now at `/` and the signal list at `/signals`. Signed-in people are
+sent on from `/`, and older links such as `/?ticker=ABC` keep their filters.
+
+The previous code runs against the new schema, so roll back the web app, then the API,
+and leave the database alone. Requests, choices, events and feedback are kept.
+
+| To stop | Do this |
+| --- | --- |
+| Beta requests | Empty `SUPPORT_EMAIL` and restart the API; the form disappears |
+| Usage events | Add a migration that revokes `execute` on `record_usage` from `service_role`; pages keep working |
+
+These tables hold personal data. To delete it, follow [beta](beta.md).

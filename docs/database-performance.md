@@ -583,3 +583,17 @@ when `ALERT_DELIVERY_ENABLED` is true. A partial index holds just the waiting on
 The API reads the session on private requests, at most once every five seconds per
 session. The six migrations took under a second on 40,000 signals and left existing
 records unchanged.
+
+## 88. Beta tables
+
+Same method as section 86, with 200 accounts, 100,000 usage events and 5,000 beta
+requests.
+
+| Operation | Time |
+| --- | --- |
+| `usage_summary` for 15 days | 10 ms |
+| `record_usage`, one event | 1.9 ms, first call |
+| `request_beta`, one request | 0.4 ms |
+
+A browser tab sends each event once. Nothing here runs on a schedule. The three
+migrations took under a second on 40,000 signals and left existing records unchanged.
