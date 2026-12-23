@@ -12,7 +12,7 @@ from postgrest.exceptions import APIError
 
 ANA, BEN = "00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"
 PASSWORDS = {"ana@example.com": (ANA, "ana-password"), "ben@example.com": (BEN, "ben-password")}
-ACCOUNT_TABLES = {"user_sessions", "watchlists", "watchlist_tickers"}
+ACCOUNT_TABLES = {"user_sessions", "watchlists", "watchlist_tickers", "alert_preferences"}
 SHARED = ("viewer", "shared-password-1")
 
 

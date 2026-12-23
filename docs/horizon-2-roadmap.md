@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 29 done, 0 partial, 14 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 30 done, 0 partial, 13 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H30, H33 and H39.
+> Ready to start: H31, H33 and H39.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -184,10 +184,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — A user adds a ticker from the feed, reloads, sees the filtered list and removes it. Another account sees no change.  
   **Status: Done** — The feed has a “+ Watch” menu per symbol and a watchlist filter; `/watchlists` creates, renames, deletes, adds and removes. Empty lists suggest adding a first symbol and never mean “every symbol”. `/signals?watchlist=` checks the owner. Checked in a browser with two users, at phone width too; the filter takes about 2 ms on 40,000 signals.
 
-- [ ] **H30 · Save alert preferences**  
+- [x] **H30 · Save alert preferences**  
   Needs H29. Allow a watchlist, minimum score, direction, quiet hours, time zone and pause toggle. Start disabled.  
   **Check** — Invalid ranges fail validation. A saved preference survives reload. An overnight quiet period works across midnight.  
-  **Status: Missing** — Nothing in the repository.
+  **Status: Done** — `/alerts` saves a watchlist, lowest score, direction, quiet hours, time zone and pause per account; alerts start off. The API and the database both refuse invalid ranges, and the database handles quiet hours across midnight and clock changes. Deleting the chosen watchlist turns alerts off. Saving and reloading checked in a browser.
 
 - [ ] **H31 · Match new signals to alerts**  
   Needs H30, H08. Evaluate opted-in rules on new signals only. Deduplicate matches per recipient, signal and channel. Record suppression reasons.  

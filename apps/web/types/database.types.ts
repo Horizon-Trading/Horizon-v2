@@ -1034,6 +1034,56 @@ export type Database = {
         }
         Relationships: []
       }
+      alert_preferences: {
+        Row: {
+          direction: string | null
+          enabled: boolean
+          min_score: number
+          owner_id: string
+          paused: boolean
+          quiet_end: string | null
+          quiet_start: string | null
+          time_zone: string
+          unsubscribe_token: string
+          updated_at: string
+          watchlist_id: string | null
+        }
+        Insert: {
+          direction?: string | null
+          enabled?: boolean
+          min_score?: number
+          owner_id: string
+          paused?: boolean
+          quiet_end?: string | null
+          quiet_start?: string | null
+          time_zone?: string
+          unsubscribe_token?: string
+          updated_at?: string
+          watchlist_id?: string | null
+        }
+        Update: {
+          direction?: string | null
+          enabled?: boolean
+          min_score?: number
+          owner_id?: string
+          paused?: boolean
+          quiet_end?: string | null
+          quiet_start?: string | null
+          time_zone?: string
+          unsubscribe_token?: string
+          updated_at?: string
+          watchlist_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alert_preferences_watchlist_id_owner_id_fkey"
+            columns: ["watchlist_id"]
+            isOneToOne: false
+            referencedRelation: "watchlists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       worker_status: {
         Row: {
           errors_since: string | null
@@ -1162,6 +1212,10 @@ export type Database = {
       performance_summary: { Args: { from_day: string; to_day: string; version?: string }; Returns: Json }
       portfolio_trade_stats: { Args: never; Returns: Json }
       record_trade_skips: { Args: { since: string; skip_reason: string }; Returns: undefined }
+      in_quiet_hours: {
+        Args: { at: string; quiet_end: string; quiet_start: string; time_zone: string }
+        Returns: boolean
+      }
       signal_feed: {
         Args: {
           after_id?: string

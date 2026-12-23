@@ -1,7 +1,7 @@
 export type FeedStatus = { state: "live" | "quiet" | "delayed" | "reconnecting" | "stopped" | "unknown"; checked_at: string;
   last_ingested_at: string | null };
 
-const PRIVATE_LINKS = [["/", "Signals"], ["/news", "News"], ["/watchlists", "Watchlists"], ["/performance", "Performance"], ["/portfolio", "Portfolio"]] as const;
+const PRIVATE_LINKS = [["/", "Signals"], ["/news", "News"], ["/watchlists", "Watchlists"], ["/alerts", "Alerts"], ["/performance", "Performance"], ["/portfolio", "Portfolio"]] as const;
 const SAMPLE_LINKS = [["/sample", "Sample signals"], ["/sample/performance", "Sample performance"]] as const;
 
 export function navigation(pathname: string) {

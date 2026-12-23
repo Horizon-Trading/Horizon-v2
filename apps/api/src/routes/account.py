@@ -1,11 +1,12 @@
 """Data that belongs to one account. Every route takes its owner from the session."""
-from typing import Annotated
+from datetime import time
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from .. import watchlists
+from .. import alerts, watchlists
 from ..accounts import account
 from ..exposure import expose
 
@@ -46,3 +47,37 @@ def add_ticker(owner: Owner, watchlist_id: UUID, ticker: Ticker):
 @router.delete("/watchlists/{watchlist_id}/tickers/{ticker}", status_code=204)
 def remove_ticker(owner: Owner, watchlist_id: UUID, ticker: Ticker):
     watchlists.remove_ticker(owner, str(watchlist_id), ticker.strip().upper())
+
+
+class AlertPreferences(BaseModel):
+    enabled: bool = False
+    paused: bool = False
+    watchlist_id: UUID | None = None
+    min_score: float = Field(60, ge=0, le=100, allow_inf_nan=False)
+    direction: Literal["long", "watch"] | None = None
+    quiet_start: time | None = None
+    quiet_end: time | None = None
+    time_zone: str = Field("America/New_York", max_length=60, pattern=r"^[A-Za-z0-9_+/-]+$")
+
+    @model_validator(mode="after")
+    def consistent(self):
+        if (self.quiet_start is None) != (self.quiet_end is None):
+            raise ValueError("Quiet hours need a start and an end")
+        if self.quiet_start is not None and self.quiet_start == self.quiet_end:
+            raise ValueError("Quiet hours must start and end at different times")
+        if any(value is not None and value.tzinfo for value in (self.quiet_start, self.quiet_end)):
+            raise ValueError("Quiet hours are local times")
+        if self.enabled and self.watchlist_id is None:
+            raise ValueError("Choose a watchlist to turn alerts on")
+        return self
+
+
+@router.get("/alerts")
+def get_alert_preferences(owner: Owner):
+    """Defaults until the first save; then the page suggests the device's time zone."""
+    return expose("alert_preferences", alerts.preferences(owner) or {**AlertPreferences().model_dump(mode="json"), "time_zone": None})
+
+
+@router.put("/alerts")
+def save_alert_preferences(owner: Owner, body: AlertPreferences):
+    return expose("alert_preferences", alerts.save(owner, body.model_dump(mode="json")))
