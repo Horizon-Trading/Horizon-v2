@@ -1084,6 +1084,53 @@ export type Database = {
           },
         ]
       }
+      alerts: {
+        Row: {
+          attempts: number
+          channel: string
+          created_at: string
+          finished_at: string | null
+          id: string
+          next_attempt_at: string
+          owner_id: string
+          reason: string | null
+          signal_id: string
+          status: string
+        }
+        Insert: {
+          attempts?: number
+          channel?: string
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          next_attempt_at?: string
+          owner_id: string
+          reason?: string | null
+          signal_id: string
+          status: string
+        }
+        Update: {
+          attempts?: number
+          channel?: string
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          next_attempt_at?: string
+          owner_id?: string
+          reason?: string | null
+          signal_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alerts_signal_id_fkey"
+            columns: ["signal_id"]
+            isOneToOne: false
+            referencedRelation: "signals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       worker_status: {
         Row: {
           errors_since: string | null

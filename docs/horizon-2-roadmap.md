@@ -1,10 +1,10 @@
 # Horizon 2 | From portfolio demo to paid pilot
 
-> **Status against the code** (first assessed at `c2c8e26`): 30 done, 0 partial, 13 missing. A ticked
+> **Status against the code** (first assessed at `c2c8e26`): 31 done, 0 partial, 12 missing. A ticked
 > box means the whole check passed. Partial tasks have working code to extend, not
 > replace. Task IDs and checks are unchanged. Evidence: [signal-trace.md](signal-trace.md).
 >
-> Ready to start: H31, H33 and H39.
+> Ready to start: H32, H33 and H39.
 
 **First customer hypothesis** — An active equity trader wants to find relevant news for a watchlist and see how comparable signals performed after publication. Test this before investing in extra models, multiple pricing tiers or an external API.
 
@@ -189,10 +189,10 @@ Replace H01 with any ID below. Keep this file available to the agent. Track prog
   **Check** — Invalid ranges fail validation. A saved preference survives reload. An overnight quiet period works across midnight.  
   **Status: Done** — `/alerts` saves a watchlist, lowest score, direction, quiet hours, time zone and pause per account; alerts start off. The API and the database both refuse invalid ranges, and the database handles quiet hours across midnight and clock changes. Deleting the chosen watchlist turns alerts off. Saving and reloading checked in a browser.
 
-- [ ] **H31 · Match new signals to alerts**  
+- [x] **H31 · Match new signals to alerts**  
   Needs H30, H08. Evaluate opted-in rules on new signals only. Deduplicate matches per recipient, signal and channel. Record suppression reasons.  
   **Check** — A matching event creates one queued alert despite retries. Recovered, stale, muted and below-threshold events create none.  
-  **Status: Missing** — Nothing in the repository.
+  **Status: Done** — A database trigger checks each new signal once against opted-in watchlists and writes one `alerts` row per account, signal and channel: queued, or suppressed with a reason (not live, recovered, older than 15 minutes, paused, quiet hours, direction, below the lowest score). Retries and rescoring update the signal and never alert again. If queueing fails, the signal is still saved.
 
 - [ ] **H32 · Test one delivery channel**  
   Needs H31, H04. Use a sandbox email adapter with approved fields, a detail link, unsubscribe control and bounded retries. Recheck opt-in before delivery.  
